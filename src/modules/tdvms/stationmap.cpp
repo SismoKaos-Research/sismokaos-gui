@@ -1,5 +1,7 @@
 #include "modules/tdvms/stationmap.h"
 
+#include "tdvms/stationdates.h"
+
 #include <QEvent>
 #include <QLabel>
 #include <QVBoxLayout>
@@ -63,6 +65,14 @@ void StationPickMap::setCase(const QString &name, double lat, double lon,
   rebuild(true);
 }
 
+void StationPickMap::setSpan(const QDate &from, const QDate &to) {
+  if (from == spanFrom_ && to == spanTo_)
+    return;
+  spanFrom_ = from;
+  spanTo_ = to;
+  rebuild(false);
+}
+
 void StationPickMap::clearCase() {
   if (!hasCase_)
     return;
@@ -97,15 +107,30 @@ void StationPickMap::rebuild(bool refit) {
                         : tr("%1 · network %2 · nothing to request from the "
                              "portal")
                               .arg(s.code, s.network);
+    // When it was operating, as AFAD's station page has it; against the
+    // days wanted, whether anything can be there at all.
+    const QString range = tdvms::operatingRange(s.code, s.network);
+    const bool span = spanFrom_.isValid() && spanTo_.isValid();
+    const bool ruledOut =
+        span && tdvms::StationDates::shared().during(
+                    s.code, spanFrom_, spanTo_, s.network) ==
+                    tdvms::Operating::None;
+    QString when;
+    if (ruledOut)
+      when = QStringLiteral(" · ⚠ ") +
+             tdvms::operatingNote(s.code, spanFrom_, spanTo_, s.network);
+    else if (!range.isEmpty())
+      when = tr(" · operating %1").arg(range);
     if (chosen(s.code)) {
       m.kind = GeoMarker::Kind::Station;
-      m.state = GeoMarker::State::Used;
+      m.state = ruledOut ? GeoMarker::State::NoData : GeoMarker::State::Used;
       m.label = s.code;
       m.strong = true;
-      m.tip = what + tr(" · chosen, click to take it out");
+      m.tip = what + when + tr(" · chosen, click to take it out");
     } else {
       m.kind = GeoMarker::Kind::Dot;
-      m.tip = what + tr(" · click to choose it");
+      m.dim = ruledOut;
+      m.tip = what + when + tr(" · click to choose it");
     }
     c.markers << m;
   }

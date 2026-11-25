@@ -135,6 +135,10 @@ private:
     bool indexed = false, thin = false;
     QDate dataFirst, dataLast; // the station's data anywhere
     QList<QDate> missing;
+    // Of `missing`, the days AFAD's dates say the station was not operating
+    // on: never asked for. `datesNote` says why, for the whole span.
+    int notOperating = 0;
+    QString datesNote;
     // What pressing the button would add.
     QList<QPair<QString, QString>> windows; // portal requests
     QList<QDate> fdsnDays;

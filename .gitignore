@@ -7,3 +7,4 @@ compile_commands.json
 CMakeLists.txt.user
 .vscode/
 .idea/
+*.cache.jsonl

@@ -1,5 +1,7 @@
 #include "modules/study/casemap.h"
 
+#include "tdvms/stationdates.h"
+
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -159,6 +161,13 @@ GeoContent caseMapContent(const study::Study &s, const Theme &theme,
       out.markers << sm;
     }
   }
+  // The span of the selected case, for what AFAD's dates rule out.
+  QDate spanFrom, spanTo;
+  for (const study::Case &c : s.cases)
+    if (c.id == spec.selectedId) {
+      spanFrom = c.spanStart().toUTC().date();
+      spanTo = c.time.toUTC().addSecs(-1).date();
+    }
   if (spec.stations)
     for (const study::StationRef &st : spec.candidates) {
       if (drawnStations.contains(st.code))
@@ -167,7 +176,19 @@ GeoContent caseMapContent(const study::Study &s, const Theme &theme,
       GeoMarker sm;
       sm.kind = GeoMarker::Kind::Station;
       const bool has = spec.hasData && spec.hasData(st);
-      sm.state = has ? GeoMarker::State::HasData : GeoMarker::State::Candidate;
+      // Not operating in the span and nothing of it here: nothing to get.
+      const QString dates =
+          has || !spanFrom.isValid()
+              ? QString()
+              : tdvms::operatingNote(st.code, spanFrom, spanTo);
+      const bool ruledOut =
+          !dates.isEmpty() &&
+          tdvms::StationDates::shared().during(st.code, spanFrom, spanTo) ==
+              tdvms::Operating::None;
+      sm.state = has        ? GeoMarker::State::HasData
+                 : ruledOut ? GeoMarker::State::NoData
+                            : GeoMarker::State::Candidate;
+      sm.dim = ruledOut;
       sm.id = QStringLiteral("station:") + st.code;
       sm.lat = st.lat;
       sm.lon = st.lon;
@@ -180,6 +201,8 @@ GeoContent caseMapContent(const study::Study &s, const Theme &theme,
                             ? CaseMap::tr(" · not used")
                             : has ? CaseMap::tr(" · not used, has waveforms")
                                   : CaseMap::tr(" · not used, no waveforms"));
+      if (!dates.isEmpty())
+        sm.tip += QStringLiteral(" · ") + dates;
       out.markers << sm;
     }
   return out;

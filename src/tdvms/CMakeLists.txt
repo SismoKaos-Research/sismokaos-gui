@@ -21,6 +21,7 @@ qt_add_library(skg_tdvms STATIC
   runner.cpp    runner.h
   catalog.cpp   catalog.h
   guide.cpp     guide.h
+  stationdates.cpp stationdates.h
   data/data.qrc
 )
 target_include_directories(skg_tdvms PUBLIC ${CMAKE_SOURCE_DIR}/src)

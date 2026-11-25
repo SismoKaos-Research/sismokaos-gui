@@ -32,6 +32,7 @@
 #include "tdvms/ledger.h"
 #include "tdvms/plan.h"
 #include "tdvms/slots.h"
+#include "tdvms/stationdates.h"
 
 namespace skg {
 
@@ -451,6 +452,24 @@ void CaseDownloads::compute() {
       row.dataFirst = cv.dataFirst;
       row.dataLast = cv.dataLast;
       row.missing = cv.missing;
+      // Days the station did not exist on are not asked for: the source
+      // could only answer "no data", one request at a time.
+      QList<QDate> askable = row.missing;
+      {
+        const StationDates &dates = StationDates::shared();
+        const QString net =
+            dates.known(code, row.network) ? row.network : QString();
+        if (dates.known(code, net)) {
+          askable.clear();
+          for (const QDate &d : std::as_const(row.missing))
+            if (dates.mayHaveData(code, d, net))
+              askable << d;
+          row.notOperating = int(row.missing.size() - askable.size());
+          if (row.notOperating > 0 && !row.missing.isEmpty())
+            row.datesNote = operatingNote(code, row.missing.first(),
+                                          row.missing.last(), net);
+        }
+      }
       // What would be new: days nothing asks for yet. A request that
       // failed is not written a second time; Retry failed puts it back.
       const auto known = [&code](const QList<tdvms::Row> &rows) {
@@ -463,13 +482,13 @@ void CaseDownloads::compute() {
       if (row.source == Source::Portal) {
         const QSet<QString> have = known(portalRows);
         for (const auto &w : windowsForDays(
-                 first_, end_, daysNotRequested(row.missing, portalRows, code),
+                 first_, end_, daysNotRequested(askable, portalRows, code),
                  kChunkDays))
           if (!have.contains(w.first.left(10)))
             row.windows << w;
       } else if (row.source == Source::Fdsn) {
         const QSet<QString> have = known(fdsnRows);
-        for (const QDate &d : daysNotRequested(row.missing, fdsnRows, code))
+        for (const QDate &d : daysNotRequested(askable, fdsnRows, code))
           if (!have.contains(d.toString(Qt::ISODate)))
             row.fdsnDays << d;
       }
@@ -872,6 +891,7 @@ void CaseDownloads::fillTable() {
     }
 
     QString toGet;
+    const int toCome = int(r.missing.size()) - r.notOperating;
     if (r.source == Source::None)
       toGet = QStringLiteral("—");
     else if (mode_ != Mode::Case)
@@ -880,6 +900,12 @@ void CaseDownloads::fillTable() {
                   : tr("%n day(s) open", nullptr, r.progress.open());
     else if (r.missing.isEmpty())
       toGet = tr("nothing: all there");
+    else if (r.notOperating == int(r.missing.size()))
+      // Nothing can be had: the station opened later or closed earlier.
+      toGet = tr("nothing: %1")
+                  .arg(r.datesNote.isEmpty()
+                           ? tr("the station was not operating")
+                           : r.datesNote);
     else if (r.windows.isEmpty() && r.fdsnDays.isEmpty() &&
              r.progress.failed == 0 && r.progress.open() == 0 &&
              r.progress.fetched > 0)
@@ -889,22 +915,36 @@ void CaseDownloads::fillTable() {
     else if (r.windows.isEmpty() && r.fdsnDays.isEmpty() &&
              r.progress.failed > 0)
       toGet = tr("%n day(s) to get; what failed can be asked for again",
-                 nullptr, int(r.missing.size()));
+                 nullptr, toCome);
     else if (r.source == Source::Portal)
       toGet = r.windows.isEmpty()
                   ? tr("%n day(s) to get, asked for already", nullptr,
-                       int(r.missing.size()))
+                       toCome)
                   : tr("%1 day(s) to get: %n new request(s)", nullptr,
                        int(r.windows.size()))
-                        .arg(r.missing.size());
+                        .arg(toCome);
     else
       toGet = r.fdsnDays.isEmpty()
                   ? tr("%n day(s) to get, asked for already", nullptr,
-                       int(r.missing.size()))
+                       toCome)
                   : tr("%1 day(s) to get: %n new day(s) to ask for", nullptr,
                        int(r.fdsnDays.size()))
-                        .arg(r.missing.size());
-    table_->setItem(i, ToGet, new QTableWidgetItem(toGet));
+                        .arg(toCome);
+    auto *toGetItem = new QTableWidgetItem(toGet);
+    if (r.notOperating > 0 && mode_ == Mode::Case &&
+        r.source != Source::None) {
+      if (r.notOperating < int(r.missing.size()))
+        toGetItem->setText(
+            toGet + QStringLiteral(" · ") +
+            tr("%n day(s) left out: not operating", nullptr, r.notOperating));
+      toGetItem->setToolTip(ui::helpText(
+          tr("AFAD's station page gives the dates %1 was operating (%2). "
+             "Days outside them are not asked for. The dates say when the "
+             "station existed, not that it has data on every day between "
+             "them.")
+              .arg(r.code, operatingRange(r.code))));
+    }
+    table_->setItem(i, ToGet, toGetItem);
 
     auto *state = new QTableWidgetItem(stateText(r));
     if (!r.progress.failures.isEmpty())

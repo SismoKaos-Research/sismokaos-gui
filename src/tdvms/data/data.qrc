@@ -3,5 +3,6 @@
   <qresource prefix="/tdvms/data">
     <file>stations.csv</file>
     <file>events.csv</file>
+    <file>station_dates.csv</file>
   </qresource>
 </RCC>

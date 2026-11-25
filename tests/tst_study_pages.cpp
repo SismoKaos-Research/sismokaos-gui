@@ -296,7 +296,16 @@ void TstStudyPages::addFromCatalog() {
   // With nothing chosen yet the three nearest start ticked, and each row
   // says what the study's waveform folders hold of the station.
   QCOMPARE(near->columnCount(), 5);
-  QCOMPARE(near->item(0, 4)->text(), QStringLiteral("not found"));
+  // A station AFAD's dates rule out for the span says so instead (the
+  // shipped dates decide which, so both are accepted here).
+  const auto ruledOut = [near](int row) {
+    return near->item(row, 4)->text().startsWith(
+        QStringLiteral("⚠ not operating"));
+  };
+  for (int i = 0; i < near->rowCount(); ++i)
+    QVERIFY2(ruledOut(i) || near->item(i, 4)->text().startsWith(
+                                QStringLiteral("not found")),
+             qPrintable(near->item(i, 4)->text()));
   auto *ok = dialog.findChild<QDialogButtonBox *>()->button(
       QDialogButtonBox::Ok);
   auto *warning = dialog.findChild<QLabel *>(QStringLiteral("caseWarning"));
@@ -306,11 +315,17 @@ void TstStudyPages::addFromCatalog() {
   QVERIFY(!ok->isEnabled());
   events->selectRow(0);
   QVERIFY(ok->isEnabled());
-  for (int i = 0; i < near->rowCount(); ++i)
+  // The three nearest that were operating in the span, and no other.
+  int ticked = 0;
+  for (int i = 0; i < near->rowCount(); ++i) {
+    const bool expect = !ruledOut(i) && ticked < 3;
     QCOMPARE(near->item(i, 0)->checkState(),
-             i < 3 ? Qt::Checked : Qt::Unchecked);
+             expect ? Qt::Checked : Qt::Unchecked);
+    ticked += expect ? 1 : 0;
+  }
+  QCOMPARE(ticked, 3);
   // No station at all is allowed, but said.
-  for (int i = 0; i < 3; ++i)
+  for (int i = 0; i < near->rowCount(); ++i)
     near->item(i, 0)->setCheckState(Qt::Unchecked);
   QVERIFY(warning->text().contains(QStringLiteral("No station is ticked")));
   near->item(0, 0)->setCheckState(Qt::Checked);

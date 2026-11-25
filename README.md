@@ -1046,6 +1046,36 @@ like; the chunk table shows them with their states.
 *Refresh catalogs* downloads the current station list from the portal and
 the M5+ events from USGS, used by the plan dialog and the coverage view.
 
+### When a station was operating
+
+The application ships, for about 1,200 of the stations it lists, the dates
+AFAD's station page gives for each: when it was **opened** and, if it has
+been, when it was **closed**. They are used to rule out what cannot be
+there:
+
+- when a case is added, a station that was not operating on any day of the
+  span is never ticked to start with, and its row reads "⚠ not operating in
+  the span: opened 2019-08-01" (or "closed …");
+- the panel *Get the waveforms* does not ask for days before a station
+  opened or after it closed. The row says how many days were left out, and
+  "nothing: not operating in the span …" when none remain;
+- on the maps such a station is drawn struck through or faint, and its tip
+  gives the dates.
+
+The dates say when a station existed. They do **not** say it has data: a
+station can be open for years and have nothing for a given month. What the
+study's folders hold stays the measure of that. A station with no dates
+(those AFAD's page does not list, most of them of the TK and KO networks)
+is never held back.
+
+*Station dates…* on the Data page fetches the dates again, for the stations
+that have none or for all. AFAD's page answers one station per request, and
+the application waits a second and a half between them, so a full refresh
+takes about half an hour; it can be stopped in the Jobs panel and keeps
+what it learned. The dates are read from the services behind AFAD's web
+page, which are not a published interface: if the page changes, the refresh
+fails with a message and the shipped dates stay in use.
+
 ### Running
 
 Set the **Address** (the mailbox user, usually), the number of **Slots** and
@@ -1163,7 +1193,8 @@ map, with *Plan from AFAD…* (which needs a campaign; the line under the
 buttons says so when none is open) and *Fill the FDSN form*.
 
 The **Map** tab shows every station the TDVMS portal lists as a dot; rest
-the pointer on one to read its network and instruments. The stations chosen
+the pointer on one to read its network, its instruments and when it was
+operating. The stations chosen
 for download are labelled triangles, and a case the page was opened from is
 drawn with its catalog zone. Click a station to choose it or take it out;
 the panel, the bar and the FDSN form follow. A station typed in the FDSN

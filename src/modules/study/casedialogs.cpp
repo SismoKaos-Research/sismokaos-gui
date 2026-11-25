@@ -41,6 +41,7 @@
 #include "study/catalogs.h"
 #include "study/runs.h"
 #include "study/waveindex.h"
+#include "tdvms/stationdates.h"
 #include "text/text.h"
 
 namespace skg {
@@ -138,6 +139,13 @@ void attachCodeCompleter(QLineEdit *edit,
 
 } // namespace
 
+bool operatingIn(const study::StationRef &s, const QDateTime &from,
+                 const QDateTime &to) {
+  return tdvms::StationDates::shared().during(
+             s.code, from.toUTC().date(), to.toUTC().addSecs(-1).date()) !=
+         tdvms::Operating::None;
+}
+
 bool hasWaveformsOf(const study::Study &study, const study::StationRef &s) {
   return study::hasWaveforms(study, s);
 }
@@ -196,7 +204,17 @@ QString waveformNote(const study::Study &study, const study::StationRef &s,
   }
   if (study::hasWaveforms(study, s))
     return QCoreApplication::translate("skg::AddFromCatalogDialog", "folder found, not scanned yet");
-  return QCoreApplication::translate("skg::AddFromCatalogDialog", "not found");
+  // Nothing of it here. AFAD's dates can still say that nothing can be
+  // had: the station opened after the span, or closed before it.
+  const QString dates = tdvms::operatingNote(s.code, from.toUTC().date(),
+                                             to.toUTC().addSecs(-1).date());
+  const QString none =
+      QCoreApplication::translate("skg::AddFromCatalogDialog", "not found");
+  if (dates.isEmpty())
+    return none;
+  return (operatingIn(s, from, to) ? none + QStringLiteral(" — ")
+                                   : QStringLiteral("⚠ ")) +
+         dates;
 }
 
 QString waveformCell(const study::Study &study, const study::StationRef &s,
@@ -286,7 +304,8 @@ QStringList stationsToStartWith(const study::Study &study,
       keep << s.code;
   if (keep.isEmpty())
     for (const study::StationRef &s : near)
-      if (keep.size() < n && !hasWaveformsOf(study, s))
+      if (keep.size() < n && !hasWaveformsOf(study, s) &&
+          operatingIn(s, from, to))
         keep << s.code;
   return keep;
 }

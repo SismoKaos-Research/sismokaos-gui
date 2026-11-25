@@ -55,507 +55,507 @@
 <context>
     <name>skg::AddFromCatalogDialog</name>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="67"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="68"/>
         <source> days before the event</source>
         <translation> gün (olaydan önce)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="221"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="239"/>
         <source>Use</source>
         <translation>Kullan</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="222"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="240"/>
         <source>Station</source>
         <translation>İstasyon</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="223"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="241"/>
         <source>Distance</source>
         <translation>Uzaklık</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="224"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="242"/>
         <source>Azimuth</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="243"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="973"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="261"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="992"/>
         <source>%1 km</source>
         <translation>%1 km</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="358"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="377"/>
         <source>place contains…</source>
         <translation>yer adı içerir…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="415"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="434"/>
         <source>only near station(s): codes separated by commas</source>
         <translation>yalnızca şu istasyon(lar)a yakın: virgülle ayrılmış kodlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="423"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="442"/>
         <source>within </source>
         <translation>en çok </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="444"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="463"/>
         <source>Origin time (UTC)</source>
         <translation>Oluş zamanı (UTC)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="444"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="463"/>
         <source>M</source>
         <translation>M</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="445"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="464"/>
         <source>Depth</source>
         <translation>Derinlik</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="445"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="464"/>
         <source>Nearest station</source>
         <translation>En yakın istasyon</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="446"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="465"/>
         <source>Place</source>
         <translation>Yer</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="466"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="485"/>
         <source>stations within </source>
         <translation>şu uzaklıktaki istasyonlar: </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="392"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="424"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="467"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="411"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="443"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="486"/>
         <source> km</source>
         <translation> km</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="160"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="168"/>
         <source>own folder: %1</source>
         <translation>kendi klasörü: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="161"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="169"/>
         <source>⚠ folder not found: %1</source>
         <translation>⚠ klasör bulunamadı: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="173"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="181"/>
         <source>⚠ data, but none in the span (it has %1 to %2)</source>
         <translation>⚠ veri var, ama sürede yok (verisi %1 ile %2 arasında)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="182"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="190"/>
         <source>about %1 of %2 days in span — exact scan running</source>
         <translation>süredeki %2 günün yaklaşık %1 günü — kesin tarama sürüyor</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="187"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="195"/>
         <source>found: at least %1 of %2 days in span (coverage not read yet)</source>
         <translation>bulundu: süredeki %2 günün en az %1 günü (kapsam henüz okunmadı)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="192"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="200"/>
         <source>found: %1 of %2 days in span</source>
         <translation>bulundu: süredeki %2 günün %1 günü</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="198"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="206"/>
         <source>folder found, not scanned yet</source>
         <translation>klasör bulundu, henüz taranmadı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="199"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="212"/>
         <source>not found</source>
         <translation>bulunamadı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="210"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="228"/>
         <source>⚠ little of the span</source>
         <translation>⚠ sürenin azı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="226"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="244"/>
         <source>Waveforms</source>
         <translation>Dalga formları</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="321"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="340"/>
         <source>Add cases from the catalog</source>
         <translation>Katalogdan vaka ekle</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="390"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="409"/>
         <source>any depth</source>
         <translation>her derinlik</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="391"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="410"/>
         <source>depth ≤ </source>
         <translation>derinlik ≤ </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="397"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="416"/>
         <source>only where my waveforms cover the span (estimated)</source>
         <translation>yalnızca dalga formlarımın süreyi kapsadığı yerler (tahmini)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="399"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="418"/>
         <source>only where my waveforms cover the span</source>
         <translation>yalnızca dalga formlarımın süreyi kapsadığı yerler</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="402"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="421"/>
         <source>from</source>
         <translation>başlangıç</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="404"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="423"/>
         <source>to</source>
         <translation>bitiş</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="429"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="448"/>
         <source>Stations I have data for</source>
         <translation>Verisi olan istasyonlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="453"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="472"/>
         <source>Show more</source>
         <translation>Daha fazla göster</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="472"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="491"/>
         <source>start with the nearest </source>
         <translation>başlangıçta en yakın </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="483"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="496"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="502"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="515"/>
         <source>Name</source>
         <translation>Ad</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="483"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="502"/>
         <source>Earthquake</source>
         <translation>Deprem</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="483"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="502"/>
         <source>Note</source>
         <translation>Not</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="497"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="516"/>
         <source>Span</source>
         <translation>Süre</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="585"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="604"/>
         <source>Lists only earthquakes of at least this magnitude. Lower it to see smaller events.</source>
         <translation>Yalnızca en az bu büyüklükteki depremleri listeler. Daha küçük olayları görmek için düşürün.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="587"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="606"/>
         <source>Lists only earthquakes whose place name in the catalog contains this text, e.g. a province. Capitals and Turkish letters do not matter: &quot;izmir&quot; finds İzmir, &quot;dogan&quot; finds Doğanyol.</source>
         <translation>Yalnızca katalogdaki yer adı bu metni içeren depremleri listeler; örneğin bir il. Büyük harfler ve Türkçe harfler önemli değildir: &quot;izmir&quot; İzmir&apos;i, &quot;dogan&quot; Doğanyol&apos;u bulur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="591"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="610"/>
         <source>Lists only earthquakes on or after this day (UTC). It starts at the first day of the catalog.</source>
         <translation>Yalnızca bu gün ve sonrasındaki (UTC) depremleri listeler. Kataloğun ilk günüyle başlar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="593"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="612"/>
         <source>Lists only earthquakes on or before this day (UTC). It starts at the last day of the catalog.</source>
         <translation>Yalnızca bu gün ve öncesindeki (UTC) depremleri listeler. Kataloğun son günüyle başlar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="595"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="614"/>
         <source>Lists only earthquakes no deeper than this, in km. At 0 the depth does not matter.</source>
         <translation>Yalnızca bundan daha derin olmayan depremleri listeler, km olarak. 0 iken derinlik dikkate alınmaz.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="599"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="618"/>
         <source>Lists only earthquakes for which a station you have waveforms of, within the station distance below, has data in the span before the earthquake. No station with waveforms is known yet: add a waveform folder on the Cases page first.</source>
         <translation>Yalnızca, dalga formu elinizde olan ve aşağıdaki istasyon uzaklığı içindeki bir istasyonun depremden önceki sürede verisi bulunan depremleri listeler. Dalga formu olan bir istasyon henüz bilinmiyor: önce Vakalar sayfasında bir dalga formu klasörü ekleyin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="604"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="623"/>
         <source>Lists only earthquakes you can study with the data you have: a station you have waveforms of lies within the station distance below and has data in the span before the earthquake. While the exact scan of the waveform folders is still running, this goes by the periods in the file names and says &quot;estimated&quot;.</source>
         <translation>Yalnızca elinizdeki veriyle çalışabileceğiniz depremleri listeler: dalga formu elinizde olan bir istasyon aşağıdaki istasyon uzaklığı içindedir ve depremden önceki sürede verisi vardır. Dalga formu klasörlerinin kesin taraması sürerken bu, dosya adlarındaki dönemlere göre yapılır ve &quot;tahmini&quot; yazar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="628"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="647"/>
         <source>The catalog&apos;s earthquakes that pass the filters. Click a column heading to sort by it. Select the one to study, or several with Ctrl or Shift to add them together.</source>
         <translation>Kataloğun süzgeçlerden geçen depremleri. Sıralamak için bir sütun başlığına tıklayın. Çalışılacak olanı seçin ya da birlikte eklemek için Ctrl veya Shift ile birkaçını seçin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="632"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="651"/>
         <source>The list shows the first rows of the current order only, to stay quick. This shows four times as many.</source>
         <translation>Liste, hızlı kalmak için geçerli sıralamanın yalnızca ilk satırlarını gösterir. Bu, dört katını gösterir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="634"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="653"/>
         <source>The case&apos;s name in tables and figures. Filled from the earthquake&apos;s place and year; change it freely. With several earthquakes chosen, each name is changed in the table below.</source>
         <translation>Vakanın tablolardaki ve şekillerdeki adı. Depremin yerinden ve yılından doldurulur; istediğiniz gibi değiştirin. Birkaç deprem seçiliyken her ad aşağıdaki tabloda değiştirilir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="640"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="659"/>
         <source>Stations of the station list within this distance of the epicentre are offered.</source>
         <translation>İstasyon listesinin, dış merkeze bu uzaklık içindeki istasyonları önerilir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="643"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="662"/>
         <source>How many stations each earthquake starts with: the nearest ones that have waveforms in the span, or, when none has, the nearest ones whose data is still to be got. With one earthquake chosen they are ticked in the table below, with several they are listed per earthquake and can be changed there.</source>
         <translation>Her depremin kaç istasyonla başlayacağı: sürede dalga formu olan en yakınlar ya da hiçbirinde yoksa verisi henüz alınacak en yakınlar. Tek deprem seçiliyken aşağıdaki tabloda işaretlenirler; birkaç deprem seçiliyken deprem başına listelenir ve orada değiştirilebilirler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="987"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1006"/>
         <source>%1 earthquakes, the first %2 shown</source>
         <translation>%1 deprem, ilk %2 gösteriliyor</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1283"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1302"/>
         <source>⚠ %n of the chosen earthquakes are already cases.</source>
         <translation>
             <numerusform>⚠ Seçilen depremlerin %n tanesi zaten vaka.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1286"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1305"/>
         <source>⚠ %n of them would have no station: only the Indicators recipes run for those.</source>
         <translation>
             <numerusform>⚠ %n tanesinin istasyonu olmayacak: bunlarda yalnızca Gösterge tarifleri çalışır.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1290"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1309"/>
         <source>⚠ For %n of them the span starts before the catalog&apos;s first event; the indicators would be computed on a shorter period.</source>
         <translation>
             <numerusform>⚠ %n tanesinde süre kataloğun ilk olayından önce başlıyor; göstergeler daha kısa bir dönem üzerinden hesaplanır.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1356"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1375"/>
         <source>Added: %1. Choose the next ones, or close.</source>
         <translation>Eklendi: %1. Sıradakileri seçin ya da kapatın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1365"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1384"/>
         <source>⚠ They could not be added; the Cases page says why.</source>
         <translation>⚠ Eklenemediler; nedeni Vakalar sayfasında yazıyor.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="483"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="498"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="502"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="517"/>
         <source>Stations</source>
         <translation>İstasyonlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="502"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="521"/>
         <source>leave them out</source>
         <translation>dışarıda bırak</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="503"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="522"/>
         <source>replace them: new span and stations, same results folder</source>
         <translation>değiştir: yeni süre ve istasyonlar, aynı sonuç klasörü</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="505"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="524"/>
         <source>add them again as separate cases</source>
         <translation>ayrı vakalar olarak yeniden ekle</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="507"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="526"/>
         <source>Already in the study:</source>
         <translation>Çalışmada zaten var:</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="516"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1225"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="535"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1244"/>
         <source>Add case</source>
         <translation>Vaka ekle</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="521"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1224"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="540"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1243"/>
         <source>Add %n case(s)</source>
         <translation>
             <numerusform>%n vaka ekle</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="523"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="542"/>
         <source>Add and keep open</source>
         <translation>Ekle ve açık tut</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="528"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="547"/>
         <source>Close</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="539"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="558"/>
         <source>Built-in list of large earthquakes: %1 to %2, %3 events of magnitude 5 and above. Enough to pick the cases; the analyses of small earthquakes need the study&apos;s own catalog.</source>
         <translation>Yerleşik büyük deprem listesi: %1 – %2, büyüklüğü 5 ve üzeri %3 olay. Vaka seçmek için yeterlidir; küçük depremlerin analizleri için çalışmanın kendi kataloğu gerekir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="544"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="563"/>
         <source>The catalog covers %1 to %2 (%3 events).</source>
         <translation>Katalog %1 – %2 arasını kapsıyor (%3 olay).</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="612"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="631"/>
         <source>Fills the filter with the stations found in the study&apos;s waveform folders. None are known yet: add a waveform folder on the Cases page first.</source>
         <translation>Süzgeci, çalışmanın dalga formu klasörlerinde bulunan istasyonlarla doldurur. Henüz bilinen istasyon yok: önce Vakalar sayfasında bir dalga formu klasörü ekleyin.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="615"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="634"/>
         <source>Fills the filter with the %n station(s) found in the study&apos;s waveform folders, so only earthquakes you can study with the data you have are listed.</source>
         <translation>
             <numerusform>Süzgeci, çalışmanın dalga formu klasörlerinde bulunan %n istasyonla doldurur; böylece yalnızca elinizdeki veriyle inceleyebileceğiniz depremler listelenir.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="620"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="639"/>
         <source>Lists only earthquakes close to at least one of these stations, e.g. the ones you have waveforms for. Type station codes of the built-in AFAD list separated by commas; codes are completed as you type. Those stations start ticked for the earthquake you pick.</source>
         <translation>Yalnızca bu istasyonlardan en az birine yakın depremleri listeler, örn. dalga formu verisine sahip olduğunuz istasyonlar. Yerleşik AFAD listesindeki istasyon kodlarını virgülle ayırarak yazın; kodlar yazarken tamamlanır. Seçtiğiniz deprem için bu istasyonlar işaretli gelir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="625"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="644"/>
         <source>How close to one of the stations above an earthquake must be to be listed, in km.</source>
         <translation>Bir depremin listelenmesi için yukarıdaki istasyonlardan birine en çok ne kadar uzak olabileceği, km.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="638"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="657"/>
         <source>How many days before the earthquake are studied. It can be changed later on the Cases page.</source>
         <translation>Depremden önceki kaç günün incelendiği. Sonradan Vakalar sayfasında değiştirilebilir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="650"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="669"/>
         <source>Tick the stations the earthquake is studied from. Distance and azimuth are from the epicentre to the station.</source>
         <translation>Depremin inceleneceği istasyonları işaretleyin. Uzaklık ve azimut dış merkezden istasyona doğrudur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="653"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="672"/>
         <source>One row per chosen earthquake, with what it would be added as. Double-click a name to change it, or a station list to type other station codes, separated by commas.</source>
         <translation>Seçilen her deprem için bir satır; nasıl ekleneceğini gösterir. Bir adı değiştirmek için çift tıklayın; bir istasyon listesine çift tıklayıp virgülle ayrılmış başka istasyon kodları yazabilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="656"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="675"/>
         <source>What happens to a chosen earthquake that is already a case of this study. Replacing keeps the case&apos;s folder and results and gives it the span and stations chosen here; its finished runs then show as stale where those changed.</source>
         <translation>Seçilen bir deprem zaten bu çalışmanın vakasıysa ne olacağı. Değiştirmek vakanın klasörünü ve sonuçlarını korur, ona burada seçilen süreyi ve istasyonları verir; bunların değiştiği yerlerde biten koşuları eskimiş görünür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="662"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="681"/>
         <source>Adds what is chosen and leaves this dialog open with its filters, to go on to the next earthquakes.</source>
         <translation>Seçilenleri ekler ve sıradaki depremlere geçmek için bu pencereyi süzgeçleriyle açık bırakır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="882"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="901"/>
         <source>not in the station list: %1</source>
         <translation>istasyon listesinde yok: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="910"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="929"/>
         <source>%1 · %2 km</source>
         <translation>%1 · %2 km</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="990"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1009"/>
         <source>%n earthquake(s)</source>
         <translation>
             <numerusform>%n deprem</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1007"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1026"/>
         <source>%n earthquakes: each is named in the table below</source>
         <translation>
             <numerusform>%n deprem: her birinin adı aşağıdaki tabloda</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1046"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1065"/>
         <source>The nearest %1 of %2 stations within %3 km are shown.</source>
         <translation>%3 km içindeki %2 istasyondan en yakın %1 tanesi gösteriliyor.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1050"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1069"/>
         <source>%n station(s) within %1 km.</source>
         <translation>
             <numerusform>%1 km içinde %n istasyon.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1166"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1185"/>
         <source>⚠ already a case (%1): left out</source>
         <translation>⚠ zaten vaka (%1): dışarıda bırakıldı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1168"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1187"/>
         <source>⚠ already a case (%1): replaced</source>
         <translation>⚠ zaten vaka (%1): değiştirildi</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1169"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1188"/>
         <source>⚠ already a case (%1): added again</source>
         <translation>⚠ zaten vaka (%1): yeniden eklendi</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1172"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1191"/>
         <source>⚠ not in the station list: %1</source>
         <translation>⚠ istasyon listesinde yok: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1175"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1194"/>
         <source>⚠ no station: Indicators only</source>
         <translation>⚠ istasyon yok: yalnızca Göstergeler</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1182"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1201"/>
         <source>%n station(s) without waveforms in the span yet</source>
         <translation>
             <numerusform>%n istasyonun sürede henüz dalga formu yok</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1229"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1248"/>
         <source>Select an earthquake in the list first.</source>
         <translation>Önce listeden bir deprem seçin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1230"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1249"/>
         <source>Every chosen earthquake is already a case of this study. Choose under &quot;Already in the study&quot; whether to replace them or to add them again.</source>
         <translation>Seçilen her deprem zaten bu çalışmanın vakası. &quot;Çalışmada zaten var&quot; altında, değiştirmeyi ya da yeniden eklemeyi seçin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1258"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1277"/>
         <source>⚠ This earthquake is already a case: %1.</source>
         <translation>⚠ Bu deprem zaten bir vaka: %1.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1262"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1281"/>
         <source>⚠ No station is ticked: only the Indicators recipes will run for this case.</source>
         <translation>⚠ İşaretli istasyon yok: bu vaka için yalnızca Gösterge tarifleri çalışır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1266"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1285"/>
         <source>⚠ The span%1 starts on %2, before the catalog&apos;s first event (%3). The indicators would be computed on a shorter period.</source>
         <translation>⚠ Süre%1 %2 tarihinde başlıyor; bu, kataloğun ilk olayından (%3) önce. Göstergeler daha kısa bir dönem üzerinden hesaplanır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1269"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1288"/>
         <source> plus a %1 month window</source>
         <translation> ve %1 aylık pencere</translation>
     </message>
@@ -893,501 +893,523 @@
 <context>
     <name>skg::CaseDownloads</name>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="505"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="525"/>
         <source>The download is running. Stop it to change what is asked for.</source>
         <translation>İndirme sürüyor. İstenenleri değiştirmek için durdurun.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="509"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="529"/>
         <source>This study&apos;s folder cannot be written to, so the application does not hold the study and nothing is downloaded into it. Open it from a place you can write to.</source>
         <translation>Bu çalışmanın klasörüne yazılamıyor; bu yüzden uygulama çalışmayı elinde tutmuyor ve içine hiçbir şey indirilmiyor. Çalışmayı yazabileceğiniz bir yerden açın.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="528"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="548"/>
         <source>Nothing is waiting. %n request(s) failed: press Retry failed to ask for them again.</source>
         <translation>
             <numerusform>Bekleyen bir şey yok. %n istek başarısız oldu: yeniden istemek için Başarısızları yeniden dene&apos;ye basın.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="532"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="552"/>
         <source>Nothing to download: the study has every day of the span for these stations, or it has been asked for already.</source>
         <translation>İndirilecek bir şey yok: çalışmada bu istasyonlar için sürenin her günü var ya da zaten istendi.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="535"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="555"/>
         <source>Nothing is waiting to be downloaded.</source>
         <translation>İndirilmeyi bekleyen bir şey yok.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="539"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="559"/>
         <source>Not enough room on the disk of the study: about %1 are needed and %2 are free. Free some space, or set &quot;Do not download&quot; for some stations.</source>
         <translation>Çalışmanın diskinde yeterli yer yok: yaklaşık %1 gerekiyor, %2 boş. Yer açın ya da bazı istasyonlar için &quot;İndirme&quot; seçin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="545"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="565"/>
         <source>These stations are asked for at AFAD, which answers by e-mail: set up the mailbox first.</source>
         <translation>Bu istasyonlar, e-postayla yanıt veren AFAD&apos;dan isteniyor: önce posta kutusunu kurun.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="548"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="568"/>
         <source>Another download is using the mailbox address right now. It has to end before this one can ask AFAD.</source>
         <translation>Şu anda başka bir indirme posta kutusu adresini kullanıyor. Bu indirmenin AFAD&apos;dan isteyebilmesi için onun bitmesi gerekir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="637"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="657"/>
         <source>waveforms from AFAD: %1</source>
         <translation>AFAD&apos;dan dalga formları: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="638"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="658"/>
         <source>%1 request slot(s) from %2</source>
         <translation>%2 üzerinden %1 istek yuvası</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="653"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="673"/>
         <source>waveforms from FDSN: %1</source>
         <translation>FDSN&apos;den dalga formları: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="654"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="674"/>
         <source>the waiting days, into the study&apos;s downloads folder</source>
         <translation>bekleyen günler, çalışmanın indirme klasörüne</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="661"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="681"/>
         <source>%n day(s) were on disk already</source>
         <translation>
             <numerusform>%n gün zaten diskteydi</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="676"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="696"/>
         <source>done: %1</source>
         <translation>tamam: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="698"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="718"/>
         <source>The download could not be prepared: %1</source>
         <translation>İndirme hazırlanamadı: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="741"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="761"/>
         <source>Stopped. What was not fetched yet stays asked for: press the button again to go on.</source>
         <translation>Durduruldu. Henüz alınmayanlar istenmiş olarak kalır: sürdürmek için düğmeye yeniden basın.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="744"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="764"/>
         <source>The download ended with %n request(s) still open; see the Jobs panel for why, then press the button again.</source>
         <translation>
             <numerusform>İndirme, %n istek hâlâ açıkken bitti; nedeni için İşler paneline bakın, sonra düğmeye yeniden basın.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="748"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="768"/>
         <source>Finished, but %n request(s) failed. The table says which and why; Retry failed asks for them again.</source>
         <translation>
             <numerusform>Bitti, ancak %n istek başarısız oldu. Hangileri ve neden olduğu tabloda yazıyor; Başarısızları yeniden dene onları yeniden ister.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="752"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="772"/>
         <source>Finished. The study reads the new files now; the Cases page shows them when it has.</source>
         <translation>Bitti. Çalışma yeni dosyaları şimdi okuyor; okuyunca Vakalar sayfası onları gösterir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="763"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="783"/>
         <source>Where this station&apos;s waveforms are asked for. The rule: a station that AFAD&apos;s portal lists with an instrument is asked for there, in requests of %1 days that AFAD answers by e-mail; any other station is asked for at an FDSN service (%2, channels %3; both can be changed in the FDSN form under All downloads), one file per day and no mailbox. Change it here if you know better, or leave a station out.</source>
         <translation>Bu istasyonun dalga formlarının nereden istendiği. Kural: AFAD portalının bir aletle listelediği istasyon oradan, AFAD&apos;ın e-postayla yanıtladığı %1 günlük isteklerle istenir; diğer her istasyon bir FDSN servisinden istenir (%2, kanallar %3; ikisi de Tüm indirmeler altındaki FDSN formunda değiştirilebilir), günde bir dosya ve posta kutusu gerekmeden. Daha iyisini biliyorsanız burada değiştirin ya da bir istasyonu dışarıda bırakın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="778"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="798"/>
         <source>left out</source>
         <translation>dışarıda bırakıldı</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="783"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="803"/>
         <source>%1 of %n request(s) answered</source>
         <translation>
             <numerusform>%n isteğin %1 tanesi yanıtlandı</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="785"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="805"/>
         <source>%1 of %n day(s) done</source>
         <translation>
             <numerusform>%n günün %1 tanesi tamam</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="788"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="808"/>
         <source>waiting for the mailbox</source>
         <translation>posta kutusu bekleniyor</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="790"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="810"/>
         <source>%n request(s) fetched</source>
         <translation>
             <numerusform>%n istek alındı</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="791"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="811"/>
         <source>%n day(s) fetched</source>
         <translation>
             <numerusform>%n gün alındı</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="794"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="814"/>
         <source>%n without data at the source</source>
         <translation>
             <numerusform>%n tanesinde kaynakta veri yok</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="796"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="816"/>
         <source>%n failed (%1)</source>
         <translation>
             <numerusform>%n başarısız (%1)</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="797"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="817"/>
         <source>no reason given</source>
         <translation>neden belirtilmedi</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="812"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="832"/>
         <source>AFAD&apos;s portal does not list %1 with an instrument, so it is asked for at the FDSN service.</source>
         <translation>AFAD portalı %1 istasyonunu bir aletle listelemiyor; bu yüzden FDSN servisinden isteniyor.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="823"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="843"/>
         <source>⚠ none in the span (it has %1 to %2)</source>
         <translation>⚠ sürede hiç yok (elde %1 – %2 arası var)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="827"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="847"/>
         <source>none of %n day(s)</source>
         <translation>
             <numerusform>%n günün hiçbiri</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="828"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="848"/>
         <source>at least %1 of %n day(s)</source>
         <translation>
             <numerusform>%n günün en az %1 tanesi</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="831"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="851"/>
         <source>about %1 of %n day(s)</source>
         <translation>
             <numerusform>%n günün yaklaşık %1 tanesi</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="832"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="852"/>
         <source>%1 of %n day(s)</source>
         <translation>
             <numerusform>%n günün %1 tanesi</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="834"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="854"/>
         <source>⚠ %1: too little to run on</source>
         <translation>⚠ %1: çalıştırmak için çok az</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="835"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="855"/>
         <source>The station has data on only a small part of the span; a run on it would rest on very little.</source>
         <translation>İstasyonun, sürenin yalnızca küçük bir bölümünde verisi var; bununla yapılan bir koşu çok az veriye dayanır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="841"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="861"/>
         <source>Some of this station&apos;s files have only been looked at quickly; the exact count follows when the study has read them.</source>
         <translation>Bu istasyonun bazı dosyalarına yalnızca hızlıca bakıldı; kesin sayı, çalışma onları okuyunca gelir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="865"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="885"/>
         <source>AFAD portal</source>
         <translation>AFAD portalı</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="866"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="886"/>
         <source>FDSN service</source>
         <translation>FDSN servisi</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="867"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="887"/>
         <source>Do not download</source>
         <translation>İndirme</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="878"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="899"/>
         <source>%n request(s) open</source>
         <translation>
             <numerusform>%n istek açık</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="879"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="900"/>
         <source>%n day(s) open</source>
         <translation>
             <numerusform>%n gün açık</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="881"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="902"/>
         <source>nothing: all there</source>
         <translation>hiçbir şey: hepsi var</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="887"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="905"/>
+        <source>nothing: %1</source>
+        <translation>yok: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="907"/>
+        <source>the station was not operating</source>
+        <translation>istasyon çalışmıyordu</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="914"/>
         <source>fetched; the study has not read the files yet</source>
         <translation>alındı; çalışma dosyaları henüz okumadı</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="890"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="917"/>
         <source>%n day(s) to get; what failed can be asked for again</source>
         <translation>
             <numerusform>alınacak %n gün; başarısız olanlar yeniden istenebilir</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="894"/>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="901"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="921"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="928"/>
         <source>%n day(s) to get, asked for already</source>
         <translation>
             <numerusform>alınacak %n gün, zaten istendi</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="896"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="923"/>
         <source>%1 day(s) to get: %n new request(s)</source>
         <translation>
             <numerusform>alınacak %1 gün: %n yeni istek</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="903"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="930"/>
         <source>%1 day(s) to get: %n new day(s) to ask for</source>
         <translation>
             <numerusform>alınacak %1 gün: istenecek %n yeni gün</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="939"/>
+        <source>%n day(s) left out: not operating</source>
+        <translation>
+            <numerusform>%n gün dışarıda bırakıldı: çalışmıyordu</numerusform>
+        </translation>
+    </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="911"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="941"/>
+        <source>AFAD&apos;s station page gives the dates %1 was operating (%2). Days outside them are not asked for. The dates say when the station existed, not that it has data on every day between them.</source>
+        <translation>AFAD&apos;ın istasyon sayfası %1 istasyonunun çalıştığı tarihleri verir (%2). Bunların dışındaki günler istenmez. Tarihler istasyonun ne zaman var olduğunu söyler; aradaki her gün için verisi olduğunu söylemez.</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="952"/>
         <source>Failed: %1</source>
         <translation>Başarısız: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="953"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1004"/>
         <source>Waveforms for a case</source>
         <translation>Bir vaka için dalga formları</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="954"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1005"/>
         <source>To download what a case needs, select the case on the Cases page and press &quot;Next: get waveforms&quot;. This page then lists its stations, what the study already has and what is missing.</source>
         <translation>Bir vakanın gereksindiğini indirmek için Vakalar sayfasında vakayı seçip &quot;Sonraki: dalga formlarını al&quot;a basın. Bu sayfa o zaman vakanın istasyonlarını, çalışmada zaten olanı ve eksik olanı listeler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="958"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1009"/>
         <source>Go to Cases</source>
         <translation>Vakalara git</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="964"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1015"/>
         <source>%1 to %2</source>
         <translation>%1 – %2</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="970"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1021"/>
         <source>Get waveforms</source>
         <translation>Dalga formlarını al</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="971"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1022"/>
         <source>Get waveforms for %1</source>
         <translation>%1 için dalga formlarını al</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="972"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1023"/>
         <source>%n station(s), %1. The table says what the study&apos;s waveform folders hold for these days and what is missing. One button asks for all of it and files it in the study.</source>
         <translation>
             <numerusform>%n istasyon, %1. Tablo, çalışmanın dalga formu klasörlerinde bu günler için ne olduğunu ve neyin eksik olduğunu gösterir. Tek düğme hepsini ister ve çalışmaya yerleştirir.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="979"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1030"/>
         <source>An unfinished download of this study</source>
         <translation>Bu çalışmanın bitmemiş bir indirmesi</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="980"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1031"/>
         <source>Requests made earlier for this study are still open. Resume to go on where it stopped; nothing is asked for twice.</source>
         <translation>Bu çalışma için daha önce yapılan istekler hâlâ açık. Kaldığı yerden sürdürmek için İndirmeyi sürdür&apos;e basın; hiçbir şey iki kez istenmez.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="985"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1036"/>
         <source>Station</source>
         <translation>İstasyon</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="985"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1036"/>
         <source>In the study</source>
         <translation>Çalışmada</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="985"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1036"/>
         <source>Get it from</source>
         <translation>Kaynak</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="986"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1037"/>
         <source>Still to get</source>
         <translation>Alınacak</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="986"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1037"/>
         <source>Download</source>
         <translation>İndirme</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1004"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1055"/>
         <source>%n request(s) to AFAD (about %1)</source>
         <translation>
             <numerusform>AFAD&apos;a %n istek (yaklaşık %1)</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1008"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1059"/>
         <source>%n day(s) from the FDSN service (about %1)</source>
         <translation>
             <numerusform>FDSN servisinden %n gün (yaklaşık %1)</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1013"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1064"/>
         <source>To download: %1.</source>
         <translation>İndirilecek: %1.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1013"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1064"/>
         <source>; </source>
         <translation>; </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1016"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1067"/>
         <source>Free on the study&apos;s disk: %1.</source>
         <translation>Çalışmanın diskinde boş yer: %1.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1023"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1074"/>
         <source>The files go into the study&apos;s folder, under &quot;%1&quot;.</source>
         <translation>Dosyalar çalışmanın klasörüne, &quot;%1&quot; altına konur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1028"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1079"/>
         <source>Sizes are rough: what this download has fetched per day so far, or, before anything was fetched, %1 per station and day from AFAD and %2 from an FDSN service. The folder is %3.</source>
         <translation>Boyutlar kabadır: bu indirmenin şimdiye dek gün başına aldığı ya da henüz bir şey alınmadıysa AFAD&apos;dan istasyon ve gün başına %1, bir FDSN servisinden %2. Klasör: %3.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1041"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1092"/>
         <source>Mailbox for AFAD&apos;s links: %1.</source>
         <translation>AFAD bağlantıları için posta kutusu: %1.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1043"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1094"/>
         <source>AFAD&apos;s portal does not hand out files directly: it e-mails a link for each request. The application reads those e-mails from a mailbox you set up once. Until then the %n station(s) asked for at AFAD wait; stations from the FDSN service are fetched right away.</source>
         <translation>
             <numerusform>AFAD portalı dosyaları doğrudan vermez: her istek için e-postayla bir bağlantı gönderir. Uygulama bu e-postaları bir kez kurduğunuz bir posta kutusundan okur. O zamana dek AFAD&apos;dan istenen %n istasyon bekler; FDSN servisindeki istasyonlar hemen alınır.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1049"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1100"/>
         <source>Change the mailbox…</source>
         <translation>Posta kutusunu değiştir…</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1050"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1101"/>
         <source>Set up the mailbox…</source>
         <translation>Posta kutusunu kur…</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1057"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1108"/>
         <source>Resume the download</source>
         <translation>İndirmeyi sürdür</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1058"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1109"/>
         <source>Download the missing data</source>
         <translation>Eksik veriyi indir</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1061"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1112"/>
         <source>Stop</source>
         <translation>Durdur</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1063"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1114"/>
         <source>Retry failed</source>
         <translation>Başarısızları yeniden dene</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1066"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1117"/>
         <source>Downloading. The table follows the requests; the full log is in the Jobs panel.</source>
         <translation>İndiriliyor. Tablo istekleri izler; tam günlük İşler panelindedir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1074"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1125"/>
         <source>Back to Cases</source>
         <translation>Vakalara dön</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1075"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1126"/>
         <source>Next: recipes →</source>
         <translation>Sonraki: tarifler →</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1076"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1127"/>
         <source>Dismiss</source>
         <translation>Yoksay</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1079"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1130"/>
         <source>Writes the requests for every station in the table, files what arrives under the study&apos;s downloads folder, adds that folder to the study&apos;s waveform folders and starts the transfers as jobs.</source>
         <translation>Tablodaki her istasyon için istekleri yazar, geleni çalışmanın indirme klasörüne yerleştirir, bu klasörü çalışmanın dalga formu klasörlerine ekler ve aktarımları iş olarak başlatır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1083"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1134"/>
         <source>Stops the transfers. What was not fetched stays asked for and is taken up when you press the button again.</source>
         <translation>Aktarımları durdurur. Alınmayanlar istenmiş olarak kalır ve düğmeye yeniden bastığınızda sürdürülür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1086"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1137"/>
         <source>Puts the failed requests of these stations back in line and starts the download again.</source>
         <translation>Bu istasyonların başarısız isteklerini yeniden sıraya koyar ve indirmeyi yeniden başlatır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1089"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1140"/>
         <source>The login of the mailbox AFAD&apos;s e-mails arrive in (IMAP server, user, password). It is kept on this computer only.</source>
         <translation>AFAD e-postalarının geldiği posta kutusunun oturum bilgileri (IMAP sunucusu, kullanıcı, parola). Yalnızca bu bilgisayarda tutulur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1092"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1143"/>
         <source>Opens the Cases page on this case, where the Waveforms column shows what the study has once the new files are read.</source>
         <translation>Vakalar sayfasını bu vakada açar; yeni dosyalar okununca Dalga formları sütunu çalışmada olanı gösterir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1095"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1146"/>
         <source>Opens the Runs page, the next step: choosing what to compute on the cases.</source>
         <translation>Sıradaki adım olan Koşular sayfasını açar: vakalar üzerinde neyin hesaplanacağını seçmek.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1098"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1149"/>
         <source>Closes this panel. Requests already made stay; an unfinished download is offered again.</source>
         <translation>Bu paneli kapatır. Yapılmış istekler kalır; bitmemiş bir indirme yeniden önerilir.</translation>
     </message>
@@ -1395,127 +1417,127 @@
 <context>
     <name>skg::CaseMap</name>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="139"/>
+        <location filename="../src/modules/study/casemap.cpp" line="141"/>
         <source>%1 · outside the zone</source>
         <translation>%1 · bölgenin dışında</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="142"/>
+        <location filename="../src/modules/study/casemap.cpp" line="144"/>
         <source>%1 · %2 km from the epicentre, outside the %3 km catalog zone: the earthquakes counted for this case are those of the zone, not those around this station</source>
         <translation>%1 · dış merkeze %2 km, %3 km&apos;lik katalog bölgesinin dışında: bu vaka için sayılan depremler bu istasyonun çevresindekiler değil, bölgedekilerdir</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="155"/>
+        <location filename="../src/modules/study/casemap.cpp" line="157"/>
         <source> · in use, has waveforms</source>
         <translation> · kullanılıyor, dalga formu var</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="156"/>
+        <location filename="../src/modules/study/casemap.cpp" line="158"/>
         <source> · in use, no waveforms yet</source>
         <translation> · kullanılıyor, henüz dalga formu yok</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="180"/>
+        <location filename="../src/modules/study/casemap.cpp" line="201"/>
         <source> · not used</source>
         <translation> · kullanılmıyor</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="181"/>
+        <location filename="../src/modules/study/casemap.cpp" line="202"/>
         <source> · not used, has waveforms</source>
         <translation> · kullanılmıyor, dalga formu var</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="182"/>
+        <location filename="../src/modules/study/casemap.cpp" line="203"/>
         <source> · not used, no waveforms</source>
         <translation> · kullanılmıyor, dalga formu yok</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="241"/>
+        <location filename="../src/modules/study/casemap.cpp" line="264"/>
         <source>WHERE</source>
         <translation>NEREDE</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="242"/>
+        <location filename="../src/modules/study/casemap.cpp" line="265"/>
         <source>Selected case in colour · click a marker to select it</source>
         <translation>Seçili vaka renkli · seçmek için bir işarete tıklayın</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="243"/>
+        <location filename="../src/modules/study/casemap.cpp" line="266"/>
         <source>All cases</source>
         <translation>Tüm vakalar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="244"/>
+        <location filename="../src/modules/study/casemap.cpp" line="267"/>
         <source>Show every case of the study.</source>
         <translation>Çalışmanın bütün vakalarını gösterir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="245"/>
+        <location filename="../src/modules/study/casemap.cpp" line="268"/>
         <source>This case</source>
         <translation>Bu vaka</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="247"/>
+        <location filename="../src/modules/study/casemap.cpp" line="270"/>
         <source>Zoom to the selected case, its zone and its stations. The candidate stations around it are drawn at this scale, not in the overview of all cases.</source>
         <translation>Seçili vakaya, bölgesine ve istasyonlarına yakınlaşır. Çevresindeki aday istasyonlar tüm vakaların genel görünümünde değil, bu ölçekte çizilir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="250"/>
+        <location filename="../src/modules/study/casemap.cpp" line="273"/>
         <source>The cases of the study appear here.</source>
         <translation>Çalışmanın vakaları burada görünür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="257"/>
+        <location filename="../src/modules/study/casemap.cpp" line="280"/>
         <source>Earthquake</source>
         <translation>Deprem</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="260"/>
+        <location filename="../src/modules/study/casemap.cpp" line="283"/>
         <source>Reference date</source>
         <translation>Referans tarih</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="262"/>
+        <location filename="../src/modules/study/casemap.cpp" line="285"/>
         <source>Station in use</source>
         <translation>Kullanılan istasyon</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="265"/>
+        <location filename="../src/modules/study/casemap.cpp" line="288"/>
         <source>In use, no waveforms</source>
         <translation>Kullanılıyor, dalga formu yok</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="268"/>
+        <location filename="../src/modules/study/casemap.cpp" line="291"/>
         <source>In use, outside the zone</source>
         <translation>Kullanılıyor, bölgenin dışında</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="271"/>
+        <location filename="../src/modules/study/casemap.cpp" line="294"/>
         <source>Candidate</source>
         <translation>Aday</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="274"/>
+        <location filename="../src/modules/study/casemap.cpp" line="297"/>
         <source>Candidate with waveforms</source>
         <translation>Dalga formu olan aday</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="278"/>
+        <location filename="../src/modules/study/casemap.cpp" line="301"/>
         <source>Catalog zone</source>
         <translation>Katalog bölgesi</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="282"/>
+        <location filename="../src/modules/study/casemap.cpp" line="305"/>
         <source>Fault source</source>
         <translation>Fay kaynağı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="284"/>
+        <location filename="../src/modules/study/casemap.cpp" line="307"/>
         <source>Magnitude</source>
         <translation>Büyüklük</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="311"/>
+        <location filename="../src/modules/study/casemap.cpp" line="334"/>
         <source>A fault zone could not be drawn: %1</source>
         <translation>Bir fay zonu çizilemedi: %1</translation>
     </message>
@@ -1523,132 +1545,132 @@
 <context>
     <name>skg::CasePreview</name>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="384"/>
+        <location filename="../src/modules/study/casemap.cpp" line="407"/>
         <source>%1 · the list is limited to earthquakes within %2 km of it</source>
         <translation>%1 · liste, buna %2 km&apos;den yakın depremlerle sınırlı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="418"/>
+        <location filename="../src/modules/study/casemap.cpp" line="441"/>
         <source>No earthquake passes the filters.</source>
         <translation>Süzgeçlerden geçen deprem yok.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casemap.cpp" line="420"/>
+        <location filename="../src/modules/study/casemap.cpp" line="443"/>
         <source>%n earthquake(s) chosen. Hold Ctrl and click another to add it to the choice or take it out.</source>
         <translation>
             <numerusform>%n deprem seçildi. Seçime eklemek ya da çıkarmak için Ctrl&apos;yi basılı tutup bir başkasına tıklayın.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="424"/>
+        <location filename="../src/modules/study/casemap.cpp" line="447"/>
         <source>The earthquakes of the list. Click one to select it; drag to move the map, turn the wheel to zoom.</source>
         <translation>Listedeki depremler. Seçmek için birine tıklayın; haritayı kaydırmak için sürükleyin, yakınlaşmak için tekerleği çevirin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="426"/>
+        <location filename="../src/modules/study/casemap.cpp" line="449"/>
         <source>The earthquakes within %1 km of the stations named. Click one to select it.</source>
         <translation>Adı verilen istasyonlara %1 km&apos;den yakın depremler. Seçmek için birine tıklayın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="431"/>
+        <location filename="../src/modules/study/casemap.cpp" line="454"/>
         <source>Earthquake of the list</source>
         <translation>Listedeki deprem</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="434"/>
+        <location filename="../src/modules/study/casemap.cpp" line="457"/>
         <source>Station of the filter</source>
         <translation>Süzgeçteki istasyon</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="438"/>
+        <location filename="../src/modules/study/casemap.cpp" line="461"/>
         <source>Within %1 km of one</source>
         <translation>Birine %1 km&apos;den yakın</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="443"/>
-        <location filename="../src/modules/study/casemap.cpp" line="567"/>
+        <location filename="../src/modules/study/casemap.cpp" line="466"/>
+        <location filename="../src/modules/study/casemap.cpp" line="590"/>
         <source>Fault source</source>
         <translation>Fay kaynağı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="462"/>
-        <location filename="../src/modules/study/casemap.cpp" line="548"/>
+        <location filename="../src/modules/study/casemap.cpp" line="485"/>
+        <location filename="../src/modules/study/casemap.cpp" line="571"/>
         <source>Reference place</source>
         <translation>Referans yeri</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="464"/>
-        <location filename="../src/modules/study/casemap.cpp" line="550"/>
+        <location filename="../src/modules/study/casemap.cpp" line="487"/>
+        <location filename="../src/modules/study/casemap.cpp" line="573"/>
         <source>Epicentre</source>
         <translation>Dış merkez</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="465"/>
+        <location filename="../src/modules/study/casemap.cpp" line="488"/>
         <source>Epicentre · M %1</source>
         <translation>Dış merkez · M %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="512"/>
+        <location filename="../src/modules/study/casemap.cpp" line="535"/>
         <source>%1 km</source>
         <translation>%1 km</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="514"/>
+        <location filename="../src/modules/study/casemap.cpp" line="537"/>
         <source>%1 · %2 · outside the zone</source>
         <translation>%1 · %2 · bölgenin dışında</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="518"/>
+        <location filename="../src/modules/study/casemap.cpp" line="541"/>
         <source> · ticked</source>
         <translation> · işaretli</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="518"/>
+        <location filename="../src/modules/study/casemap.cpp" line="541"/>
         <source> · click to tick</source>
         <translation> · işaretlemek için tıklayın</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="522"/>
+        <location filename="../src/modules/study/casemap.cpp" line="545"/>
         <source>%1 (%2)</source>
         <translation>%1 (%2)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="532"/>
+        <location filename="../src/modules/study/casemap.cpp" line="555"/>
         <source>⚠ Outside the %1 km catalog zone: %2. The earthquakes counted for this case are those of the zone, not those around such a station. Untick it, or widen the zone on the Cases page.</source>
         <translation>⚠ %1 km&apos;lik katalog bölgesinin dışında: %2. Bu vaka için sayılan depremler böyle bir istasyonun çevresindekiler değil, bölgedekilerdir. İşaretini kaldırın ya da Vakalar sayfasında bölgeyi genişletin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="540"/>
+        <location filename="../src/modules/study/casemap.cpp" line="563"/>
         <source>The preview follows what you tick. Click a station to tick or untick it.</source>
         <translation>Önizleme, işaretlediklerinizi izler. İşaretlemek ya da işareti kaldırmak için bir istasyona tıklayın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="542"/>
+        <location filename="../src/modules/study/casemap.cpp" line="565"/>
         <source>The preview follows what you tick. Click a station to tick or untick it, or another earthquake (grey) to choose that one.</source>
         <translation>Önizleme işaretlediklerinizi izler. İşaretlemek ya da işareti kaldırmak için bir istasyona, onu seçmek için başka bir depreme (gri) tıklayın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="552"/>
+        <location filename="../src/modules/study/casemap.cpp" line="575"/>
         <source>Station in use</source>
         <translation>Kullanılan istasyon</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="554"/>
+        <location filename="../src/modules/study/casemap.cpp" line="577"/>
         <source>Candidate</source>
         <translation>Aday</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="557"/>
+        <location filename="../src/modules/study/casemap.cpp" line="580"/>
         <source>Candidate with waveforms</source>
         <translation>Dalga formu olan aday</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="560"/>
+        <location filename="../src/modules/study/casemap.cpp" line="583"/>
         <source>In use, outside the zone</source>
         <translation>Kullanılıyor, bölgenin dışında</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="563"/>
+        <location filename="../src/modules/study/casemap.cpp" line="586"/>
         <source>Catalog zone</source>
         <translation>Katalog bölgesi</translation>
     </message>
@@ -1669,883 +1691,883 @@
 <context>
     <name>skg::CasesPage</name>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="620"/>
+        <location filename="../src/modules/study/casespage.cpp" line="621"/>
         <source>A study runs the same analyses on several earthquakes and puts the results side by side.
 Start a new study in an empty folder, or open an existing one.</source>
         <translation>Bir çalışma, aynı analizleri birkaç depremde çalıştırır ve sonuçları yan yana koyar.
 Boş bir klasörde yeni bir çalışma başlatın ya da var olan birini açın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="623"/>
+        <location filename="../src/modules/study/casespage.cpp" line="624"/>
         <source>Study inputs</source>
         <translation>Çalışma girdileri</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="624"/>
-        <location filename="../src/modules/study/casespage.cpp" line="1912"/>
-        <location filename="../src/modules/study/casespage.cpp" line="1984"/>
+        <location filename="../src/modules/study/casespage.cpp" line="625"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1924"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1996"/>
         <source>Earthquake catalog</source>
         <translation>Deprem kataloğu</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="626"/>
+        <location filename="../src/modules/study/casespage.cpp" line="627"/>
         <source>AFAD catalog export, CSV or .gz</source>
         <translation>AFAD katalog dışa aktarımı, CSV ya da .gz</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="625"/>
+        <location filename="../src/modules/study/casespage.cpp" line="626"/>
         <source>Waveforms</source>
         <translation>Dalga formları</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="508"/>
+        <location filename="../src/modules/study/casespage.cpp" line="509"/>
         <source>⚠ The study file could not be read again: %1</source>
         <translation>⚠ Çalışma dosyası yeniden okunamadı: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="627"/>
+        <location filename="../src/modules/study/casespage.cpp" line="628"/>
         <source>Use my own file…</source>
         <translation>Kendi dosyamı kullan…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="628"/>
+        <location filename="../src/modules/study/casespage.cpp" line="629"/>
         <source>Get the catalog…</source>
         <translation>Kataloğu indir…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="629"/>
+        <location filename="../src/modules/study/casespage.cpp" line="630"/>
         <source>Update…</source>
         <translation>Güncelle…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="630"/>
+        <location filename="../src/modules/study/casespage.cpp" line="631"/>
         <source>Study inputs…</source>
         <translation>Çalışma girdileri…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="631"/>
+        <location filename="../src/modules/study/casespage.cpp" line="632"/>
         <source>Waveforms…</source>
         <translation>Dalga formları…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="632"/>
+        <location filename="../src/modules/study/casespage.cpp" line="633"/>
         <source>times in UTC</source>
         <translation>zamanlar UTC</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="633"/>
+        <location filename="../src/modules/study/casespage.cpp" line="634"/>
         <source>times in Turkey time (+3)</source>
         <translation>zamanlar Türkiye saatiyle (+3)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="634"/>
+        <location filename="../src/modules/study/casespage.cpp" line="635"/>
         <source>another offset…</source>
         <translation>başka bir fark…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="635"/>
+        <location filename="../src/modules/study/casespage.cpp" line="636"/>
         <source>Choose folder…</source>
         <translation>Klasör seç…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="636"/>
+        <location filename="../src/modules/study/casespage.cpp" line="637"/>
         <source>Use the study&apos;s folders</source>
         <translation>Çalışmanın klasörlerini kullan</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="637"/>
+        <location filename="../src/modules/study/casespage.cpp" line="638"/>
         <source>Add from catalog…</source>
         <translation>Katalogdan ekle…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="638"/>
+        <location filename="../src/modules/study/casespage.cpp" line="639"/>
         <source>Add reference date…</source>
         <translation>Referans tarih ekle…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="639"/>
+        <location filename="../src/modules/study/casespage.cpp" line="640"/>
         <source>Remove</source>
         <translation>Kaldır</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="640"/>
+        <location filename="../src/modules/study/casespage.cpp" line="641"/>
         <source>Reload</source>
         <translation>Yeniden yükle</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="642"/>
+        <location filename="../src/modules/study/casespage.cpp" line="643"/>
         <source>Reads the study file again as it is on disk now, with what was changed elsewhere. The change refused here is not kept.</source>
         <translation>Çalışma dosyasını, başka yerde yapılan değişikliklerle birlikte, şu an diskte olduğu hâliyle yeniden okur. Burada reddedilen değişiklik korunmaz.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="644"/>
+        <location filename="../src/modules/study/casespage.cpp" line="645"/>
         <source>More</source>
         <translation>Diğer</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="646"/>
+        <location filename="../src/modules/study/casespage.cpp" line="647"/>
         <source>What else can be done with the selected cases: duplicate one, change the span or the stations of several at once, get their waveforms together, and put back cases removed since the application was started. The same list opens with a right click on the table.</source>
         <translation>Seçili vakalarla başka neler yapılabileceği: birini çoğaltmak, birkaçının süresini ya da istasyonlarını birlikte değiştirmek, dalga formlarını birlikte almak ve uygulama başlatıldığından beri kaldırılan vakaları geri koymak. Aynı liste tabloya sağ tıklayınca da açılır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="651"/>
+        <location filename="../src/modules/study/casespage.cpp" line="652"/>
         <source>filter cases… (Ctrl+F)</source>
         <translation>vakaları süz… (Ctrl+F)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="652"/>
+        <location filename="../src/modules/study/casespage.cpp" line="653"/>
         <source>Shows only the cases whose name, place, date or stations contain this text. Capitals and Turkish letters do not matter.</source>
         <translation>Yalnızca adı, yeri, tarihi ya da istasyonları bu metni içeren vakaları gösterir. Büyük harfler ve Türkçe harfler önemli değildir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="655"/>
+        <location filename="../src/modules/study/casespage.cpp" line="656"/>
         <source>Show the scan</source>
         <translation>Taramayı göster</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="657"/>
+        <location filename="../src/modules/study/casespage.cpp" line="658"/>
         <source>The waveform folders are being read. This opens the Jobs panel, where the scan shows how far it is and can be stopped.</source>
         <translation>Dalga formu klasörleri okunuyor. Bu, taramanın ne kadar ilerlediğini gösteren ve durdurulabildiği İşler panelini açar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="659"/>
+        <location filename="../src/modules/study/casespage.cpp" line="660"/>
         <source>Tick nearest with data</source>
         <translation>Verisi olan en yakınları işaretle</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="661"/>
+        <location filename="../src/modules/study/casespage.cpp" line="662"/>
         <source>Ticks the three nearest stations that have waveforms in this case&apos;s span, in addition to those already ticked.</source>
         <translation>Bu vakanın süresinde dalga formu olan en yakın üç istasyonu, zaten işaretli olanlara ek olarak işaretler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="663"/>
+        <location filename="../src/modules/study/casespage.cpp" line="664"/>
         <source>Untick all</source>
         <translation>Tüm işaretleri kaldır</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="665"/>
+        <location filename="../src/modules/study/casespage.cpp" line="666"/>
         <source>Unticks every station of this case. Their results stay on disk and come back when a station is ticked again.</source>
         <translation>Bu vakanın her istasyonunun işaretini kaldırır. Sonuçları diskte kalır ve bir istasyon yeniden işaretlenince geri gelir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="667"/>
+        <location filename="../src/modules/study/casespage.cpp" line="668"/>
         <source>Station coverage…</source>
         <translation>İstasyon kapsamı…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="669"/>
+        <location filename="../src/modules/study/casespage.cpp" line="670"/>
         <source>A map of what your stations cover: the area within a distance of the stations you have waveforms of (or of the stations ticked in the cases), and which earthquakes of the catalog fall inside it.</source>
         <translation>İstasyonlarınızın neyi kapsadığını gösteren harita: dalga formu elinizde olan (ya da vakalarda işaretli) istasyonlara belirli uzaklıktaki alan ve katalogdaki hangi depremlerin bu alana düştüğü.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="674"/>
+        <location filename="../src/modules/study/casespage.cpp" line="675"/>
         <source>Case</source>
         <translation>Vaka</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="674"/>
+        <location filename="../src/modules/study/casespage.cpp" line="675"/>
         <source>Type</source>
         <translation>Tür</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="674"/>
+        <location filename="../src/modules/study/casespage.cpp" line="675"/>
         <source>Origin time (UTC)</source>
         <translation>Oluş zamanı (UTC)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="674"/>
+        <location filename="../src/modules/study/casespage.cpp" line="675"/>
         <source>M</source>
         <translation>M</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="674"/>
+        <location filename="../src/modules/study/casespage.cpp" line="675"/>
         <source>Depth</source>
         <translation>Derinlik</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="675"/>
+        <location filename="../src/modules/study/casespage.cpp" line="676"/>
         <source>Stations</source>
         <translation>İstasyonlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="675"/>
-        <location filename="../src/modules/study/casespage.cpp" line="694"/>
+        <location filename="../src/modules/study/casespage.cpp" line="676"/>
+        <location filename="../src/modules/study/casespage.cpp" line="695"/>
         <source>Span</source>
         <translation>Süre</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="675"/>
+        <location filename="../src/modules/study/casespage.cpp" line="676"/>
         <source>Data</source>
         <translation>Veri</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="675"/>
+        <location filename="../src/modules/study/casespage.cpp" line="676"/>
         <source>Runs</source>
         <translation>Koşular</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="678"/>
+        <location filename="../src/modules/study/casespage.cpp" line="679"/>
         <source>How many of the case&apos;s ticked stations have waveforms in its span, of how many are ticked.</source>
         <translation>Vakanın işaretli istasyonlarından kaçının süresinde dalga formu olduğu; kaç istasyonun işaretli olduğuyla birlikte.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="682"/>
+        <location filename="../src/modules/study/casespage.cpp" line="683"/>
         <source>How many of the case&apos;s runs are finished and current, of how many the study&apos;s recipes make for it. The Runs page has the rest.</source>
         <translation>Vakanın koşularından kaçının bitmiş ve güncel olduğu; çalışmanın tariflerinin onun için kaç koşu oluşturduğuyla birlikte. Kalanı Koşular sayfasındadır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="686"/>
+        <location filename="../src/modules/study/casespage.cpp" line="687"/>
         <source>No cases yet.
 Add from catalog… picks an earthquake, from the built-in list or your own catalog.</source>
         <translation>Henüz vaka yok.
 Katalogdan ekle… yerleşik listeden ya da kendi kataloğunuzdan bir deprem seçer.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="698"/>
+        <location filename="../src/modules/study/casespage.cpp" line="699"/>
         <source>The earthquake catalog of this study. Without a file of its own the study uses the built-in list of large earthquakes, which is enough to pick cases. The Indicators and the Features calibration count small earthquakes and need a full catalog: an AFAD export, or a download.</source>
         <translation>Bu çalışmanın deprem kataloğu. Kendi dosyası yoksa çalışma, vaka seçmek için yeterli olan yerleşik büyük deprem listesini kullanır. Göstergeler ve Öznitelik kalibrasyonu küçük depremleri sayar ve tam bir katalog ister: bir AFAD dışa aktarımı ya da bir indirme.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="704"/>
+        <location filename="../src/modules/study/casespage.cpp" line="705"/>
         <source>Chooses a catalog file of your own: an AFAD export as CSV, plain or .gz. Cases are picked from it and the analyses read their events from it.</source>
         <translation>Kendi katalog dosyanızı seçer: CSV olarak bir AFAD dışa aktarımı, düz ya da .gz. Vakalar bu dosyadan seçilir, analizler olaylarını buradan okur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="708"/>
+        <location filename="../src/modules/study/casespage.cpp" line="709"/>
         <source>Downloads the earthquakes around this study&apos;s cases from an FDSN event service into the study folder and makes that file the study&apos;s catalog.</source>
         <translation>Bu çalışmanın vakalarının çevresindeki depremleri bir FDSN olay servisinden çalışma klasörüne indirir ve o dosyayı çalışmanın kataloğu yapar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="712"/>
+        <location filename="../src/modules/study/casespage.cpp" line="713"/>
         <source>Brings the built-in lists up to date over the network: the stations from the AFAD portal and the large earthquakes from USGS.</source>
         <translation>Yerleşik listeleri ağ üzerinden günceller: istasyonlar AFAD portalından, büyük depremler USGS&apos;ten.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="716"/>
+        <location filename="../src/modules/study/casespage.cpp" line="717"/>
         <source>The catalog and the waveform folders of the study in one dialog, as when the study was created.</source>
         <translation>Çalışmanın kataloğu ve dalga formu klasörleri, çalışma oluşturulurken olduğu gibi tek pencerede.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="723"/>
+        <location filename="../src/modules/study/casespage.cpp" line="724"/>
         <source>For the Features recipes: the folders holding the waveforms you already have, and what was found in them. The station of each file is read from its miniSEED headers, so any folder layout works. Not needed for Indicators.</source>
         <translation>Öznitelik tarifleri için: elinizdeki dalga formlarını tutan klasörler ve içlerinde bulunanlar. Her dosyanın istasyonu miniSEED başlıklarından okunur, bu yüzden her klasör düzeni çalışır. Göstergeler için gerekmez.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="729"/>
+        <location filename="../src/modules/study/casespage.cpp" line="730"/>
         <source>For the selected, ticked station: use the files of one folder you choose, whatever the study&apos;s waveform folders hold. For data whose headers carry a different station code.</source>
         <translation>Seçili ve işaretli istasyon için: çalışmanın dalga formu klasörlerinde ne olursa olsun, seçtiğiniz tek bir klasörün dosyalarını kullanır. Başlıklarında farklı bir istasyon kodu taşıyan veriler içindir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="733"/>
+        <location filename="../src/modules/study/casespage.cpp" line="734"/>
         <source>Drops the folder chosen for the selected station, so its files are looked up in the study&apos;s waveform folders again.</source>
         <translation>Seçili istasyon için seçilen klasörü bırakır; dosyaları yeniden çalışmanın dalga formu klasörlerinde aranır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="736"/>
+        <location filename="../src/modules/study/casespage.cpp" line="737"/>
         <source>Step 2: opens the Data page with this case&apos;s stations and span filled in, to download what is missing.</source>
         <translation>Adım 2: eksik olanı indirmek için Veri sayfasını bu vakanın istasyonları ve süresi doldurulmuş olarak açar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="739"/>
+        <location filename="../src/modules/study/casespage.cpp" line="740"/>
         <source>Step 3: goes to the Runs page, where recipes are made and run on the cases. Features recipes need the waveforms first; Indicators recipes do not.</source>
         <translation>Adım 3: tariflerin oluşturulup vakalar üzerinde çalıştırıldığı Koşular sayfasına gider. Öznitelik tarifleri önce dalga formlarını ister; Gösterge tarifleri istemez.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="750"/>
+        <location filename="../src/modules/study/casespage.cpp" line="751"/>
         <source>Takes the selected cases out of the study (also the Delete key). Their result folders stay on disk, and More ▸ Put back brings a case back with its runs until the application is closed.</source>
         <translation>Seçili vakaları çalışmadan çıkarır (Delete tuşu da). Sonuç klasörleri diskte kalır; uygulama kapatılana dek Diğer ▸ Geri koy bir vakayı koşularıyla geri getirir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="753"/>
+        <location filename="../src/modules/study/casespage.cpp" line="754"/>
         <source>The case&apos;s name, as shown in the tables and the figures. Changes are saved at once. Renaming keeps the case&apos;s folder and its finished runs.</source>
         <translation>Vakanın tablolarda ve şekillerde görünen adı. Değişiklikler hemen kaydedilir. Yeniden adlandırma vakanın klasörünü ve biten koşularını korur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="757"/>
+        <location filename="../src/modules/study/casespage.cpp" line="758"/>
         <source>Tick the stations this case is studied from. Each ticked station is a row of its own on the Runs and Compare pages. Waveforms says how many days of the span the study&apos;s waveform folders hold for the station; the small bar shows the same share. Click the Distance or Waveforms heading to order the stations by it.</source>
         <translation>Bu vakanın inceleneceği istasyonları işaretleyin. İşaretli her istasyon Koşular ve Karşılaştır sayfalarında ayrı bir satırdır. Dalga formları, çalışmanın dalga formu klasörlerinde istasyon için sürenin kaç gününün bulunduğunu söyler; küçük çubuk aynı oranı gösterir. İstasyonları sıralamak için Uzaklık ya da Dalga formları başlığına tıklayın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="850"/>
+        <location filename="../src/modules/study/casespage.cpp" line="851"/>
         <source>%1 events, %2 to %3, magnitudes from about %4</source>
         <translation>%1 deprem, %2 ile %3 arası, büyüklükler yaklaşık %4 ve üstü</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="857"/>
+        <location filename="../src/modules/study/casespage.cpp" line="858"/>
         <source>⚠ Sparse: fine for choosing cases. The calibration of the features only avoids earthquakes of that size and larger, and the indicators need the small ones too: use a full catalog (an AFAD export) for those.</source>
         <translation>⚠ Seyrek: vaka seçmek için yeterli. Özniteliklerin kalibrasyonu yalnızca bu büyüklükteki ve daha büyük depremlerden kaçınır, göstergeler ise küçük depremlere de ihtiyaç duyar: bunlar için tam bir katalog (AFAD dışa aktarımı) kullanın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="939"/>
-        <location filename="../src/modules/study/casespage.cpp" line="941"/>
+        <location filename="../src/modules/study/casespage.cpp" line="940"/>
+        <location filename="../src/modules/study/casespage.cpp" line="942"/>
         <source>%1 of %2</source>
         <translation>%1 / %2</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="970"/>
+        <location filename="../src/modules/study/casespage.cpp" line="971"/>
         <source>No station is ticked: only the Indicators recipes run for this case.</source>
         <translation>Hiçbir istasyon işaretli değil: bu vaka için yalnızca Gösterge tarifleri çalışır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="972"/>
+        <location filename="../src/modules/study/casespage.cpp" line="973"/>
         <source>%1 of the %2 ticked station(s) have waveforms in the span.</source>
         <translation>İşaretli %2 istasyonun %1 tanesinin sürede dalga formu var.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="977"/>
+        <location filename="../src/modules/study/casespage.cpp" line="978"/>
         <source>No recipe yet: they are made on the Runs page.</source>
         <translation>Henüz tarif yok: tarifler Koşular sayfasında oluşturulur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="978"/>
+        <location filename="../src/modules/study/casespage.cpp" line="979"/>
         <source>%1 of %2 run(s) are finished and current.</source>
         <translation>%2 koşunun %1 tanesi bitmiş ve güncel.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1044"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1056"/>
         <source>⚠  Nothing can be changed in this study from here: its folder is not held by this window. Either the folder cannot be written (read-only media, a drive that is full or was unplugged), or the study is open in another window, which is where it is changed. It can still be looked at.</source>
         <translation>⚠  Bu çalışmada buradan hiçbir şey değiştirilemez: klasörünü bu pencere elinde tutmuyor. Ya klasöre yazılamıyor (salt okunur ortam, dolu ya da çıkarılmış bir sürücü) ya da çalışma başka bir pencerede açık ve orada değiştiriliyor. Yine de bakılabilir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1088"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1100"/>
         <source>%1 of %2 cases shown</source>
         <translation>%2 vakanın %1 tanesi gösteriliyor</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1110"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1122"/>
         <source>%n cases selected: More has what can be done with them together</source>
         <translation>
             <numerusform>%n vaka seçili: birlikte yapılabilecekler Diğer altında</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1206"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1218"/>
         <source>⚠ No station is ticked: only the Indicators recipes run for this case. Tick the stations it is studied from.</source>
         <translation>⚠ İşaretli istasyon yok: bu vaka için yalnızca Gösterge tarifleri çalışır. Vakanın incelendiği istasyonları işaretleyin.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1209"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1221"/>
         <source>⚠ %n ticked station(s) have no waveforms in the study&apos;s folders. Add the folder under Waveforms…, or get the data.</source>
         <translation>
             <numerusform>⚠ İşaretli %n istasyonun çalışmanın klasörlerinde dalga formu yok. Klasörü Dalga formları… altından ekleyin ya da veriyi indirin.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1213"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1225"/>
         <source>⚠ %n ticked station(s) have waveforms, but none in this case&apos;s span: a run on them cannot start. Untick them, or get their data for the span.</source>
         <translation>
             <numerusform>⚠ İşaretli %n istasyonun dalga formu var, ama bu vakanın süresinde yok: bunlarda koşu başlayamaz. İşaretlerini kaldırın ya da süre için verilerini alın.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1267"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1279"/>
         <source>Next: get waveforms →</source>
         <translation>Sonraki: dalga formlarını al →</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1268"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1280"/>
         <source>Get more waveforms…</source>
         <translation>Daha fazla dalga formu al…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1269"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1281"/>
         <source>Go on to recipes →</source>
         <translation>Tariflere geç →</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1270"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1282"/>
         <source>Next: recipes →</source>
         <translation>Sonraki: tarifler →</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1312"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1324"/>
         <source>No waveform folder yet. Add the folder that holds your miniSEED files, or download with the Data page.</source>
         <translation>Henüz dalga formu klasörü yok. miniSEED dosyalarınızı tutan klasörü ekleyin ya da Veri sayfasından indirin.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1320"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1332"/>
         <source>%n folder(s)</source>
         <translation>
             <numerusform>%n klasör</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1322"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1334"/>
         <source>%n station(s) found</source>
         <translation>
             <numerusform>%n istasyon bulundu</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1325"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1337"/>
         <source>⚠ %n folder(s) not found (moved?)</source>
         <translation>
             <numerusform>⚠ %n klasör bulunamadı (taşındı mı?)</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1328"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1340"/>
         <source>%n file(s) skipped</source>
         <translation>
             <numerusform>%n dosya atlandı</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1334"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1346"/>
         <source>coverage estimated from the file names; not read exactly yet</source>
         <translation>kapsam dosya adlarından tahmin edildi; henüz kesin olarak okunmadı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1336"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1348"/>
         <source>coverage not read yet</source>
         <translation>kapsam henüz okunmadı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1370"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1382"/>
         <source>⚠ The study file was changed on disk since this window read it (by another window, or by hand), so the change was not saved over it. Reload to see the study as it is now, then make the change again.</source>
         <translation>⚠ Çalışma dosyası, bu pencere onu okuduktan sonra diskte değiştirildi (başka bir pencere tarafından ya da elle); bu yüzden değişiklik üzerine kaydedilmedi. Çalışmayı şimdiki hâliyle görmek için yeniden yükleyin, sonra değişikliği yeniden yapın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1374"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1386"/>
         <source>⚠ The study could not be saved, so the change was not kept: %1</source>
         <translation>⚠ Çalışma kaydedilemedi, bu yüzden değişiklik tutulmadı: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1423"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1435"/>
         <source>Change the case</source>
         <translation>Vakayı değiştir</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1424"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1436"/>
         <source>This change makes %n finished run(s) of this case stale; they would have to be run again. Change it anyway?</source>
         <translation>
             <numerusform>Bu değişiklik, bu vakanın bitmiş %n koşusunu eskitir; yeniden çalıştırılmaları gerekir. Yine de değiştirilsin mi?</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1438"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1450"/>
         <source>Reading the earthquake catalog…</source>
         <translation>Deprem kataloğu okunuyor…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1456"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1468"/>
         <source>⚠ The earthquake catalog could not be read: %1</source>
         <translation>⚠ Deprem kataloğu okunamadı: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1515"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1527"/>
         <source>Replace the cases</source>
         <translation>Vakaları değiştir</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1516"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1528"/>
         <source>Replacing makes %n finished run(s) of these cases stale; they would have to be run again. Replace them anyway?</source>
         <translation>
             <numerusform>Değiştirmek bu vakaların %n bitmiş koşusunu eskitir; yeniden çalıştırılmaları gerekir. Yine de değiştirilsin mi?</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1570"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1582"/>
         <source>Remove cases</source>
         <translation>Vakaları kaldır</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1571"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1583"/>
         <source>Remove %1 from the study?</source>
         <translation>%1 çalışmadan kaldırılsın mı?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1574"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1586"/>
         <source>%n finished run(s) of them leave the tables. Their folders stay on disk.</source>
         <translation>
             <numerusform>Bunların %n bitmiş koşusu tablolardan çıkar. Klasörleri diskte kalır.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1577"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1589"/>
         <source>Their folders, if any, stay on disk.</source>
         <translation>Varsa klasörleri diskte kalır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1579"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1591"/>
         <source>Until the application is closed, More ▸ Put back brings a removed case back with its runs.</source>
         <translation>Uygulama kapatılana dek Diğer ▸ Geri koy kaldırılan bir vakayı koşularıyla geri getirir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1591"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1603"/>
         <source>Removed: %1. To bring a case back with its runs: More ▸ Put back.</source>
         <translation>Kaldırıldı: %1. Bir vakayı koşularıyla geri getirmek için: Diğer ▸ Geri koy.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1636"/>
-        <location filename="../src/modules/study/casespage.cpp" line="1768"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1648"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1780"/>
         <source>Change the span</source>
         <translation>Süreyi değiştir</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1637"/>
-        <location filename="../src/modules/study/casespage.cpp" line="1672"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1649"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1684"/>
         <source>This change makes %n finished run(s) of the selected cases stale; they would have to be run again. Change it anyway?</source>
         <translation>
             <numerusform>Bu değişiklik seçili vakaların %n bitmiş koşusunu eskitir; yeniden çalıştırılmaları gerekir. Yine de değiştirilsin mi?</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1671"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1683"/>
         <source>Change the stations</source>
         <translation>İstasyonları değiştir</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1686"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1698"/>
         <source>%1 (copy)</source>
         <translation>%1 (kopya)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1729"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1741"/>
         <source>No further station near this case has waveforms in its span. Get the data first (Next: get waveforms), or add the folder under Waveforms….</source>
         <translation>Bu vakanın yakınında, süresinde dalga formu olan başka istasyon yok. Önce veriyi alın (Sonraki: dalga formlarını al) ya da klasörü Dalga formları… altında ekleyin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1758"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1770"/>
         <source>Duplicate</source>
         <translation>Çoğalt</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1762"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1774"/>
         <source>Change the span…</source>
         <translation>Süreyi değiştir…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1769"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1781"/>
         <source>Days before the event, for the %n selected case(s):</source>
         <translation>
             <numerusform>Seçili %n vaka için olaydan önceki gün sayısı:</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1775"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1787"/>
         <source>Choose the stations by a rule…</source>
         <translation>İstasyonları kurala göre seç…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1779"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1791"/>
         <source>Choose the stations by a rule</source>
         <translation>İstasyonları kurala göre seç</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1789"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1801"/>
         <source>Nearest stations with data in the span</source>
         <translation>Sürede verisi olan en yakın istasyonlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1790"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1802"/>
         <source>Within</source>
         <translation>Şu uzaklık içinde</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1792"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1804"/>
         <source>Each of the %n selected case(s) gets the stations nearest to it that have waveforms in its own span; when none has, the nearest whose data is still to be got. What is ticked now is replaced.</source>
         <translation>
             <numerusform>Seçili %n vakanın her biri, kendi süresinde dalga formu olan en yakın istasyonları alır; hiçbirinde yoksa verisi henüz alınacak en yakınları. Şu an işaretli olanların yerine geçer.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1807"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1819"/>
         <source>How many stations each case gets.</source>
         <translation>Her vakanın kaç istasyon alacağı.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1808"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1820"/>
         <source>Only stations within this distance of the case&apos;s epicentre are considered.</source>
         <translation>Yalnızca vakanın dış merkezine bu uzaklık içindeki istasyonlar dikkate alınır.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1815"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1827"/>
         <source>Get waveforms for the %n selected case(s)…</source>
         <translation>
             <numerusform>Seçili %n vaka için dalga formlarını al…</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1819"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1831"/>
         <source>The study on disk…</source>
         <translation>Diskteki çalışma…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1822"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1834"/>
         <source>Put back a removed case</source>
         <translation>Kaldırılan vakayı geri koy</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1877"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1889"/>
         <source>⚠ Nothing was taken: this study cannot be changed from this window.</source>
         <translation>⚠ Hiçbir şey alınmadı: bu çalışma bu pencereden değiştirilemez.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1908"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1920"/>
         <source>⚠ %1 could not be read as an earthquake catalog (an AFAD export as CSV, plain or .gz).</source>
         <translation>⚠ %1 bir deprem kataloğu olarak okunamadı (CSV olarak AFAD dışa aktarımı, düz ya da .gz).</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1913"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1925"/>
         <source>Use %1 as this study&apos;s earthquake catalog?</source>
         <translation>%1 bu çalışmanın deprem kataloğu olarak kullanılsın mı?</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1916"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1928"/>
         <source>%1 events, %2 to %3, magnitudes from about %4.</source>
         <translation>%1 olay, %2 – %3, büyüklükler yaklaşık %4&apos;ten başlıyor.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1923"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1935"/>
         <source>That is sparse: enough to choose cases, not for the indicators or the calibration of the features.</source>
         <translation>Bu seyrek: vaka seçmek için yeterli; göstergeler ya da özniteliklerin kalibrasyonu için değil.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1928"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1940"/>
         <source>The catalog is now %1.</source>
         <translation>Katalog artık %1.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1932"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1944"/>
         <source>Waveform folders</source>
         <translation>Dalga formu klasörleri</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1933"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1945"/>
         <source>Add %n folder(s) to this study&apos;s waveform folders? They are then read for the stations and days they hold.</source>
         <translation>
             <numerusform>%n klasör bu çalışmanın dalga formu klasörlerine eklensin mi? Sonra içerdikleri istasyonlar ve günler için okunurlar.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1940"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1952"/>
         <source>The study already lists those folders.</source>
         <translation>Çalışma bu klasörleri zaten listeliyor.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1941"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1953"/>
         <source>%n waveform folder(s) added; they are being read.</source>
         <translation>
             <numerusform>%n dalga formu klasörü eklendi; okunuyor.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1948"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1960"/>
         <source>⚠ %1 names no station with coordinates.</source>
         <translation>⚠ %1 içinde koordinatlı istasyon yok.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1952"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1964"/>
         <source>Station coordinates</source>
         <translation>İstasyon koordinatları</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1953"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1965"/>
         <source>Take the coordinates of the %n station(s) in %1 into this study? Stations the built-in list does not have can then be ticked for a case.</source>
         <translation>
             <numerusform>%1 içindeki %n istasyonun koordinatları bu çalışmaya alınsın mı? Yerleşik listede olmayan istasyonlar böylece bir vaka için işaretlenebilir.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1967"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1979"/>
         <source>%n station(s) now have coordinates from %1.</source>
         <translation>
             <numerusform>%n istasyonun koordinatları artık %1 dosyasından geliyor.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1975"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1987"/>
         <source>⚠ Not used: %1. A catalog is a .csv or .gz file, station coordinates a StationXML (.xml) file, waveforms a folder.</source>
         <translation>⚠ Kullanılmadı: %1. Katalog bir .csv ya da .gz dosyası, istasyon koordinatları bir StationXML (.xml) dosyası, dalga formları bir klasördür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1997"/>
-        <location filename="../src/modules/study/casespage.cpp" line="2018"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2009"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2030"/>
         <source>Catalog time</source>
         <translation>Katalog zamanı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1998"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2010"/>
         <source>Hours the catalog&apos;s times are ahead of UTC:</source>
         <translation>Katalog zamanlarının UTC&apos;den kaç saat ileride olduğu:</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="2019"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2031"/>
         <source>The times of the %n earthquake case(s) were read from the catalog with the old setting. They are read again with the new one, which moves them by %1 hours and makes their finished runs stale. Change it?</source>
         <translation>
             <numerusform>%n deprem vakasının zamanı katalogdan eski ayarla okunmuştu. Yeni ayarla yeniden okunurlar; bu, zamanları %1 saat kaydırır ve bitmiş koşularını eskitir. Değiştirilsin mi?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="2057"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2069"/>
         <source>⚠ %n earthquake case(s) were not found in the catalog at the shifted time and keep the time they had. Check them against the catalog.</source>
         <translation>
             <numerusform>⚠ %n deprem vakası kaydırılmış zamanda katalogda bulunamadı ve eski zamanını koruyor. Bunları katalogla karşılaştırın.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="2091"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2103"/>
         <source>Downloading the catalog; progress is in the Jobs panel.</source>
         <translation>Katalog indiriliyor; ilerleme İşler panelinde.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="2097"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2109"/>
         <source>catalog refresh</source>
         <translation>katalog güncelleme</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="2098"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2110"/>
         <source>stations from the portal, M5+ events from USGS</source>
         <translation>istasyonlar portaldan, M5+ olaylar USGS&apos;ten</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="2124"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2136"/>
         <source>⚠ The built-in lists could not be updated: %1</source>
         <translation>⚠ Yerleşik listeler güncellenemedi: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="2138"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2150"/>
         <source>Folder with the waveforms of %1</source>
         <translation>%1 istasyonunun dalga formlarını tutan klasör</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="2244"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2256"/>
         <source>The selected cases have no ticked station to get waveforms for.</source>
         <translation>Seçili vakaların dalga formu alınacak işaretli istasyonu yok.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="689"/>
+        <location filename="../src/modules/study/casespage.cpp" line="690"/>
         <source>STATIONS NEAR THE EPICENTRE</source>
         <translation>DIŞ MERKEZE YAKIN İSTASYONLAR</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="690"/>
+        <location filename="../src/modules/study/casespage.cpp" line="691"/>
         <source>Catalog zone</source>
         <translation>Katalog bölgesi</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="691"/>
+        <location filename="../src/modules/study/casespage.cpp" line="692"/>
         <source>Circle around the epicentre, radius</source>
         <translation>Dış merkez çevresinde daire, yarıçap</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="692"/>
+        <location filename="../src/modules/study/casespage.cpp" line="693"/>
         <source>Fault zone (East Anatolian), buffer</source>
         <translation>Fay zonu (Doğu Anadolu), tampon</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="693"/>
-        <location filename="../src/modules/study/casespage.cpp" line="1787"/>
+        <location filename="../src/modules/study/casespage.cpp" line="694"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1799"/>
         <source> km</source>
         <translation> km</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="695"/>
+        <location filename="../src/modules/study/casespage.cpp" line="696"/>
         <source> days</source>
         <translation> gün</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="719"/>
+        <location filename="../src/modules/study/casespage.cpp" line="720"/>
         <source>Whether the times in the catalog file are UTC or Turkey time (UTC+3). AFAD exports are UTC. A wrong choice shifts every event by three hours.</source>
         <translation>Katalog dosyasındaki zamanların UTC mi yoksa Türkiye saati mi (UTC+3) olduğu. AFAD dışa aktarımları UTC&apos;dir. Yanlış seçim her depremi üç saat kaydırır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="744"/>
-        <location filename="../src/modules/study/casespage.cpp" line="883"/>
+        <location filename="../src/modules/study/casespage.cpp" line="745"/>
+        <location filename="../src/modules/study/casespage.cpp" line="884"/>
         <source>Adds a case by picking an earthquake from the study&apos;s catalog and ticking the stations near it.</source>
         <translation>Çalışmanın kataloğundan bir deprem seçip yakınındaki istasyonları işaretleyerek vaka ekler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="747"/>
+        <location filename="../src/modules/study/casespage.cpp" line="748"/>
         <source>Adds a case with no earthquake: a date at a place, studied the same way so it can be read beside the earthquakes.</source>
         <translation>Depremsiz bir vaka ekler: bir yerdeki bir tarih; depremlerle yan yana okunabilsin diye aynı biçimde incelenir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="763"/>
+        <location filename="../src/modules/study/casespage.cpp" line="764"/>
         <source>Which catalog events count for this case in the Indicators recipes: those within a circle around the epicentre, or those within a buffer on both sides of the shipped East Anatolian fault traces.</source>
         <translation>Gösterge tariflerinde bu vaka için hangi katalog depremlerinin sayılacağı: dış merkez çevresindeki bir dairenin içindekiler ya da uygulamayla gelen Doğu Anadolu fay izlerinin iki yanındaki bir tamponun içindekiler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="767"/>
+        <location filename="../src/modules/study/casespage.cpp" line="768"/>
         <source>Radius of the circle, or width of the buffer on each side of the fault traces, in km. Larger takes in more events.</source>
         <translation>Dairenin yarıçapı ya da fay izlerinin her iki yanındaki tamponun genişliği, km. Büyüdükçe daha çok deprem girer.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="771"/>
+        <location filename="../src/modules/study/casespage.cpp" line="772"/>
         <source>How many days before the event are studied. The Indicators recipes use the catalog from one window before the span up to, but not including, the event. Changing it marks the case&apos;s finished runs stale.</source>
         <translation>Olaydan önceki kaç günün incelendiği. Gösterge tarifleri, kataloğu süreden bir pencere öncesinden olaya kadar (olay hariç) kullanır. Değiştirilirse vakanın bitmiş koşuları eskimiş sayılır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="835"/>
+        <location filename="../src/modules/study/casespage.cpp" line="836"/>
         <source>Built-in list: M ≥ %1 since %2, updated %3</source>
         <translation>Yerleşik liste: %2 yılından beri M ≥ %1, güncelleme %3</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="836"/>
+        <location filename="../src/modules/study/casespage.cpp" line="837"/>
         <source>Built-in list: M ≥ %1 since %2, as shipped (to %3)</source>
         <translation>Yerleşik liste: %2 yılından beri M ≥ %1, uygulamayla gelen (%3 tarihine kadar)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="876"/>
+        <location filename="../src/modules/study/casespage.cpp" line="877"/>
         <source>The catalog file is not where the study says it is: %1. Choose it again above.</source>
         <translation>Katalog dosyası çalışmanın gösterdiği yerde değil: %1. Yukarıdan yeniden seçin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="880"/>
+        <location filename="../src/modules/study/casespage.cpp" line="881"/>
         <source>Adds a case by picking an earthquake from the built-in list of large earthquakes and ticking the stations near it.</source>
         <translation>Yerleşik büyük deprem listesinden bir deprem seçip yakınındaki istasyonları işaretleyerek vaka ekler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="892"/>
+        <location filename="../src/modules/study/casespage.cpp" line="893"/>
         <source>times in UTC%1%2</source>
         <translation>zamanlar UTC%1%2</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="944"/>
+        <location filename="../src/modules/study/casespage.cpp" line="945"/>
         <source>reference</source>
         <translation>referans</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="944"/>
+        <location filename="../src/modules/study/casespage.cpp" line="945"/>
         <source>earthquake</source>
         <translation>deprem</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="950"/>
+        <location filename="../src/modules/study/casespage.cpp" line="951"/>
         <source>%1 km</source>
         <translation>%1 km</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="955"/>
+        <location filename="../src/modules/study/casespage.cpp" line="956"/>
         <source>%n day(s)</source>
         <translation>
             <numerusform>%n gün</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1016"/>
-        <location filename="../src/modules/study/casespage.cpp" line="1095"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1017"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1107"/>
         <source>%1 cases · %2 station rows</source>
         <translation>%1 vaka · %2 istasyon satırı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1129"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1141"/>
         <source> UTC</source>
         <translation> UTC</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1134"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1146"/>
         <source>Reference date · %1 · %2</source>
         <translation>Referans tarih · %1 · %2</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1135"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1147"/>
         <source>M %1 · %2 · depth %3 km · %4%5</source>
         <translation>M %1 · %2 · derinlik %3 km · %4%5</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1984"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1996"/>
         <source>AFAD catalog (*.csv *.gz);;All files (*)</source>
         <translation>AFAD kataloğu (*.csv *.gz);;Tüm dosyalar (*)</translation>
     </message>
@@ -7326,115 +7348,115 @@ Bir çalışmada her vaka olağan olarak çalışmanın kataloğuyla kalibre edi
 <context>
     <name>skg::ReferenceDateDialog</name>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1373"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1392"/>
         <source>Add a reference date</source>
         <translation>Referans tarih ekle</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1380"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1399"/>
         <source>A reference date is a case with no earthquake: the same recipes run on the span before it, so it can be read beside the earthquakes.</source>
         <translation>Referans tarih, depremi olmayan bir vakadır: aynı tarifler bu tarihten önceki sürede çalıştırılır, böylece depremlerin yanında okunabilir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1385"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1488"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1404"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1507"/>
         <source>Reference</source>
         <translation>Referans</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1396"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1415"/>
         <source>the place and stations of %1</source>
         <translation>%1 vakasının yeri ve istasyonları</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1397"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1416"/>
         <source>these coordinates</source>
         <translation>bu koordinatlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1410"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1429"/>
         <source> days before the date</source>
         <translation> gün, tarihten önce</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1420"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1439"/>
         <source>Name</source>
         <translation>Ad</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1421"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1440"/>
         <source>Date (UTC)</source>
         <translation>Tarih (UTC)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1422"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1441"/>
         <source>Place</source>
         <translation>Yer</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1423"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1442"/>
         <source>Latitude, longitude</source>
         <translation>Enlem, boylam</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1424"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1443"/>
         <source>Span</source>
         <translation>Süre</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1427"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1446"/>
         <source>Add case</source>
         <translation>Vaka ekle</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1443"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1462"/>
         <source>The case&apos;s name in tables and figures.</source>
         <translation>Vakanın tablolardaki ve şekillerdeki adı.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1444"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1463"/>
         <source>The date and time (UTC) that takes the place of an earthquake&apos;s origin time: days are counted back from it.</source>
         <translation>Bir depremin oluş zamanının yerini tutan tarih ve saat (UTC): günler bundan geriye doğru sayılır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1447"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1466"/>
         <source>Where the reference date is studied: the epicentre, zone and stations of an existing case, or coordinates of its own with the stations near them.</source>
         <translation>Referans tarihin nerede inceleneceği: var olan bir vakanın dış merkezi, bölgesi ve istasyonları ya da kendi koordinatları ve onların yakınındaki istasyonlar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1457"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1476"/>
         <source>Tick the stations the date is studied from. A station that has waveforms, but none in the span before this date, is not ticked to start with: a run on it could not start.</source>
         <translation>Tarihin inceleneceği istasyonları işaretleyin. Dalga formu olan ama bu tarihten önceki sürede hiç olmayan bir istasyon başlangıçta işaretlenmez: onunla bir koşu başlayamaz.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1546"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1565"/>
         <source>⚠ No station is ticked: only the Indicators recipes will run for this case.</source>
         <translation>⚠ Hiçbir istasyon işaretli değil: bu vaka için yalnızca Gösterge tarifleri çalışır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1554"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1573"/>
         <source>⚠ %1: waveforms, but none in the span before this date. A run on such a station cannot start.</source>
         <translation>⚠ %1: dalga formu var, ama bu tarihten önceki sürede hiç yok. Böyle bir istasyonla koşu başlayamaz.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1568"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1587"/>
         <source>%n station(s) of %1 are not ticked here.</source>
         <translation>
             <numerusform>%1 vakasının %n istasyonu burada işaretli değil.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1574"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1593"/>
         <source>⚠ The span before this date overlaps the span of %1 itself (%2 to %3).</source>
         <translation>⚠ Bu tarihten önceki süre, %1 vakasının kendi süresiyle (%2 – %3) örtüşüyor.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1451"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1470"/>
         <source>Latitude and longitude in degrees (north and east positive) of the place, when it is not taken from an existing case.</source>
         <translation>Var olan bir vakadan alınmıyorsa yerin derece cinsinden enlemi ve boylamı (kuzey ve doğu pozitif).</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1454"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1473"/>
         <source>How many days before the date are studied. It can be changed later on the Cases page.</source>
         <translation>Tarihten önceki kaç günün incelendiği. Sonradan Vakalar sayfasında değiştirilebilir.</translation>
     </message>
@@ -9876,69 +9898,74 @@ Koşular sayfasında bir gösterge ya da öznitelik tarifi çalıştırın, sonr
 <context>
     <name>skg::StationPickMap</name>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="95"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="105"/>
         <source>%1 · network %2 · instruments %3</source>
         <translation>%1 · ağ %2 · cihazlar %3</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="97"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="107"/>
         <source>%1 · network %2 · nothing to request from the portal</source>
         <translation>%1 · ağ %2 · portaldan istenecek bir şey yok</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="105"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="123"/>
+        <source> · operating %1</source>
+        <translation> · çalışma dönemi: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="129"/>
         <source> · chosen, click to take it out</source>
         <translation> · seçili, çıkarmak için tıklayın</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="108"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="133"/>
         <source> · click to choose it</source>
         <translation> · seçmek için tıklayın</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="119"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="144"/>
         <source>%1: the case the waveforms are wanted for</source>
         <translation>%1: dalga formları istenen vaka</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="145"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="170"/>
         <source>No station is chosen. Click a station to choose it; %1 are listed by the portal.</source>
         <translation>Seçili istasyon yok. Seçmek için bir istasyona tıklayın; portal %1 istasyon listeliyor.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="148"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="173"/>
         <source>%n station(s) chosen: %1. Click a station to add it or take it out.</source>
         <translation>
             <numerusform>%n istasyon seçili: %1. Eklemek ya da çıkarmak için bir istasyona tıklayın.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="154"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="179"/>
         <source>⚠ Not in the portal&apos;s list, so not on the map: %1.</source>
         <translation>⚠ Portalın listesinde yok, bu yüzden haritada değil: %1.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="161"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="186"/>
         <source>Chosen for download</source>
         <translation>İndirme için seçildi</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="165"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="190"/>
         <source>Station of the portal</source>
         <translation>Portalın istasyonu</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="172"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="197"/>
         <source>The case</source>
         <translation>Vaka</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="178"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="203"/>
         <source>Its catalog zone</source>
         <translation>Katalog bölgesi</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="184"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="209"/>
         <source>Fault source</source>
         <translation>Fay kaynağı</translation>
     </message>
@@ -10479,146 +10506,146 @@ Biten sonuçlara dokunulmaz.</numerusform>
 <context>
     <name>skg::TdvmsWidget</name>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="131"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="135"/>
         <source> s</source>
         <translation> s</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="144"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="148"/>
         <source>Address</source>
         <translation>Adres</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="145"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="149"/>
         <source>Slots</source>
         <translation>Yuva sayısı</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="146"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="150"/>
         <source>Interval</source>
         <translation>Aralık</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="320"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="787"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1038"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="326"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="796"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1123"/>
         <source>Reset to pending</source>
         <translation>Beklemeye al</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="368"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="374"/>
         <source>Folder with the campaigns</source>
         <translation>Kampanyaların bulunduğu klasör</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="436"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1025"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="442"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1109"/>
         <source>▾ All downloads (advanced)</source>
         <translation>▾ Tüm indirmeler (gelişmiş)</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="437"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1026"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="443"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1110"/>
         <source>▸ All downloads (advanced)</source>
         <translation>▸ Tüm indirmeler (gelişmiş)</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="478"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="484"/>
         <source>%1 has no chunks yet. Plan a station.</source>
         <translation>%1 henüz parça içermiyor. Bir istasyon planlayın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="490"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="496"/>
         <source>A run holds %1: pid %2, ledger %3</source>
         <translation>%1 adresini bir koşu tutuyor: pid %2, defter %3</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="502"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="525"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="508"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="531"/>
         <source>New campaign</source>
         <translation>Yeni kampanya</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="503"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="509"/>
         <source>Name (lowercase letters, digits, - and _):</source>
         <translation>Ad (küçük harf, rakam, - ve _):</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="510"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="516"/>
         <source>Where to keep the downloads (cancel for the campaign folder)</source>
         <translation>İndirmeler nerede tutulsun (kampanya klasörü için iptal)</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="520"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="526"/>
         <source>cannot create %1</source>
         <translation>%1 oluşturulamıyor</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="684"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="693"/>
         <source>plan %1</source>
         <translation>plan %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="685"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="694"/>
         <source>%1 from %2 to %3 in %4-day windows</source>
         <translation>%1, %2 - %3, %4 günlük pencereler</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="700"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="709"/>
         <source>the portal does not list &apos;%1&apos;. It lists %2 stations as bare codes. Closest by prefix: %3. Untick the check to plan it anyway.</source>
         <translation>portal &apos;%1&apos; istasyonunu listelemiyor. %2 istasyonu yalın kodlarla listeliyor. Önekçe en yakınlar: %3. Yine de planlamak için denetimi kaldırın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="706"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="715"/>
         <source>(none)</source>
         <translation>(yok)</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="712"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="721"/>
         <source>%1 is network %2, instrument %3%4</source>
         <translation>%1: ağ %2, alet %3%4</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="715"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="724"/>
         <source> -- strong motion, an accelerometer rather than a broadband</source>
         <translation> -- kuvvetli yer hareketi, geniş bant değil ivmeölçer</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="719"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="728"/>
         <source>could not reach the station list (%1); planning %2 unverified</source>
         <translation>istasyon listesine ulaşılamadı (%1); %2 doğrulanmadan planlanıyor</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="731"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="740"/>
         <source>planned %1 new chunk(s) for %2; ledger holds %3 chunk(s), %4 pending</source>
         <translation>%2 için %1 yeni parça planlandı; defterde %3 parça var, %4 beklemede</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="758"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="767"/>
         <source>Archive to file against its window</source>
         <translation>Penceresine yerleştirilecek arşiv</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="759"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="768"/>
         <source>Archives (*.zip *.part);;All files (*)</source>
         <translation>Arşivler (*.zip *.part);;Tüm dosyalar (*)</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="766"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="772"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="774"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="775"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="781"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="783"/>
         <source>Ingest</source>
         <translation>İçe al</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="767"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="776"/>
         <source>%1
 Overwrite the existing archive?</source>
         <translation>%1
 Mevcut arşivin üzerine yazılsın mı?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="788"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="797"/>
         <source>Put %n chunk(s) back to pending?
 %1</source>
         <translation>
@@ -10627,359 +10654,414 @@ Mevcut arşivin üzerine yazılsın mı?</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="793"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="802"/>
         <source>reset by hand</source>
         <translation>elle sıfırlandı</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="814"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="821"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="826"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1029"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="823"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="830"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="835"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1114"/>
         <source>Run</source>
         <translation>Çalıştır</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="815"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="824"/>
         <source>A base address is needed (the mailbox user, usually).</source>
         <translation>Bir temel adres gerekli (genellikle posta kutusu kullanıcısı).</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="827"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="836"/>
         <source>No mailbox credentials are set, so links cannot be read and nothing will be downloaded. Submit anyway?</source>
         <translation>Posta kutusu kimlik bilgileri ayarlı değil; bağlantılar okunamaz ve hiçbir şey indirilmez. Yine de gönderilsin mi?</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="851"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="860"/>
         <source>run %1</source>
         <translation>çalıştır %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="853"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="862"/>
         <source>%1 slot(s) from %2 on %3</source>
         <translation>%3 üzerinde %2 adresinden %1 yuva</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="890"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="899"/>
         <source>catalog refresh</source>
         <translation>katalog yenileme</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="891"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="900"/>
         <source>stations from the portal, M5+ events from USGS</source>
         <translation>portaldan istasyonlar, USGS&apos;den M5+ depremler</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="896"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="905"/>
         <source>%1: %2 stations; %3: %4 events</source>
         <translation>%1: %2 istasyon; %3: %4 deprem</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="934"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="927"/>
+        <source>Station dates</source>
+        <translation>İstasyon tarihleri</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="928"/>
+        <source>Opening and closing dates are known for %1 of %2 stations.</source>
+        <translation>%2 istasyondan %1 tanesinin açılış ve kapanış tarihleri biliniyor.</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="933"/>
+        <source>They are read from AFAD&apos;s station page (deprem.afad.gov.tr/stations), one station per request, a second and a half apart. Asking for the %1 without dates takes about %2 min; many of them are not on that page and stay without. Asking for all again takes about %3 min. The job can be stopped in the Jobs panel; what it learned up to then is kept.</source>
+        <translation>Tarihler AFAD&apos;ın istasyon sayfasından (deprem.afad.gov.tr/stations) okunur; her istek bir istasyon içindir ve istekler arasında bir buçuk saniye beklenir. Tarihi olmayan %1 istasyonu sormak yaklaşık %2 dk sürer; bunların çoğu o sayfada yoktur ve tarihsiz kalır. Hepsini yeniden sormak yaklaşık %3 dk sürer. İş, İşler panelinden durdurulabilir; o ana kadar öğrenilenler saklanır.</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="943"/>
+        <source>Those without dates</source>
+        <translation>Tarihi olmayanlar</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="944"/>
+        <source>All again</source>
+        <translation>Hepsi yeniden</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="953"/>
+        <source>station dates</source>
+        <translation>istasyon tarihleri</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="954"/>
+        <source>opening and closing dates from AFAD&apos;s station page</source>
+        <translation>AFAD&apos;ın istasyon sayfasından açılış ve kapanış tarihleri</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="970"/>
+        <source>%1: asked for %2 station(s), %3 newly dated, %4 failed; %5 of the list are not on AFAD&apos;s page%6</source>
+        <translation>%1: %2 istasyon soruldu, %3 tanesi yeni tarih aldı, %4 tanesi başarısız; listedeki %5 istasyon AFAD&apos;ın sayfasında yok%6</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="977"/>
+        <source> (stopped early)</source>
+        <translation> (erken durduruldu)</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1018"/>
         <source>Running. Progress and output are in the Jobs panel.</source>
         <translation>Çalışıyor. İlerleme ve çıktı İşler panelinde.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="936"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1020"/>
         <source>Mailbox: %1</source>
         <translation>Posta kutusu: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="937"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1021"/>
         <source>No mailbox credentials set (Mailbox…).</source>
         <translation>Posta kutusu bilgileri girilmemiş (Posta kutusu…).</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="940"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1024"/>
         <source>%1 is now one of the study&apos;s waveform folders.</source>
         <translation>%1 artık çalışmanın dalga formu klasörlerinden biri.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="948"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1032"/>
         <source>Plan station, Ingest archive, Reset and Fetch need a campaign: choose one in the list above, or make one with New campaign…. For a case of the open study, the panel at the top does all of this in one step.</source>
         <translation>İstasyon planla, Arşivi içe al, Sıfırla ve İndir bir kampanya gerektirir: yukarıdaki listeden birini seçin ya da Yeni kampanya… ile oluşturun. Açık çalışmanın bir vakası için en üstteki panel bunların hepsini tek adımda yapar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="953"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1037"/>
         <source>A run is in progress: Fetch and the run settings are off until it ends or you press Stop.</source>
         <translation>Bir koşu sürüyor: İndir ve koşu ayarları, bitene ya da siz Durdur&apos;a basana dek kapalıdır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="956"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1040"/>
         <source>The study&apos;s download is asking AFAD with this mailbox address: Fetch is off until it ends.</source>
         <translation>Çalışmanın indirmesi AFAD&apos;dan bu posta kutusu adresiyle istiyor: İndir, o bitene dek kapalıdır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="959"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1043"/>
         <source>Stop is off because nothing is running.</source>
         <translation>Durdur kapalı, çünkü çalışan bir şey yok.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="964"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1009"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1048"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1093"/>
         <source>Plan from AFAD needs a campaign: open or create one below.</source>
         <translation>AFAD&apos;dan planla bir kampanya gerektirir: aşağıda birini açın ya da oluşturun.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="979"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1063"/>
         <source>New campaign…</source>
         <translation>Yeni kampanya…</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="980"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1064"/>
         <source>Plan station…</source>
         <translation>İstasyon planla…</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="981"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1065"/>
         <source>Ingest archive…</source>
         <translation>Arşivi içe al…</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="982"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1066"/>
         <source>Show in the Jobs panel</source>
         <translation>İşler panelinde göster</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="984"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1068"/>
         <source>Opens the Jobs panel at the bottom of the window, where every download shows its progress and its full log.</source>
         <translation>Pencerenin altındaki İşler panelini açar; her indirme ilerlemesini ve tam günlüğünü orada gösterir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="989"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1073"/>
         <source>%1 to %2</source>
         <translation>%1 – %2</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="995"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1079"/>
         <source>Stations chosen on the map: %n. Set the period in the form you use.</source>
         <translation>
             <numerusform>Haritada seçilen istasyonlar: %n. Dönemi kullandığınız formda ayarlayın.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="999"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1083"/>
         <source>Waveforms wanted: %n station(s), %1</source>
         <translation>
             <numerusform>İstenen dalga formları: %n istasyon, %1</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1002"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1086"/>
         <source>Waveforms wanted for %1: %n station(s), %2</source>
         <translation>
             <numerusform>%1 için istenen dalga formları: %n istasyon, %2</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1011"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1095"/>
         <source>Shows every download with its requests, the run settings, the coverage view and the FDSN form: the expert view of this page.</source>
         <translation>Her indirmeyi istekleriyle, koşu ayarlarını, kapsam görünümünü ve FDSN formunu gösterir: bu sayfanın uzman görünümü.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1013"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1097"/>
         <source>Plan from AFAD…</source>
         <translation>AFAD&apos;dan planla…</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1014"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1098"/>
         <source>Fill the FDSN form</source>
         <translation>FDSN formunu doldur</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1015"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1099"/>
         <source>Dismiss</source>
         <translation>Yoksay</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1017"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1101"/>
         <source>The station of the case to download next. The plan dialog and the FDSN form start on it and on the case&apos;s span.</source>
         <translation>Vakanın sıradaki indirilecek istasyonu. Plan penceresi ve FDSN formu bu istasyonla ve vakanın süresiyle açılır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1020"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1104"/>
         <source>Opens the plan dialog on this station and the case&apos;s span, to request the archives from AFAD&apos;s portal.</source>
         <translation>Arşivleri AFAD portalından istemek için plan penceresini bu istasyon ve vakanın süresiyle açar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1023"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1107"/>
         <source>Puts this station and the case&apos;s span into the FDSN tab, to pull the days from an FDSN service.</source>
         <translation>Günleri bir FDSN servisinden çekmek için bu istasyonu ve vakanın süresini FDSN sekmesine yazar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1033"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1113"/>
+        <source>Station dates…</source>
+        <translation>İstasyon tarihleri…</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1118"/>
         <source>Mailbox…</source>
         <translation>Posta kutusu…</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1034"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1119"/>
         <source>Fetch</source>
         <translation>İndir</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="975"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1059"/>
         <source>No campaign open.
 Choose a data folder, then New campaign… to plan the stations and dates to download.</source>
         <translation>Açık kampanya yok.
 Bir veri klasörü seçin, ardından indirilecek istasyon ve tarihleri planlamak için Yeni kampanya… düğmesini kullanın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="977"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1061"/>
         <source>folder holding the campaigns</source>
         <translation>kampanyaların bulunduğu klasör</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1027"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1111"/>
         <source>Refresh</source>
         <translation>Yenile</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1028"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1112"/>
         <source>Refresh catalogs</source>
         <translation>Katalogları yenile</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1030"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1115"/>
         <source>stop when every chunk has an outcome</source>
         <translation>her parça sonuçlanınca dur</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1031"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1116"/>
         <source>one cycle only</source>
         <translation>yalnızca bir döngü</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1032"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1117"/>
         <source>dry run (no mail flagged, no submissions)</source>
         <translation>deneme (posta işaretlenmez, istek gönderilmez)</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1036"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1121"/>
         <source>The run log appears here.</source>
         <translation>Koşu günlüğü burada görünür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1037"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1122"/>
         <source>Stop</source>
         <translation>Durdur</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1039"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1124"/>
         <source>Chunks</source>
         <translation>Parçalar</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1040"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1125"/>
         <source>Coverage</source>
         <translation>Kapsam</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1041"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1126"/>
         <source>FDSN</source>
         <translation>FDSN</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1042"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1127"/>
         <source>Map</source>
         <translation>Harita</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1044"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1129"/>
         <source>Where the stations are: every station of the portal, and the ones chosen for download. Click a station to choose it or take it out.</source>
         <translation>İstasyonların yeri: portalın bütün istasyonları ve indirme için seçilenler. Seçmek ya da çıkarmak için bir istasyona tıklayın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1050"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1135"/>
         <source>all states</source>
         <translation>tüm durumlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1057"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1142"/>
         <source>The folder that holds your download campaigns. Each campaign is a sub-folder under campaigns/ with its ledger (the list of requests) and the downloaded archives.</source>
         <translation>İndirme kampanyalarınızı tutan klasör. Her kampanya, campaigns/ altında defteri (istek listesi) ve indirilen arşivleriyle bir alt klasördür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1060"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1145"/>
         <source>The campaign shown and run: one set of stations and time windows to download.</source>
         <translation>Gösterilen ve çalıştırılan kampanya: indirilecek bir istasyon ve zaman penceresi kümesi.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1063"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1148"/>
         <source>Starts a campaign: a name and, if the archives should go to another disk, the download folder.</source>
         <translation>Kampanya başlatır: bir ad ve arşivler başka bir diske gidecekse indirme klasörü.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1066"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1151"/>
         <source>Adds chunks to the campaign: a station and the time windows to request for it.</source>
         <translation>Kampanyaya parça ekler: bir istasyon ve onun için istenecek zaman pencereleri.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1069"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1154"/>
         <source>Files an archive you obtained by other means against the chunk whose window it matches.</source>
         <translation>Başka yoldan edindiğiniz bir arşivi, penceresi uyan parçaya işler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1072"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1157"/>
         <source>Reads the campaign&apos;s ledger from disk again.</source>
         <translation>Kampanyanın defterini diskten yeniden okur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1074"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1159"/>
         <source>Downloads the current station list from the portal and the M5+ events from USGS, used by the plan dialog and the coverage view.</source>
         <translation>Plan penceresinin ve kapsam görünümünün kullandığı güncel istasyon listesini portaldan, M5+ depremleri USGS&apos;ten indirir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1078"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1163"/>
+        <source>Asks AFAD&apos;s station page when each station was opened and closed. The dates come with the application; this fetches them again, or for stations that have none. It takes one request per station, a second and a half apart, so a full refresh runs for about half an hour. The dates rule out stations that did not exist in a case&apos;s span; they do not say a station has data.</source>
+        <translation>AFAD&apos;ın istasyon sayfasına her istasyonun ne zaman açıldığını ve kapandığını sorar. Tarihler uygulamayla birlikte gelir; bu düğme onları yeniden ya da tarihi olmayan istasyonlar için getirir. Her istasyon için bir istek gerekir ve istekler arasında bir buçuk saniye beklenir; bu yüzden tam bir yenileme yaklaşık yarım saat sürer. Tarihler, bir vakanın süresinde var olmayan istasyonları eler; bir istasyonun verisi olduğunu söylemez.</translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1170"/>
         <source>The IMAP login of the mailbox the portal writes to, the default number of slots and where to send notifications.</source>
         <translation>Portalın yazdığı posta kutusunun IMAP oturum bilgileri, varsayılan yuva sayısı ve bildirimlerin gönderileceği yer.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1081"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1173"/>
         <source>The e-mail address requests are made with, usually the mailbox user. The portal mails the download links to plus-addresses of it (you+a1@…), one per slot.</source>
         <translation>İsteklerin yapıldığı e-posta adresi, çoğunlukla posta kutusu kullanıcısı. Portal indirme bağlantılarını bunun artı-adreslerine (siz+a1@…) gönderir; her yuva için bir adres.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1085"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1177"/>
         <source>How many requests may be open at the portal at once. Each slot is a plus-address of its own, so every reply can be matched to its request. More slots download faster, up to what the portal accepts per address.</source>
         <translation>Portalda aynı anda kaç isteğin açık olabileceği. Her yuvanın kendi artı-adresi vardır; böylece her yanıt isteğiyle eşleştirilir. Portalın adres başına kabul ettiği sayıya kadar, çok yuva daha hızlı indirir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1090"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1182"/>
         <source>Seconds between two cycles. A cycle reads the inbox, downloads the links that arrived, frees stale slots and submits new requests. Default 60 s.</source>
         <translation>İki döngü arasındaki saniye. Bir döngü gelen kutusunu okur, gelen bağlantıları indirir, bayat yuvaları boşaltır ve yeni istekler gönderir. Varsayılan 60 s.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1094"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1186"/>
         <source>The run ends by itself when no chunk is pending or submitted any more. Unticked, it keeps cycling until you press Stop.</source>
         <translation>Hiçbir parça bekleyen ya da gönderilmiş durumda kalmayınca koşu kendiliğinden biter. İşaretli değilse Durdur&apos;a basana kadar döngü sürer.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1097"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1189"/>
         <source>Does a single cycle (read the inbox, download, free slots, submit) and stops.</source>
         <translation>Tek bir döngü yapar (gelen kutusunu oku, indir, yuvaları boşalt, gönder) ve durur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1100"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1192"/>
         <source>Reads the mailbox and works out what it would do, but marks no mail as handled and submits no request. For checking the setup.</source>
         <translation>Posta kutusunu okur ve ne yapacağını belirler, ama hiçbir postayı işlenmiş olarak işaretlemez ve istek göndermez. Kurulumu denetlemek içindir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1104"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1196"/>
         <source>Starts the run as a job. It appears in the Jobs panel and the log below shows each cycle.</source>
         <translation>Koşuyu bir iş olarak başlatır. İşler panelinde görünür ve aşağıdaki günlük her döngüyü gösterir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1107"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1199"/>
         <source>Ends the run after the current cycle.</source>
         <translation>Koşuyu, sürmekte olan döngüden sonra bitirir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1109"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1201"/>
         <source>Shows only the chunks in one state: pending (not yet requested), submitted (waiting for the mail), fetched, nodata, failed, retired or claimed.</source>
         <translation>Yalnızca tek bir durumdaki parçaları gösterir: pending (henüz istenmedi), submitted (posta bekleniyor), fetched, nodata, failed, retired ya da claimed.</translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1113"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1205"/>
         <source>Puts the selected chunks back to pending so they are requested again, for example after a failure.</source>
         <translation>Seçili parçaları yeniden istenmeleri için bekleyene geri alır, örneğin bir başarısızlıktan sonra.</translation>
     </message>
@@ -11775,355 +11857,355 @@ Bir sürücü yalnızca bağlı değilse, çalışmanın onlar hakkında bildikl
         <translation>katalog bulunamadı: %1 (Vakalar sayfasında yeniden seçin)</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="166"/>
+        <location filename="../src/study/runs.cpp" line="162"/>
         <source>the catalog lists earthquakes from about magnitude %1 up (%2 events), but the recipe counts them from the completeness magnitude %3: the b-value needs the earthquakes in between. Use a full catalog (Cases page), or edit the recipe: raise its completeness magnitude or let it be estimated per case</source>
         <translation>katalog depremleri yaklaşık %1 büyüklüğünden itibaren listeliyor (%2 deprem), tarif ise %3 tamamlılık büyüklüğünden itibaren sayıyor: b-değeri aradaki depremlere ihtiyaç duyar. Tam bir katalog kullanın (Vakalar sayfası) ya da tarifi düzenleyin: tamamlılık büyüklüğünü yükseltin veya vaka başına kestirilmesine izin verin</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="298"/>
+        <location filename="../src/study/runs.cpp" line="292"/>
         <source>warning: the catalog places this earthquake at %1, the case at %2. The catalog&apos;s time offset on the Cases page may be wrong; events are used up to the earlier of the two.</source>
         <translation>uyarı: katalog bu depremi %1 zamanına, vaka ise %2 zamanına koyuyor. Vakalar sayfasındaki katalog zaman farkı yanlış olabilir; olaylar ikisinden erken olana kadar kullanılır.</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="311"/>
+        <location filename="../src/study/runs.cpp" line="305"/>
         <source>the catalog does not list this earthquake at the case&apos;s time (%1), but has a magnitude %2 event near it at %3: taken to be the earthquake itself, and events are used only up to it. Check the catalog&apos;s time offset on the Cases page</source>
         <translation>katalog bu depremi vakanın zamanında (%1) listelemiyor, ama yakınında %3 anında %2 büyüklüğünde bir olay var: depremin kendisi sayıldı ve olaylar yalnızca ona dek kullanılıyor. Vakalar sayfasında kataloğun saat farkını denetleyin</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="328"/>
+        <location filename="../src/study/runs.cpp" line="322"/>
         <source>%1 catalog events from %2 to %3</source>
         <translation>%2 – %3 arasında %1 katalog olayı</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="332"/>
+        <location filename="../src/study/runs.cpp" line="326"/>
         <source>the catalog has no events in the case&apos;s span (%1 to %2): check the span and the dates the catalog covers</source>
         <translation>katalogda vakanın süresinde (%1 – %2) olay yok: süreyi ve kataloğun kapsadığı tarihleri denetleyin</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="378"/>
+        <location filename="../src/study/runs.cpp" line="372"/>
         <source>only %1 events in the zone: too few to estimate the completeness magnitude</source>
         <translation>bölgede yalnızca %1 olay var: tamamlılık büyüklüğünü kestirmek için çok az</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="384"/>
+        <location filename="../src/study/runs.cpp" line="378"/>
         <source>completeness magnitude estimated: %1</source>
         <translation>tamamlılık büyüklüğü kestirildi: %1</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="475"/>
+        <location filename="../src/study/runs.cpp" line="469"/>
         <source>none is kept for this cell yet</source>
         <translation>bu hücre için henüz saklanan yok</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="488"/>
-        <location filename="../src/study/runs.cpp" line="499"/>
+        <location filename="../src/study/runs.cpp" line="482"/>
+        <location filename="../src/study/runs.cpp" line="493"/>
         <source>the one kept cannot be read</source>
         <translation>saklanan okunamıyor</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="490"/>
+        <location filename="../src/study/runs.cpp" line="484"/>
         <source>the catalog changed</source>
         <translation>katalog değişti</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="492"/>
+        <location filename="../src/study/runs.cpp" line="486"/>
         <source>the station&apos;s position changed</source>
         <translation>istasyonun konumu değişti</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="494"/>
+        <location filename="../src/study/runs.cpp" line="488"/>
         <source>the span changed</source>
         <translation>süre değişti</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="496"/>
+        <location filename="../src/study/runs.cpp" line="490"/>
         <source>the waveform files changed</source>
         <translation>dalga formu dosyaları değişti</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="498"/>
+        <location filename="../src/study/runs.cpp" line="492"/>
         <source>the calibration settings changed</source>
         <translation>kalibrasyon ayarları değişti</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="539"/>
+        <location filename="../src/study/runs.cpp" line="533"/>
         <source>%1 has waveforms from %2 to %3, none in this case&apos;s span (%4 to %5): untick the station on the Cases page, or get its waveforms for the span on the Data page</source>
         <translation>%1 istasyonunun %2 ile %3 arasında dalga formu var, bu vakanın süresinde (%4 – %5) yok: Vakalar sayfasında istasyonun işaretini kaldırın ya da Veri sayfasında süre için dalga formlarını alın</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="546"/>
+        <location filename="../src/study/runs.cpp" line="540"/>
         <source>no waveform files for %1 in this case&apos;s span (%2 to %3): add or scan its waveform folder on the Cases page, or get the waveforms on the Data page</source>
         <translation>%1 için bu vakanın süresinde (%2 – %3) dalga formu dosyası yok: Vakalar sayfasında dalga formu klasörünü ekleyin veya tarayın ya da Veri sayfasında dalga formlarını alın</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="557"/>
+        <location filename="../src/study/runs.cpp" line="551"/>
         <source>the case has no station %1</source>
         <translation>vakanın %1 istasyonu yok</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="570"/>
+        <location filename="../src/study/runs.cpp" line="564"/>
         <source> Waveforms from %1</source>
         <translation> Dalga formları: %1</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="580"/>
+        <location filename="../src/study/runs.cpp" line="574"/>
         <source>the recipe&apos;s config is not valid JSON: %1</source>
         <translation>tarifin yapılandırması geçerli JSON değil: %1</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="610"/>
+        <location filename="../src/study/runs.cpp" line="604"/>
         <source>calibration catalog: %1 events moved to UTC (the study&apos;s catalog is %2 h from UTC)</source>
         <translation>kalibrasyon kataloğu: %1 olay UTC&apos;ye taşındı (çalışmanın kataloğu UTC&apos;den %2 saat farklı)</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="619"/>
+        <location filename="../src/study/runs.cpp" line="613"/>
         <source>the recipe&apos;s own calibration catalog is not found: %1 (edit the recipe; clearing it there uses the study&apos;s catalog)</source>
         <translation>tarifin kendi kalibrasyon kataloğu bulunamadı: %1 (tarifi düzenleyin; orada temizlenirse çalışmanın kataloğu kullanılır)</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="624"/>
+        <location filename="../src/study/runs.cpp" line="618"/>
         <source>calibration catalog: the recipe&apos;s own, %1 (not the study&apos;s)</source>
         <translation>kalibrasyon kataloğu: tarifin kendisininki, %1 (çalışmanınki değil)</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="676"/>
+        <location filename="../src/study/runs.cpp" line="670"/>
         <source> Calibration reused: the one this cell made on %1 for the same data, catalog and settings (%2)</source>
         <translation> Kalibrasyon yeniden kullanıldı: bu hücrenin %1 tarihinde aynı veri, katalog ve ayarlar için yaptığı (%2)</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="686"/>
+        <location filename="../src/study/runs.cpp" line="680"/>
         <source> Calibration redone: %1</source>
         <translation> Kalibrasyon yeniden yapıldı: %1</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="688"/>
+        <location filename="../src/study/runs.cpp" line="682"/>
         <source>asked for</source>
         <translation>istendi</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="694"/>
+        <location filename="../src/study/runs.cpp" line="688"/>
         <source> warning: the calibration could not be kept in %1</source>
         <translation> uyarı: kalibrasyon %1 içinde saklanamadı</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="712"/>
+        <location filename="../src/study/runs.cpp" line="706"/>
         <source>band %1 of %2 (%3) · </source>
         <translation>bant %1/%2 (%3) · </translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="723"/>
+        <location filename="../src/study/runs.cpp" line="717"/>
         <source>the feature run wrote no table</source>
         <translation>öznitelik koşusu tablo yazmadı</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="730"/>
+        <location filename="../src/study/runs.cpp" line="724"/>
         <source>the files of %1 hold several sensors: %2 was read, as the one with the most data in the span, and %3 left out. Name the one to read in the recipe (Channels)</source>
         <translation>%1 dosyaları birden çok algılayıcı içeriyor: sürede en çok verisi olan %2 okundu, %3 dışarıda bırakıldı. Okunacak olanı tarifte belirtin (Kanallar)</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="770"/>
+        <location filename="../src/study/runs.cpp" line="764"/>
         <source>&quot;%1&quot; is not a range of days such as 31-90</source>
         <translation>&quot;%1&quot;, 31-90 gibi bir gün aralığı değil</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="783"/>
+        <location filename="../src/study/runs.cpp" line="777"/>
         <source>the recipe names no features recipe: choose one with Edit recipe</source>
         <translation>tarif bir öznitelik tarifi belirtmiyor: Tarifi düzenle ile birini seçin</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="785"/>
+        <location filename="../src/study/runs.cpp" line="779"/>
         <source>its features recipe &quot;%1&quot; is no longer in the study: choose another with Edit recipe</source>
         <translation>öznitelik tarifi &quot;%1&quot; artık çalışmada değil: Tarifi düzenle ile başka birini seçin</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="794"/>
+        <location filename="../src/study/runs.cpp" line="788"/>
         <source>needs the features of &quot;%1&quot; first: run that cell (Run missing and stale does it in order)</source>
         <translation>önce &quot;%1&quot; özniteliklerini ister: o hücreyi çalıştırın (Eksik ve eskimişleri çalıştır bunu sırayla yapar)</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="808"/>
+        <location filename="../src/study/runs.cpp" line="802"/>
         <source>the features run has no table %1</source>
         <translation>öznitelik koşusunda %1 tablosu yok</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="841"/>
+        <location filename="../src/study/runs.cpp" line="835"/>
         <source>the recipe needs at least two classes</source>
         <translation>tarif en az iki sınıf ister</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="935"/>
+        <location filename="../src/study/runs.cpp" line="929"/>
         <source>the features run has no readable %1, which says how long its windows are: run the features again</source>
         <translation>öznitelik koşusunda, pencerelerinin uzunluğunu söyleyen okunabilir bir %1 yok: öznitelikleri yeniden çalıştırın</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="975"/>
+        <location filename="../src/study/runs.cpp" line="969"/>
         <source>no window is left to train on (%1 dropped for missing values)</source>
         <translation>eğitilecek pencere kalmadı (%1 tanesi eksik değerler yüzünden atıldı)</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1002"/>
+        <location filename="../src/study/runs.cpp" line="996"/>
         <source>step %1 failed: %2</source>
         <translation>%1 adımı başarısız oldu: %2</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1004"/>
+        <location filename="../src/study/runs.cpp" line="998"/>
         <source>the run trained no model</source>
         <translation>koşu hiçbir model eğitmedi</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1337"/>
+        <location filename="../src/study/runs.cpp" line="1331"/>
         <source>the case has no stations: tick them on the Cases page</source>
         <translation>vakanın istasyonu yok: Vakalar sayfasında işaretleyin</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1368"/>
+        <location filename="../src/study/runs.cpp" line="1357"/>
         <source>no waveforms for %1: add a waveform folder on the Cases page, or get them on the Data page</source>
         <translation>%1 için dalga formu yok: Vakalar sayfasında bir dalga formu klasörü ekleyin ya da Veri sayfasından alın</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1371"/>
+        <location filename="../src/study/runs.cpp" line="1360"/>
         <source>no waveforms for %1: %2 does not exist and no scanned waveform folder holds the station (the folders are set on the Cases page)</source>
         <translation>%1 için dalga formu yok: %2 yok ve taranmış hiçbir dalga formu klasörü istasyonu tutmuyor (klasörler Vakalar sayfasında ayarlanır)</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1411"/>
+        <location filename="../src/study/runs.cpp" line="1400"/>
         <source>recorded with an earlier version of the application, which noted less about a run: run it again</source>
         <translation>uygulamanın, koşu hakkında daha az şey kaydeden eski bir sürümüyle kaydedilmiş: yeniden çalıştırın</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1415"/>
+        <location filename="../src/study/runs.cpp" line="1404"/>
         <source>the recipe was edited after this run (revision %1, now %2)</source>
         <translation>tarif bu koşudan sonra düzenlendi (sürüm %1, şimdi %2)</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1426"/>
+        <location filename="../src/study/runs.cpp" line="1415"/>
         <source>made by an earlier version, which read the whole waveform files (also what they hold after the earthquake) and every sensor in them: features are now limited to the case&apos;s span and to one sensor of the station. Run it again</source>
         <translation>önceki bir sürümle yapıldı; o sürüm dalga formu dosyalarının tamamını (depremden sonrasını da) ve içlerindeki her algılayıcıyı okuyordu: öznitelikler artık vakanın süresiyle ve istasyonun tek bir algılayıcısıyla sınırlı. Yeniden çalıştırın</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1433"/>
+        <location filename="../src/study/runs.cpp" line="1422"/>
         <source>made by an earlier version: times in the catalog are now read as UTC whatever this computer&apos;s time zone, and the earthquake itself is kept out of the span whichever catalog it was picked from. Run it again</source>
         <translation>önceki bir sürümle yapıldı: katalogdaki zamanlar artık bu bilgisayarın saat dilimi ne olursa olsun UTC olarak okunuyor ve deprem, hangi katalogdan seçilmiş olursa olsun sürenin dışında tutuluyor. Yeniden çalıştırın</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1439"/>
+        <location filename="../src/study/runs.cpp" line="1428"/>
         <source>made by an earlier version: windows that end after the earthquake are no longer counted as before it, and the window length is taken from the features run. Run it again</source>
         <translation>önceki bir sürümle yapıldı: depremden sonra biten pencereler artık depremden önce sayılmıyor ve pencere uzunluğu öznitelik koşusundan alınıyor. Yeniden çalıştırın</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1445"/>
+        <location filename="../src/study/runs.cpp" line="1434"/>
         <source>the case, its station or the catalog&apos;s time offset was changed after this run</source>
         <translation>vaka, istasyonu ya da kataloğun zaman farkı bu koşudan sonra değişti</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1453"/>
+        <location filename="../src/study/runs.cpp" line="1442"/>
         <source>the catalog file has changed since this run</source>
         <translation>katalog dosyası bu koşudan sonra değişti</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1457"/>
+        <location filename="../src/study/runs.cpp" line="1446"/>
         <source>the waveform files for the case&apos;s span have changed since this run (new or replaced files)</source>
         <translation>vakanın süresindeki dalga formu dosyaları bu koşudan sonra değişti (yeni ya da değiştirilmiş dosyalar)</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1461"/>
+        <location filename="../src/study/runs.cpp" line="1450"/>
         <source>the features it was trained on are no longer current</source>
         <translation>eğitildiği öznitelikler artık güncel değil</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1464"/>
+        <location filename="../src/study/runs.cpp" line="1453"/>
         <source>its features were run again after this run</source>
         <translation>öznitelikleri bu koşudan sonra yeniden çalıştırıldı</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1490"/>
+        <location filename="../src/study/runs.cpp" line="1479"/>
         <source>a later run failed and was set aside: %1</source>
         <translation>sonraki bir koşu başarısız oldu ve kenara ayrıldı: %1</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1574"/>
+        <location filename="../src/study/runs.cpp" line="1563"/>
         <source>its features: %1</source>
         <translation>öznitelikleri: %1</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1587"/>
+        <location filename="../src/study/runs.cpp" line="1576"/>
         <source>the catalog lists earthquakes from about magnitude %1 up (%2 events): the completeness magnitude will be estimated near that, and the indicators describe the large earthquakes only</source>
         <translation>katalog depremleri yaklaşık %1 büyüklüğünden itibaren listeliyor (%2 deprem): tamamlılık büyüklüğü buna yakın kestirilecek ve göstergeler yalnızca büyük depremleri anlatacak</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1594"/>
+        <location filename="../src/study/runs.cpp" line="1586"/>
         <source>the catalog thins out below about magnitude %1, above the recipe&apos;s completeness magnitude %2: the b-value is computed on a range the catalog does not fill</source>
         <translation>katalog yaklaşık %1 büyüklüğünün altında seyreliyor; bu, tarifin %2 tamamlılık büyüklüğünün üstünde: b-değeri kataloğun doldurmadığı bir aralıkta hesaplanıyor</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1604"/>
+        <location filename="../src/study/runs.cpp" line="1596"/>
         <source>the catalog lists earthquakes from about magnitude %1 up (%2 events): the quiet windows of the calibration only avoid earthquakes of that size and larger; smaller local ones are not excluded</source>
         <translation>katalog depremleri yaklaşık %1 büyüklüğünden itibaren listeliyor (%2 deprem): kalibrasyonun sakin pencereleri yalnızca bu büyüklükteki ve daha büyük depremlerden kaçınır; daha küçük yerel depremler dışlanmaz</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1614"/>
+        <location filename="../src/study/runs.cpp" line="1606"/>
         <source>%1 has waveforms on about %2 of the %3 days of the span</source>
         <translation>%1 istasyonunun sürenin %3 gününden yaklaşık %2&apos;sinde dalga formu var</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1616"/>
+        <location filename="../src/study/runs.cpp" line="1608"/>
         <source>%1 has waveforms on only %2 of the %3 days of the span</source>
         <translation>%1 istasyonunun sürenin %3 gününden yalnızca %2&apos;sinde dalga formu var</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1712"/>
+        <location filename="../src/study/runs.cpp" line="1704"/>
         <source>the run finished, but cannot replace the earlier one in %1: %2. The finished run is kept, complete, in %3; close the file and run the cell again, and it is put in place without being computed again</source>
         <translation>koşu bitti, ama %1 içindeki öncekinin yerini alamıyor: %2. Biten koşu eksiksiz olarak %3 içinde saklanıyor; dosyayı kapatıp hücreyi yeniden çalıştırın, yeniden hesaplanmadan yerine konur</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1718"/>
+        <location filename="../src/study/runs.cpp" line="1710"/>
         <source>the folder cannot be renamed (is one of its files open in another program?)</source>
         <translation>klasör yeniden adlandırılamıyor (dosyalarından biri başka bir programda açık mı?)</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1720"/>
+        <location filename="../src/study/runs.cpp" line="1712"/>
         <source>%1 is open in another program</source>
         <translation>%1 başka bir programda açık</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1727"/>
+        <location filename="../src/study/runs.cpp" line="1719"/>
         <source>the run finished, but cannot be moved from %1 into place; it is kept there, complete. Run the cell again to put it in place</source>
         <translation>koşu bitti, ama %1 içinden yerine taşınamıyor; orada eksiksiz olarak saklanıyor. Yerine koymak için hücreyi yeniden çalıştırın</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1759"/>
+        <location filename="../src/study/runs.cpp" line="1751"/>
         <source>the study is open in another instance of the application (%1): nothing is run into it from here. Close it there, or run from there</source>
         <translation>çalışma, uygulamanın başka bir örneğinde açık (%1): buradan içine hiçbir şey çalıştırılmaz. Orada kapatın ya da oradan çalıştırın</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1781"/>
+        <location filename="../src/study/runs.cpp" line="1773"/>
         <source>A finished run of this cell (%1) was waiting in %2, where it stayed when it could not replace the folder. It is moved into place now; nothing is computed again.</source>
         <translation>Bu hücrenin biten bir koşusu (%1), klasörün yerini alamadığında kaldığı %2 içinde bekliyordu. Şimdi yerine taşınıyor; hiçbir şey yeniden hesaplanmıyor.</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1793"/>
+        <location filename="../src/study/runs.cpp" line="1785"/>
         <source>cannot create %1</source>
         <translation>%1 oluşturulamıyor</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1798"/>
+        <location filename="../src/study/runs.cpp" line="1790"/>
         <source>warning: the run log cannot be written: %1</source>
         <translation>uyarı: koşu günlüğü yazılamıyor: %1</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="321"/>
-        <location filename="../src/study/runs.cpp" line="737"/>
-        <location filename="../src/study/runs.cpp" line="1826"/>
+        <location filename="../src/study/runs.cpp" line="315"/>
+        <location filename="../src/study/runs.cpp" line="731"/>
+        <location filename="../src/study/runs.cpp" line="1818"/>
         <source>warning: %1</source>
         <translation>uyarı: %1</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1835"/>
+        <location filename="../src/study/runs.cpp" line="1827"/>
         <source>unknown tool %1</source>
         <translation>bilinmeyen araç %1</translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1873"/>
+        <location filename="../src/study/runs.cpp" line="1865"/>
         <source>cannot write %1</source>
         <translation>%1 yazılamıyor</translation>
     </message>
@@ -12231,6 +12313,44 @@ Bir sürücü yalnızca bağlı değilse, çalışmanın onlar hakkında bildikl
         <location filename="../src/study/waveindex.cpp" line="1251"/>
         <source>%1 names no station with coordinates</source>
         <translation>%1 koordinatı olan bir istasyon belirtmiyor</translation>
+    </message>
+</context>
+<context>
+    <name>skg::tdvms::DatesText</name>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="236"/>
+        <source>not operating in the span: opened %1</source>
+        <translation>süre içinde çalışmıyordu: %1 tarihinde açıldı</translation>
+    </message>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="247"/>
+        <source>not operating in the span: closed %1</source>
+        <translation>süre içinde çalışmıyordu: %1 tarihinde kapandı</translation>
+    </message>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="249"/>
+        <source>not operating in the span</source>
+        <translation>süre içinde çalışmıyordu</translation>
+    </message>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="254"/>
+        <source>opened %1, part way into the span</source>
+        <translation>%1 tarihinde, süre başladıktan sonra açıldı</translation>
+    </message>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="257"/>
+        <source>closed %1, before the span ends</source>
+        <translation>%1 tarihinde, süre bitmeden kapandı</translation>
+    </message>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="269"/>
+        <source>since %1</source>
+        <translation>%1 tarihinden beri</translation>
+    </message>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="271"/>
+        <source>until %1</source>
+        <translation>%1 tarihine kadar</translation>
     </message>
 </context>
 </TS>

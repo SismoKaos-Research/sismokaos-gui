@@ -55,276 +55,276 @@
 <context>
     <name>skg::AddFromCatalogDialog</name>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="67"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="68"/>
         <source> days before the event</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="221"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="239"/>
         <source>Use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="222"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="240"/>
         <source>Station</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="223"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="241"/>
         <source>Distance</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="224"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="242"/>
         <source>Azimuth</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="243"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="973"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="261"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="992"/>
         <source>%1 km</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="358"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="377"/>
         <source>place contains…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="415"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="434"/>
         <source>only near station(s): codes separated by commas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="423"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="442"/>
         <source>within </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="444"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="463"/>
         <source>Origin time (UTC)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="444"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="463"/>
         <source>M</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="445"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="464"/>
         <source>Depth</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="445"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="464"/>
         <source>Nearest station</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="446"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="465"/>
         <source>Place</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="466"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="485"/>
         <source>stations within </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="392"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="424"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="467"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="411"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="443"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="486"/>
         <source> km</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="160"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="168"/>
         <source>own folder: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="161"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="169"/>
         <source>⚠ folder not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="173"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="181"/>
         <source>⚠ data, but none in the span (it has %1 to %2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="182"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="190"/>
         <source>about %1 of %2 days in span — exact scan running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="187"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="195"/>
         <source>found: at least %1 of %2 days in span (coverage not read yet)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="192"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="200"/>
         <source>found: %1 of %2 days in span</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="198"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="206"/>
         <source>folder found, not scanned yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="199"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="212"/>
         <source>not found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="210"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="228"/>
         <source>⚠ little of the span</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="226"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="244"/>
         <source>Waveforms</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="321"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="340"/>
         <source>Add cases from the catalog</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="390"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="409"/>
         <source>any depth</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="391"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="410"/>
         <source>depth ≤ </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="397"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="416"/>
         <source>only where my waveforms cover the span (estimated)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="399"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="418"/>
         <source>only where my waveforms cover the span</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="402"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="421"/>
         <source>from</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="404"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="423"/>
         <source>to</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="429"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="448"/>
         <source>Stations I have data for</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="453"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="472"/>
         <source>Show more</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="472"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="491"/>
         <source>start with the nearest </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="483"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="496"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="502"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="515"/>
         <source>Name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="483"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="502"/>
         <source>Earthquake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="483"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="502"/>
         <source>Note</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="497"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="516"/>
         <source>Span</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="585"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="604"/>
         <source>Lists only earthquakes of at least this magnitude. Lower it to see smaller events.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="587"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="606"/>
         <source>Lists only earthquakes whose place name in the catalog contains this text, e.g. a province. Capitals and Turkish letters do not matter: &quot;izmir&quot; finds İzmir, &quot;dogan&quot; finds Doğanyol.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="591"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="610"/>
         <source>Lists only earthquakes on or after this day (UTC). It starts at the first day of the catalog.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="593"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="612"/>
         <source>Lists only earthquakes on or before this day (UTC). It starts at the last day of the catalog.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="595"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="614"/>
         <source>Lists only earthquakes no deeper than this, in km. At 0 the depth does not matter.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="599"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="618"/>
         <source>Lists only earthquakes for which a station you have waveforms of, within the station distance below, has data in the span before the earthquake. No station with waveforms is known yet: add a waveform folder on the Cases page first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="604"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="623"/>
         <source>Lists only earthquakes you can study with the data you have: a station you have waveforms of lies within the station distance below and has data in the span before the earthquake. While the exact scan of the waveform folders is still running, this goes by the periods in the file names and says &quot;estimated&quot;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="628"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="647"/>
         <source>The catalog&apos;s earthquakes that pass the filters. Click a column heading to sort by it. Select the one to study, or several with Ctrl or Shift to add them together.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="632"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="651"/>
         <source>The list shows the first rows of the current order only, to stay quick. This shows four times as many.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="634"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="653"/>
         <source>The case&apos;s name in tables and figures. Filled from the earthquake&apos;s place and year; change it freely. With several earthquakes chosen, each name is changed in the table below.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="640"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="659"/>
         <source>Stations of the station list within this distance of the epicentre are offered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="643"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="662"/>
         <source>How many stations each earthquake starts with: the nearest ones that have waveforms in the span, or, when none has, the nearest ones whose data is still to be got. With one earthquake chosen they are ticked in the table below, with several they are listed per earthquake and can be changed there.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="987"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1006"/>
         <source>%1 earthquakes, the first %2 shown</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1283"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1302"/>
         <source>⚠ %n of the chosen earthquakes are already cases.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -332,7 +332,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1286"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1305"/>
         <source>⚠ %n of them would have no station: only the Indicators recipes run for those.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -340,7 +340,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1290"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1309"/>
         <source>⚠ For %n of them the span starts before the catalog&apos;s first event; the indicators would be computed on a shorter period.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -348,50 +348,50 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1356"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1375"/>
         <source>Added: %1. Choose the next ones, or close.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1365"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1384"/>
         <source>⚠ They could not be added; the Cases page says why.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="483"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="498"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="502"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="517"/>
         <source>Stations</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="502"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="521"/>
         <source>leave them out</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="503"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="522"/>
         <source>replace them: new span and stations, same results folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="505"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="524"/>
         <source>add them again as separate cases</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="507"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="526"/>
         <source>Already in the study:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="516"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1225"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="535"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1244"/>
         <source>Add case</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="521"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1224"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="540"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1243"/>
         <source>Add %n case(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -399,32 +399,32 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="523"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="542"/>
         <source>Add and keep open</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="528"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="547"/>
         <source>Close</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="539"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="558"/>
         <source>Built-in list of large earthquakes: %1 to %2, %3 events of magnitude 5 and above. Enough to pick the cases; the analyses of small earthquakes need the study&apos;s own catalog.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="544"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="563"/>
         <source>The catalog covers %1 to %2 (%3 events).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="612"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="631"/>
         <source>Fills the filter with the stations found in the study&apos;s waveform folders. None are known yet: add a waveform folder on the Cases page first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="615"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="634"/>
         <source>Fills the filter with the %n station(s) found in the study&apos;s waveform folders, so only earthquakes you can study with the data you have are listed.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -432,52 +432,52 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="620"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="639"/>
         <source>Lists only earthquakes close to at least one of these stations, e.g. the ones you have waveforms for. Type station codes of the built-in AFAD list separated by commas; codes are completed as you type. Those stations start ticked for the earthquake you pick.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="625"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="644"/>
         <source>How close to one of the stations above an earthquake must be to be listed, in km.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="638"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="657"/>
         <source>How many days before the earthquake are studied. It can be changed later on the Cases page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="650"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="669"/>
         <source>Tick the stations the earthquake is studied from. Distance and azimuth are from the epicentre to the station.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="653"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="672"/>
         <source>One row per chosen earthquake, with what it would be added as. Double-click a name to change it, or a station list to type other station codes, separated by commas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="656"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="675"/>
         <source>What happens to a chosen earthquake that is already a case of this study. Replacing keeps the case&apos;s folder and results and gives it the span and stations chosen here; its finished runs then show as stale where those changed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="662"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="681"/>
         <source>Adds what is chosen and leaves this dialog open with its filters, to go on to the next earthquakes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="882"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="901"/>
         <source>not in the station list: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="910"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="929"/>
         <source>%1 · %2 km</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="990"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1009"/>
         <source>%n earthquake(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -485,7 +485,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1007"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1026"/>
         <source>%n earthquakes: each is named in the table below</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -493,12 +493,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1046"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1065"/>
         <source>The nearest %1 of %2 stations within %3 km are shown.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1050"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1069"/>
         <source>%n station(s) within %1 km.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -506,32 +506,32 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1166"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1185"/>
         <source>⚠ already a case (%1): left out</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1168"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1187"/>
         <source>⚠ already a case (%1): replaced</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1169"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1188"/>
         <source>⚠ already a case (%1): added again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1172"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1191"/>
         <source>⚠ not in the station list: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1175"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1194"/>
         <source>⚠ no station: Indicators only</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1182"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1201"/>
         <source>%n station(s) without waveforms in the span yet</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -539,32 +539,32 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1229"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1248"/>
         <source>Select an earthquake in the list first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1230"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1249"/>
         <source>Every chosen earthquake is already a case of this study. Choose under &quot;Already in the study&quot; whether to replace them or to add them again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1258"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1277"/>
         <source>⚠ This earthquake is already a case: %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1262"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1281"/>
         <source>⚠ No station is ticked: only the Indicators recipes will run for this case.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1266"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1285"/>
         <source>⚠ The span%1 starts on %2, before the catalog&apos;s first event (%3). The indicators would be computed on a shorter period.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1269"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1288"/>
         <source> plus a %1 month window</source>
         <translation type="unfinished"></translation>
     </message>
@@ -906,17 +906,17 @@
 <context>
     <name>skg::CaseDownloads</name>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="505"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="525"/>
         <source>The download is running. Stop it to change what is asked for.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="509"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="529"/>
         <source>This study&apos;s folder cannot be written to, so the application does not hold the study and nothing is downloaded into it. Open it from a place you can write to.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="528"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="548"/>
         <source>Nothing is waiting. %n request(s) failed: press Retry failed to ask for them again.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -924,52 +924,52 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="532"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="552"/>
         <source>Nothing to download: the study has every day of the span for these stations, or it has been asked for already.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="535"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="555"/>
         <source>Nothing is waiting to be downloaded.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="539"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="559"/>
         <source>Not enough room on the disk of the study: about %1 are needed and %2 are free. Free some space, or set &quot;Do not download&quot; for some stations.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="545"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="565"/>
         <source>These stations are asked for at AFAD, which answers by e-mail: set up the mailbox first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="548"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="568"/>
         <source>Another download is using the mailbox address right now. It has to end before this one can ask AFAD.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="637"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="657"/>
         <source>waveforms from AFAD: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="638"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="658"/>
         <source>%1 request slot(s) from %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="653"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="673"/>
         <source>waveforms from FDSN: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="654"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="674"/>
         <source>the waiting days, into the study&apos;s downloads folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="661"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="681"/>
         <source>%n day(s) were on disk already</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -977,22 +977,22 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="676"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="696"/>
         <source>done: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="698"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="718"/>
         <source>The download could not be prepared: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="741"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="761"/>
         <source>Stopped. What was not fetched yet stays asked for: press the button again to go on.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="744"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="764"/>
         <source>The download ended with %n request(s) still open; see the Jobs panel for why, then press the button again.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1000,7 +1000,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="748"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="768"/>
         <source>Finished, but %n request(s) failed. The table says which and why; Retry failed asks for them again.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1008,22 +1008,22 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="752"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="772"/>
         <source>Finished. The study reads the new files now; the Cases page shows them when it has.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="763"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="783"/>
         <source>Where this station&apos;s waveforms are asked for. The rule: a station that AFAD&apos;s portal lists with an instrument is asked for there, in requests of %1 days that AFAD answers by e-mail; any other station is asked for at an FDSN service (%2, channels %3; both can be changed in the FDSN form under All downloads), one file per day and no mailbox. Change it here if you know better, or leave a station out.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="778"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="798"/>
         <source>left out</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="783"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="803"/>
         <source>%1 of %n request(s) answered</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1031,7 +1031,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="785"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="805"/>
         <source>%1 of %n day(s) done</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1039,12 +1039,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="788"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="808"/>
         <source>waiting for the mailbox</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="790"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="810"/>
         <source>%n request(s) fetched</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1052,7 +1052,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="791"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="811"/>
         <source>%n day(s) fetched</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1060,7 +1060,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="794"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="814"/>
         <source>%n without data at the source</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1068,7 +1068,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="796"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="816"/>
         <source>%n failed (%1)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1076,22 +1076,22 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="797"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="817"/>
         <source>no reason given</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="812"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="832"/>
         <source>AFAD&apos;s portal does not list %1 with an instrument, so it is asked for at the FDSN service.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="823"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="843"/>
         <source>⚠ none in the span (it has %1 to %2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="827"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="847"/>
         <source>none of %n day(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1099,7 +1099,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="828"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="848"/>
         <source>at least %1 of %n day(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1107,7 +1107,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="831"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="851"/>
         <source>about %1 of %n day(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1115,7 +1115,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="832"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="852"/>
         <source>%1 of %n day(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1123,37 +1123,37 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="834"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="854"/>
         <source>⚠ %1: too little to run on</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="835"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="855"/>
         <source>The station has data on only a small part of the span; a run on it would rest on very little.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="841"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="861"/>
         <source>Some of this station&apos;s files have only been looked at quickly; the exact count follows when the study has read them.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="865"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="885"/>
         <source>AFAD portal</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="866"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="886"/>
         <source>FDSN service</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="867"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="887"/>
         <source>Do not download</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="878"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="899"/>
         <source>%n request(s) open</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1161,7 +1161,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="879"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="900"/>
         <source>%n day(s) open</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1169,17 +1169,27 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="881"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="902"/>
         <source>nothing: all there</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="887"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="905"/>
+        <source>nothing: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="907"/>
+        <source>the station was not operating</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="914"/>
         <source>fetched; the study has not read the files yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="890"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="917"/>
         <source>%n day(s) to get; what failed can be asked for again</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1187,8 +1197,8 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="894"/>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="901"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="921"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="928"/>
         <source>%n day(s) to get, asked for already</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1196,7 +1206,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="896"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="923"/>
         <source>%1 day(s) to get: %n new request(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1204,50 +1214,63 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="903"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="930"/>
         <source>%1 day(s) to get: %n new day(s) to ask for</source>
         <translation type="unfinished">
             <numerusform></numerusform>
             <numerusform></numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="939"/>
+        <source>%n day(s) left out: not operating</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="911"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="941"/>
+        <source>AFAD&apos;s station page gives the dates %1 was operating (%2). Days outside them are not asked for. The dates say when the station existed, not that it has data on every day between them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="952"/>
         <source>Failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="953"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1004"/>
         <source>Waveforms for a case</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="954"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1005"/>
         <source>To download what a case needs, select the case on the Cases page and press &quot;Next: get waveforms&quot;. This page then lists its stations, what the study already has and what is missing.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="958"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1009"/>
         <source>Go to Cases</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="964"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1015"/>
         <source>%1 to %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="970"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1021"/>
         <source>Get waveforms</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="971"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1022"/>
         <source>Get waveforms for %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="972"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1023"/>
         <source>%n station(s), %1. The table says what the study&apos;s waveform folders hold for these days and what is missing. One button asks for all of it and files it in the study.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1255,42 +1278,42 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="979"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1030"/>
         <source>An unfinished download of this study</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="980"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1031"/>
         <source>Requests made earlier for this study are still open. Resume to go on where it stopped; nothing is asked for twice.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="985"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1036"/>
         <source>Station</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="985"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1036"/>
         <source>In the study</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="985"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1036"/>
         <source>Get it from</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="986"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1037"/>
         <source>Still to get</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="986"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1037"/>
         <source>Download</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1004"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1055"/>
         <source>%n request(s) to AFAD (about %1)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1298,7 +1321,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1008"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1059"/>
         <source>%n day(s) from the FDSN service (about %1)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1306,37 +1329,37 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1013"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1064"/>
         <source>To download: %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1013"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1064"/>
         <source>; </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1016"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1067"/>
         <source>Free on the study&apos;s disk: %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1023"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1074"/>
         <source>The files go into the study&apos;s folder, under &quot;%1&quot;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1028"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1079"/>
         <source>Sizes are rough: what this download has fetched per day so far, or, before anything was fetched, %1 per station and day from AFAD and %2 from an FDSN service. The folder is %3.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1041"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1092"/>
         <source>Mailbox for AFAD&apos;s links: %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1043"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1094"/>
         <source>AFAD&apos;s portal does not hand out files directly: it e-mails a link for each request. The application reads those e-mails from a mailbox you set up once. Until then the %n station(s) asked for at AFAD wait; stations from the FDSN service are fetched right away.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1344,87 +1367,87 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1049"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1100"/>
         <source>Change the mailbox…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1050"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1101"/>
         <source>Set up the mailbox…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1057"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1108"/>
         <source>Resume the download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1058"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1109"/>
         <source>Download the missing data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1061"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1112"/>
         <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1063"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1114"/>
         <source>Retry failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1066"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1117"/>
         <source>Downloading. The table follows the requests; the full log is in the Jobs panel.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1074"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1125"/>
         <source>Back to Cases</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1075"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1126"/>
         <source>Next: recipes →</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1076"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1127"/>
         <source>Dismiss</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1079"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1130"/>
         <source>Writes the requests for every station in the table, files what arrives under the study&apos;s downloads folder, adds that folder to the study&apos;s waveform folders and starts the transfers as jobs.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1083"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1134"/>
         <source>Stops the transfers. What was not fetched stays asked for and is taken up when you press the button again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1086"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1137"/>
         <source>Puts the failed requests of these stations back in line and starts the download again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1089"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1140"/>
         <source>The login of the mailbox AFAD&apos;s e-mails arrive in (IMAP server, user, password). It is kept on this computer only.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1092"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1143"/>
         <source>Opens the Cases page on this case, where the Waveforms column shows what the study has once the new files are read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1095"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1146"/>
         <source>Opens the Runs page, the next step: choosing what to compute on the cases.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1098"/>
+        <location filename="../src/modules/tdvms/casedownloads.cpp" line="1149"/>
         <source>Closes this panel. Requests already made stay; an unfinished download is offered again.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1432,127 +1455,127 @@
 <context>
     <name>skg::CaseMap</name>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="139"/>
+        <location filename="../src/modules/study/casemap.cpp" line="141"/>
         <source>%1 · outside the zone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="142"/>
+        <location filename="../src/modules/study/casemap.cpp" line="144"/>
         <source>%1 · %2 km from the epicentre, outside the %3 km catalog zone: the earthquakes counted for this case are those of the zone, not those around this station</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="155"/>
+        <location filename="../src/modules/study/casemap.cpp" line="157"/>
         <source> · in use, has waveforms</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="156"/>
+        <location filename="../src/modules/study/casemap.cpp" line="158"/>
         <source> · in use, no waveforms yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="180"/>
+        <location filename="../src/modules/study/casemap.cpp" line="201"/>
         <source> · not used</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="181"/>
+        <location filename="../src/modules/study/casemap.cpp" line="202"/>
         <source> · not used, has waveforms</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="182"/>
+        <location filename="../src/modules/study/casemap.cpp" line="203"/>
         <source> · not used, no waveforms</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="241"/>
+        <location filename="../src/modules/study/casemap.cpp" line="264"/>
         <source>WHERE</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="242"/>
+        <location filename="../src/modules/study/casemap.cpp" line="265"/>
         <source>Selected case in colour · click a marker to select it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="243"/>
+        <location filename="../src/modules/study/casemap.cpp" line="266"/>
         <source>All cases</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="244"/>
+        <location filename="../src/modules/study/casemap.cpp" line="267"/>
         <source>Show every case of the study.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="245"/>
+        <location filename="../src/modules/study/casemap.cpp" line="268"/>
         <source>This case</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="247"/>
+        <location filename="../src/modules/study/casemap.cpp" line="270"/>
         <source>Zoom to the selected case, its zone and its stations. The candidate stations around it are drawn at this scale, not in the overview of all cases.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="250"/>
+        <location filename="../src/modules/study/casemap.cpp" line="273"/>
         <source>The cases of the study appear here.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="257"/>
+        <location filename="../src/modules/study/casemap.cpp" line="280"/>
         <source>Earthquake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="260"/>
+        <location filename="../src/modules/study/casemap.cpp" line="283"/>
         <source>Reference date</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="262"/>
+        <location filename="../src/modules/study/casemap.cpp" line="285"/>
         <source>Station in use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="265"/>
+        <location filename="../src/modules/study/casemap.cpp" line="288"/>
         <source>In use, no waveforms</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="268"/>
+        <location filename="../src/modules/study/casemap.cpp" line="291"/>
         <source>In use, outside the zone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="271"/>
+        <location filename="../src/modules/study/casemap.cpp" line="294"/>
         <source>Candidate</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="274"/>
+        <location filename="../src/modules/study/casemap.cpp" line="297"/>
         <source>Candidate with waveforms</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="278"/>
+        <location filename="../src/modules/study/casemap.cpp" line="301"/>
         <source>Catalog zone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="282"/>
+        <location filename="../src/modules/study/casemap.cpp" line="305"/>
         <source>Fault source</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="284"/>
+        <location filename="../src/modules/study/casemap.cpp" line="307"/>
         <source>Magnitude</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="311"/>
+        <location filename="../src/modules/study/casemap.cpp" line="334"/>
         <source>A fault zone could not be drawn: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1560,17 +1583,17 @@
 <context>
     <name>skg::CasePreview</name>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="384"/>
+        <location filename="../src/modules/study/casemap.cpp" line="407"/>
         <source>%1 · the list is limited to earthquakes within %2 km of it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="418"/>
+        <location filename="../src/modules/study/casemap.cpp" line="441"/>
         <source>No earthquake passes the filters.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casemap.cpp" line="420"/>
+        <location filename="../src/modules/study/casemap.cpp" line="443"/>
         <source>%n earthquake(s) chosen. Hold Ctrl and click another to add it to the choice or take it out.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1578,115 +1601,115 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="424"/>
+        <location filename="../src/modules/study/casemap.cpp" line="447"/>
         <source>The earthquakes of the list. Click one to select it; drag to move the map, turn the wheel to zoom.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="426"/>
+        <location filename="../src/modules/study/casemap.cpp" line="449"/>
         <source>The earthquakes within %1 km of the stations named. Click one to select it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="431"/>
+        <location filename="../src/modules/study/casemap.cpp" line="454"/>
         <source>Earthquake of the list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="434"/>
+        <location filename="../src/modules/study/casemap.cpp" line="457"/>
         <source>Station of the filter</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="438"/>
+        <location filename="../src/modules/study/casemap.cpp" line="461"/>
         <source>Within %1 km of one</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="443"/>
-        <location filename="../src/modules/study/casemap.cpp" line="567"/>
+        <location filename="../src/modules/study/casemap.cpp" line="466"/>
+        <location filename="../src/modules/study/casemap.cpp" line="590"/>
         <source>Fault source</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="462"/>
-        <location filename="../src/modules/study/casemap.cpp" line="548"/>
+        <location filename="../src/modules/study/casemap.cpp" line="485"/>
+        <location filename="../src/modules/study/casemap.cpp" line="571"/>
         <source>Reference place</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="464"/>
-        <location filename="../src/modules/study/casemap.cpp" line="550"/>
+        <location filename="../src/modules/study/casemap.cpp" line="487"/>
+        <location filename="../src/modules/study/casemap.cpp" line="573"/>
         <source>Epicentre</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="465"/>
+        <location filename="../src/modules/study/casemap.cpp" line="488"/>
         <source>Epicentre · M %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="512"/>
+        <location filename="../src/modules/study/casemap.cpp" line="535"/>
         <source>%1 km</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="514"/>
+        <location filename="../src/modules/study/casemap.cpp" line="537"/>
         <source>%1 · %2 · outside the zone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="518"/>
+        <location filename="../src/modules/study/casemap.cpp" line="541"/>
         <source> · ticked</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="518"/>
+        <location filename="../src/modules/study/casemap.cpp" line="541"/>
         <source> · click to tick</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="522"/>
+        <location filename="../src/modules/study/casemap.cpp" line="545"/>
         <source>%1 (%2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="532"/>
+        <location filename="../src/modules/study/casemap.cpp" line="555"/>
         <source>⚠ Outside the %1 km catalog zone: %2. The earthquakes counted for this case are those of the zone, not those around such a station. Untick it, or widen the zone on the Cases page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="540"/>
+        <location filename="../src/modules/study/casemap.cpp" line="563"/>
         <source>The preview follows what you tick. Click a station to tick or untick it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="542"/>
+        <location filename="../src/modules/study/casemap.cpp" line="565"/>
         <source>The preview follows what you tick. Click a station to tick or untick it, or another earthquake (grey) to choose that one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="552"/>
+        <location filename="../src/modules/study/casemap.cpp" line="575"/>
         <source>Station in use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="554"/>
+        <location filename="../src/modules/study/casemap.cpp" line="577"/>
         <source>Candidate</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="557"/>
+        <location filename="../src/modules/study/casemap.cpp" line="580"/>
         <source>Candidate with waveforms</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="560"/>
+        <location filename="../src/modules/study/casemap.cpp" line="583"/>
         <source>In use, outside the zone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casemap.cpp" line="563"/>
+        <location filename="../src/modules/study/casemap.cpp" line="586"/>
         <source>Catalog zone</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1707,348 +1730,348 @@
 <context>
     <name>skg::CasesPage</name>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="620"/>
+        <location filename="../src/modules/study/casespage.cpp" line="621"/>
         <source>A study runs the same analyses on several earthquakes and puts the results side by side.
 Start a new study in an empty folder, or open an existing one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="623"/>
+        <location filename="../src/modules/study/casespage.cpp" line="624"/>
         <source>Study inputs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="624"/>
-        <location filename="../src/modules/study/casespage.cpp" line="1912"/>
-        <location filename="../src/modules/study/casespage.cpp" line="1984"/>
+        <location filename="../src/modules/study/casespage.cpp" line="625"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1924"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1996"/>
         <source>Earthquake catalog</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="626"/>
+        <location filename="../src/modules/study/casespage.cpp" line="627"/>
         <source>AFAD catalog export, CSV or .gz</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="625"/>
+        <location filename="../src/modules/study/casespage.cpp" line="626"/>
         <source>Waveforms</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="508"/>
+        <location filename="../src/modules/study/casespage.cpp" line="509"/>
         <source>⚠ The study file could not be read again: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="627"/>
+        <location filename="../src/modules/study/casespage.cpp" line="628"/>
         <source>Use my own file…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="628"/>
+        <location filename="../src/modules/study/casespage.cpp" line="629"/>
         <source>Get the catalog…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="629"/>
+        <location filename="../src/modules/study/casespage.cpp" line="630"/>
         <source>Update…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="630"/>
+        <location filename="../src/modules/study/casespage.cpp" line="631"/>
         <source>Study inputs…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="631"/>
+        <location filename="../src/modules/study/casespage.cpp" line="632"/>
         <source>Waveforms…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="632"/>
+        <location filename="../src/modules/study/casespage.cpp" line="633"/>
         <source>times in UTC</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="633"/>
+        <location filename="../src/modules/study/casespage.cpp" line="634"/>
         <source>times in Turkey time (+3)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="634"/>
+        <location filename="../src/modules/study/casespage.cpp" line="635"/>
         <source>another offset…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="635"/>
+        <location filename="../src/modules/study/casespage.cpp" line="636"/>
         <source>Choose folder…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="636"/>
+        <location filename="../src/modules/study/casespage.cpp" line="637"/>
         <source>Use the study&apos;s folders</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="637"/>
+        <location filename="../src/modules/study/casespage.cpp" line="638"/>
         <source>Add from catalog…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="638"/>
+        <location filename="../src/modules/study/casespage.cpp" line="639"/>
         <source>Add reference date…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="639"/>
+        <location filename="../src/modules/study/casespage.cpp" line="640"/>
         <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="640"/>
+        <location filename="../src/modules/study/casespage.cpp" line="641"/>
         <source>Reload</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="642"/>
+        <location filename="../src/modules/study/casespage.cpp" line="643"/>
         <source>Reads the study file again as it is on disk now, with what was changed elsewhere. The change refused here is not kept.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="644"/>
+        <location filename="../src/modules/study/casespage.cpp" line="645"/>
         <source>More</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="646"/>
+        <location filename="../src/modules/study/casespage.cpp" line="647"/>
         <source>What else can be done with the selected cases: duplicate one, change the span or the stations of several at once, get their waveforms together, and put back cases removed since the application was started. The same list opens with a right click on the table.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="651"/>
+        <location filename="../src/modules/study/casespage.cpp" line="652"/>
         <source>filter cases… (Ctrl+F)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="652"/>
+        <location filename="../src/modules/study/casespage.cpp" line="653"/>
         <source>Shows only the cases whose name, place, date or stations contain this text. Capitals and Turkish letters do not matter.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="655"/>
+        <location filename="../src/modules/study/casespage.cpp" line="656"/>
         <source>Show the scan</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="657"/>
+        <location filename="../src/modules/study/casespage.cpp" line="658"/>
         <source>The waveform folders are being read. This opens the Jobs panel, where the scan shows how far it is and can be stopped.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="659"/>
+        <location filename="../src/modules/study/casespage.cpp" line="660"/>
         <source>Tick nearest with data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="661"/>
+        <location filename="../src/modules/study/casespage.cpp" line="662"/>
         <source>Ticks the three nearest stations that have waveforms in this case&apos;s span, in addition to those already ticked.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="663"/>
+        <location filename="../src/modules/study/casespage.cpp" line="664"/>
         <source>Untick all</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="665"/>
+        <location filename="../src/modules/study/casespage.cpp" line="666"/>
         <source>Unticks every station of this case. Their results stay on disk and come back when a station is ticked again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="667"/>
+        <location filename="../src/modules/study/casespage.cpp" line="668"/>
         <source>Station coverage…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="669"/>
+        <location filename="../src/modules/study/casespage.cpp" line="670"/>
         <source>A map of what your stations cover: the area within a distance of the stations you have waveforms of (or of the stations ticked in the cases), and which earthquakes of the catalog fall inside it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="674"/>
+        <location filename="../src/modules/study/casespage.cpp" line="675"/>
         <source>Case</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="674"/>
+        <location filename="../src/modules/study/casespage.cpp" line="675"/>
         <source>Type</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="674"/>
+        <location filename="../src/modules/study/casespage.cpp" line="675"/>
         <source>Origin time (UTC)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="674"/>
+        <location filename="../src/modules/study/casespage.cpp" line="675"/>
         <source>M</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="674"/>
+        <location filename="../src/modules/study/casespage.cpp" line="675"/>
         <source>Depth</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="675"/>
+        <location filename="../src/modules/study/casespage.cpp" line="676"/>
         <source>Stations</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="675"/>
-        <location filename="../src/modules/study/casespage.cpp" line="694"/>
+        <location filename="../src/modules/study/casespage.cpp" line="676"/>
+        <location filename="../src/modules/study/casespage.cpp" line="695"/>
         <source>Span</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="675"/>
+        <location filename="../src/modules/study/casespage.cpp" line="676"/>
         <source>Data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="675"/>
+        <location filename="../src/modules/study/casespage.cpp" line="676"/>
         <source>Runs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="678"/>
+        <location filename="../src/modules/study/casespage.cpp" line="679"/>
         <source>How many of the case&apos;s ticked stations have waveforms in its span, of how many are ticked.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="682"/>
+        <location filename="../src/modules/study/casespage.cpp" line="683"/>
         <source>How many of the case&apos;s runs are finished and current, of how many the study&apos;s recipes make for it. The Runs page has the rest.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="686"/>
+        <location filename="../src/modules/study/casespage.cpp" line="687"/>
         <source>No cases yet.
 Add from catalog… picks an earthquake, from the built-in list or your own catalog.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="698"/>
+        <location filename="../src/modules/study/casespage.cpp" line="699"/>
         <source>The earthquake catalog of this study. Without a file of its own the study uses the built-in list of large earthquakes, which is enough to pick cases. The Indicators and the Features calibration count small earthquakes and need a full catalog: an AFAD export, or a download.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="704"/>
+        <location filename="../src/modules/study/casespage.cpp" line="705"/>
         <source>Chooses a catalog file of your own: an AFAD export as CSV, plain or .gz. Cases are picked from it and the analyses read their events from it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="708"/>
+        <location filename="../src/modules/study/casespage.cpp" line="709"/>
         <source>Downloads the earthquakes around this study&apos;s cases from an FDSN event service into the study folder and makes that file the study&apos;s catalog.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="712"/>
+        <location filename="../src/modules/study/casespage.cpp" line="713"/>
         <source>Brings the built-in lists up to date over the network: the stations from the AFAD portal and the large earthquakes from USGS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="716"/>
+        <location filename="../src/modules/study/casespage.cpp" line="717"/>
         <source>The catalog and the waveform folders of the study in one dialog, as when the study was created.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="723"/>
+        <location filename="../src/modules/study/casespage.cpp" line="724"/>
         <source>For the Features recipes: the folders holding the waveforms you already have, and what was found in them. The station of each file is read from its miniSEED headers, so any folder layout works. Not needed for Indicators.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="729"/>
+        <location filename="../src/modules/study/casespage.cpp" line="730"/>
         <source>For the selected, ticked station: use the files of one folder you choose, whatever the study&apos;s waveform folders hold. For data whose headers carry a different station code.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="733"/>
+        <location filename="../src/modules/study/casespage.cpp" line="734"/>
         <source>Drops the folder chosen for the selected station, so its files are looked up in the study&apos;s waveform folders again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="736"/>
+        <location filename="../src/modules/study/casespage.cpp" line="737"/>
         <source>Step 2: opens the Data page with this case&apos;s stations and span filled in, to download what is missing.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="739"/>
+        <location filename="../src/modules/study/casespage.cpp" line="740"/>
         <source>Step 3: goes to the Runs page, where recipes are made and run on the cases. Features recipes need the waveforms first; Indicators recipes do not.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="750"/>
+        <location filename="../src/modules/study/casespage.cpp" line="751"/>
         <source>Takes the selected cases out of the study (also the Delete key). Their result folders stay on disk, and More ▸ Put back brings a case back with its runs until the application is closed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="753"/>
+        <location filename="../src/modules/study/casespage.cpp" line="754"/>
         <source>The case&apos;s name, as shown in the tables and the figures. Changes are saved at once. Renaming keeps the case&apos;s folder and its finished runs.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="757"/>
+        <location filename="../src/modules/study/casespage.cpp" line="758"/>
         <source>Tick the stations this case is studied from. Each ticked station is a row of its own on the Runs and Compare pages. Waveforms says how many days of the span the study&apos;s waveform folders hold for the station; the small bar shows the same share. Click the Distance or Waveforms heading to order the stations by it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="850"/>
+        <location filename="../src/modules/study/casespage.cpp" line="851"/>
         <source>%1 events, %2 to %3, magnitudes from about %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="857"/>
+        <location filename="../src/modules/study/casespage.cpp" line="858"/>
         <source>⚠ Sparse: fine for choosing cases. The calibration of the features only avoids earthquakes of that size and larger, and the indicators need the small ones too: use a full catalog (an AFAD export) for those.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="939"/>
-        <location filename="../src/modules/study/casespage.cpp" line="941"/>
+        <location filename="../src/modules/study/casespage.cpp" line="940"/>
+        <location filename="../src/modules/study/casespage.cpp" line="942"/>
         <source>%1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="970"/>
+        <location filename="../src/modules/study/casespage.cpp" line="971"/>
         <source>No station is ticked: only the Indicators recipes run for this case.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="972"/>
+        <location filename="../src/modules/study/casespage.cpp" line="973"/>
         <source>%1 of the %2 ticked station(s) have waveforms in the span.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="977"/>
+        <location filename="../src/modules/study/casespage.cpp" line="978"/>
         <source>No recipe yet: they are made on the Runs page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="978"/>
+        <location filename="../src/modules/study/casespage.cpp" line="979"/>
         <source>%1 of %2 run(s) are finished and current.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1044"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1056"/>
         <source>⚠  Nothing can be changed in this study from here: its folder is not held by this window. Either the folder cannot be written (read-only media, a drive that is full or was unplugged), or the study is open in another window, which is where it is changed. It can still be looked at.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1088"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1100"/>
         <source>%1 of %2 cases shown</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1110"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1122"/>
         <source>%n cases selected: More has what can be done with them together</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2056,12 +2079,12 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1206"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1218"/>
         <source>⚠ No station is ticked: only the Indicators recipes run for this case. Tick the stations it is studied from.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1209"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1221"/>
         <source>⚠ %n ticked station(s) have no waveforms in the study&apos;s folders. Add the folder under Waveforms…, or get the data.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2069,7 +2092,7 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1213"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1225"/>
         <source>⚠ %n ticked station(s) have waveforms, but none in this case&apos;s span: a run on them cannot start. Untick them, or get their data for the span.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2077,32 +2100,32 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1267"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1279"/>
         <source>Next: get waveforms →</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1268"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1280"/>
         <source>Get more waveforms…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1269"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1281"/>
         <source>Go on to recipes →</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1270"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1282"/>
         <source>Next: recipes →</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1312"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1324"/>
         <source>No waveform folder yet. Add the folder that holds your miniSEED files, or download with the Data page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1320"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1332"/>
         <source>%n folder(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2110,7 +2133,7 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1322"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1334"/>
         <source>%n station(s) found</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2118,7 +2141,7 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1325"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1337"/>
         <source>⚠ %n folder(s) not found (moved?)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2126,7 +2149,7 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1328"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1340"/>
         <source>%n file(s) skipped</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2134,32 +2157,32 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1334"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1346"/>
         <source>coverage estimated from the file names; not read exactly yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1336"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1348"/>
         <source>coverage not read yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1370"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1382"/>
         <source>⚠ The study file was changed on disk since this window read it (by another window, or by hand), so the change was not saved over it. Reload to see the study as it is now, then make the change again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1374"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1386"/>
         <source>⚠ The study could not be saved, so the change was not kept: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1423"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1435"/>
         <source>Change the case</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1424"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1436"/>
         <source>This change makes %n finished run(s) of this case stale; they would have to be run again. Change it anyway?</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2167,22 +2190,22 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1438"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1450"/>
         <source>Reading the earthquake catalog…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1456"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1468"/>
         <source>⚠ The earthquake catalog could not be read: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1515"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1527"/>
         <source>Replace the cases</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1516"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1528"/>
         <source>Replacing makes %n finished run(s) of these cases stale; they would have to be run again. Replace them anyway?</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2190,17 +2213,17 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1570"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1582"/>
         <source>Remove cases</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1571"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1583"/>
         <source>Remove %1 from the study?</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1574"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1586"/>
         <source>%n finished run(s) of them leave the tables. Their folders stay on disk.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2208,29 +2231,29 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1577"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1589"/>
         <source>Their folders, if any, stay on disk.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1579"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1591"/>
         <source>Until the application is closed, More ▸ Put back brings a removed case back with its runs.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1591"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1603"/>
         <source>Removed: %1. To bring a case back with its runs: More ▸ Put back.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1636"/>
-        <location filename="../src/modules/study/casespage.cpp" line="1768"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1648"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1780"/>
         <source>Change the span</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1637"/>
-        <location filename="../src/modules/study/casespage.cpp" line="1672"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1649"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1684"/>
         <source>This change makes %n finished run(s) of the selected cases stale; they would have to be run again. Change it anyway?</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2238,32 +2261,32 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1671"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1683"/>
         <source>Change the stations</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1686"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1698"/>
         <source>%1 (copy)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1729"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1741"/>
         <source>No further station near this case has waveforms in its span. Get the data first (Next: get waveforms), or add the folder under Waveforms….</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1758"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1770"/>
         <source>Duplicate</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1762"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1774"/>
         <source>Change the span…</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1769"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1781"/>
         <source>Days before the event, for the %n selected case(s):</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2271,27 +2294,27 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1775"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1787"/>
         <source>Choose the stations by a rule…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1779"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1791"/>
         <source>Choose the stations by a rule</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1789"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1801"/>
         <source>Nearest stations with data in the span</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1790"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1802"/>
         <source>Within</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1792"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1804"/>
         <source>Each of the %n selected case(s) gets the stations nearest to it that have waveforms in its own span; when none has, the nearest whose data is still to be got. What is ticked now is replaced.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2299,17 +2322,17 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1807"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1819"/>
         <source>How many stations each case gets.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1808"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1820"/>
         <source>Only stations within this distance of the case&apos;s epicentre are considered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1815"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1827"/>
         <source>Get waveforms for the %n selected case(s)…</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2317,52 +2340,52 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1819"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1831"/>
         <source>The study on disk…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1822"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1834"/>
         <source>Put back a removed case</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1877"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1889"/>
         <source>⚠ Nothing was taken: this study cannot be changed from this window.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1908"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1920"/>
         <source>⚠ %1 could not be read as an earthquake catalog (an AFAD export as CSV, plain or .gz).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1913"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1925"/>
         <source>Use %1 as this study&apos;s earthquake catalog?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1916"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1928"/>
         <source>%1 events, %2 to %3, magnitudes from about %4.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1923"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1935"/>
         <source>That is sparse: enough to choose cases, not for the indicators or the calibration of the features.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1928"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1940"/>
         <source>The catalog is now %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1932"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1944"/>
         <source>Waveform folders</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1933"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1945"/>
         <source>Add %n folder(s) to this study&apos;s waveform folders? They are then read for the stations and days they hold.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2370,12 +2393,12 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1940"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1952"/>
         <source>The study already lists those folders.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1941"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1953"/>
         <source>%n waveform folder(s) added; they are being read.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2383,17 +2406,17 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1948"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1960"/>
         <source>⚠ %1 names no station with coordinates.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1952"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1964"/>
         <source>Station coordinates</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1953"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1965"/>
         <source>Take the coordinates of the %n station(s) in %1 into this study? Stations the built-in list does not have can then be ticked for a case.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2401,7 +2424,7 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="1967"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1979"/>
         <source>%n station(s) now have coordinates from %1.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2409,23 +2432,23 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1975"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1987"/>
         <source>⚠ Not used: %1. A catalog is a .csv or .gz file, station coordinates a StationXML (.xml) file, waveforms a folder.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1997"/>
-        <location filename="../src/modules/study/casespage.cpp" line="2018"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2009"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2030"/>
         <source>Catalog time</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1998"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2010"/>
         <source>Hours the catalog&apos;s times are ahead of UTC:</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="2019"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2031"/>
         <source>The times of the %n earthquake case(s) were read from the catalog with the old setting. They are read again with the new one, which moves them by %1 hours and makes their finished runs stale. Change it?</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2433,7 +2456,7 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="2057"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2069"/>
         <source>⚠ %n earthquake case(s) were not found in the catalog at the shifted time and keep the time they had. Check them against the catalog.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2441,139 +2464,139 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="2091"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2103"/>
         <source>Downloading the catalog; progress is in the Jobs panel.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="2097"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2109"/>
         <source>catalog refresh</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="2098"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2110"/>
         <source>stations from the portal, M5+ events from USGS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="2124"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2136"/>
         <source>⚠ The built-in lists could not be updated: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="2138"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2150"/>
         <source>Folder with the waveforms of %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="2244"/>
+        <location filename="../src/modules/study/casespage.cpp" line="2256"/>
         <source>The selected cases have no ticked station to get waveforms for.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="689"/>
+        <location filename="../src/modules/study/casespage.cpp" line="690"/>
         <source>STATIONS NEAR THE EPICENTRE</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="690"/>
+        <location filename="../src/modules/study/casespage.cpp" line="691"/>
         <source>Catalog zone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="691"/>
+        <location filename="../src/modules/study/casespage.cpp" line="692"/>
         <source>Circle around the epicentre, radius</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="692"/>
+        <location filename="../src/modules/study/casespage.cpp" line="693"/>
         <source>Fault zone (East Anatolian), buffer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="693"/>
-        <location filename="../src/modules/study/casespage.cpp" line="1787"/>
+        <location filename="../src/modules/study/casespage.cpp" line="694"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1799"/>
         <source> km</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="695"/>
+        <location filename="../src/modules/study/casespage.cpp" line="696"/>
         <source> days</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="719"/>
+        <location filename="../src/modules/study/casespage.cpp" line="720"/>
         <source>Whether the times in the catalog file are UTC or Turkey time (UTC+3). AFAD exports are UTC. A wrong choice shifts every event by three hours.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="744"/>
-        <location filename="../src/modules/study/casespage.cpp" line="883"/>
+        <location filename="../src/modules/study/casespage.cpp" line="745"/>
+        <location filename="../src/modules/study/casespage.cpp" line="884"/>
         <source>Adds a case by picking an earthquake from the study&apos;s catalog and ticking the stations near it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="747"/>
+        <location filename="../src/modules/study/casespage.cpp" line="748"/>
         <source>Adds a case with no earthquake: a date at a place, studied the same way so it can be read beside the earthquakes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="763"/>
+        <location filename="../src/modules/study/casespage.cpp" line="764"/>
         <source>Which catalog events count for this case in the Indicators recipes: those within a circle around the epicentre, or those within a buffer on both sides of the shipped East Anatolian fault traces.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="767"/>
+        <location filename="../src/modules/study/casespage.cpp" line="768"/>
         <source>Radius of the circle, or width of the buffer on each side of the fault traces, in km. Larger takes in more events.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="771"/>
+        <location filename="../src/modules/study/casespage.cpp" line="772"/>
         <source>How many days before the event are studied. The Indicators recipes use the catalog from one window before the span up to, but not including, the event. Changing it marks the case&apos;s finished runs stale.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="835"/>
+        <location filename="../src/modules/study/casespage.cpp" line="836"/>
         <source>Built-in list: M ≥ %1 since %2, updated %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="836"/>
+        <location filename="../src/modules/study/casespage.cpp" line="837"/>
         <source>Built-in list: M ≥ %1 since %2, as shipped (to %3)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="876"/>
+        <location filename="../src/modules/study/casespage.cpp" line="877"/>
         <source>The catalog file is not where the study says it is: %1. Choose it again above.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="880"/>
+        <location filename="../src/modules/study/casespage.cpp" line="881"/>
         <source>Adds a case by picking an earthquake from the built-in list of large earthquakes and ticking the stations near it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="892"/>
+        <location filename="../src/modules/study/casespage.cpp" line="893"/>
         <source>times in UTC%1%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="944"/>
+        <location filename="../src/modules/study/casespage.cpp" line="945"/>
         <source>reference</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="944"/>
+        <location filename="../src/modules/study/casespage.cpp" line="945"/>
         <source>earthquake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="950"/>
+        <location filename="../src/modules/study/casespage.cpp" line="951"/>
         <source>%1 km</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casespage.cpp" line="955"/>
+        <location filename="../src/modules/study/casespage.cpp" line="956"/>
         <source>%n day(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2581,28 +2604,28 @@ Add from catalog… picks an earthquake, from the built-in list or your own cata
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1016"/>
-        <location filename="../src/modules/study/casespage.cpp" line="1095"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1017"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1107"/>
         <source>%1 cases · %2 station rows</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1129"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1141"/>
         <source> UTC</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1134"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1146"/>
         <source>Reference date · %1 · %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1135"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1147"/>
         <source>M %1 · %2 · depth %3 km · %4%5</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casespage.cpp" line="1984"/>
+        <location filename="../src/modules/study/casespage.cpp" line="1996"/>
         <source>AFAD catalog (*.csv *.gz);;All files (*)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7409,98 +7432,98 @@ In a study every case is normally calibrated on the study&apos;s catalog. Which 
 <context>
     <name>skg::ReferenceDateDialog</name>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1373"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1392"/>
         <source>Add a reference date</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1380"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1399"/>
         <source>A reference date is a case with no earthquake: the same recipes run on the span before it, so it can be read beside the earthquakes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1385"/>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1488"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1404"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1507"/>
         <source>Reference</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1396"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1415"/>
         <source>the place and stations of %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1397"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1416"/>
         <source>these coordinates</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1410"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1429"/>
         <source> days before the date</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1420"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1439"/>
         <source>Name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1421"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1440"/>
         <source>Date (UTC)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1422"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1441"/>
         <source>Place</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1423"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1442"/>
         <source>Latitude, longitude</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1424"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1443"/>
         <source>Span</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1427"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1446"/>
         <source>Add case</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1443"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1462"/>
         <source>The case&apos;s name in tables and figures.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1444"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1463"/>
         <source>The date and time (UTC) that takes the place of an earthquake&apos;s origin time: days are counted back from it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1447"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1466"/>
         <source>Where the reference date is studied: the epicentre, zone and stations of an existing case, or coordinates of its own with the stations near them.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1457"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1476"/>
         <source>Tick the stations the date is studied from. A station that has waveforms, but none in the span before this date, is not ticked to start with: a run on it could not start.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1546"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1565"/>
         <source>⚠ No station is ticked: only the Indicators recipes will run for this case.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1554"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1573"/>
         <source>⚠ %1: waveforms, but none in the span before this date. A run on such a station cannot start.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/casedialogs.cpp" line="1568"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1587"/>
         <source>%n station(s) of %1 are not ticked here.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -7508,17 +7531,17 @@ In a study every case is normally calibrated on the study&apos;s catalog. Which 
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1574"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1593"/>
         <source>⚠ The span before this date overlaps the span of %1 itself (%2 to %3).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1451"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1470"/>
         <source>Latitude and longitude in degrees (north and east positive) of the place, when it is not taken from an existing case.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/study/casedialogs.cpp" line="1454"/>
+        <location filename="../src/modules/study/casedialogs.cpp" line="1473"/>
         <source>How many days before the date are studied. It can be changed later on the Cases page.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9961,37 +9984,42 @@ Run an indicators or a features recipe on the Runs page, then choose it above.</
 <context>
     <name>skg::StationPickMap</name>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="95"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="105"/>
         <source>%1 · network %2 · instruments %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="97"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="107"/>
         <source>%1 · network %2 · nothing to request from the portal</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="105"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="123"/>
+        <source> · operating %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="129"/>
         <source> · chosen, click to take it out</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="108"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="133"/>
         <source> · click to choose it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="119"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="144"/>
         <source>%1: the case the waveforms are wanted for</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="145"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="170"/>
         <source>No station is chosen. Click a station to choose it; %1 are listed by the portal.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="148"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="173"/>
         <source>%n station(s) chosen: %1. Click a station to add it or take it out.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -9999,32 +10027,32 @@ Run an indicators or a features recipe on the Runs page, then choose it above.</
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="154"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="179"/>
         <source>⚠ Not in the portal&apos;s list, so not on the map: %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="161"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="186"/>
         <source>Chosen for download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="165"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="190"/>
         <source>Station of the portal</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="172"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="197"/>
         <source>The case</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="178"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="203"/>
         <source>Its catalog zone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/stationmap.cpp" line="184"/>
+        <location filename="../src/modules/tdvms/stationmap.cpp" line="209"/>
         <source>Fault source</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10562,145 +10590,145 @@ Finished results are not touched.</source>
 <context>
     <name>skg::TdvmsWidget</name>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="131"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="135"/>
         <source> s</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="144"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="148"/>
         <source>Address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="145"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="149"/>
         <source>Slots</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="146"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="150"/>
         <source>Interval</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="320"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="787"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1038"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="326"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="796"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1123"/>
         <source>Reset to pending</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="368"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="374"/>
         <source>Folder with the campaigns</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="436"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1025"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="442"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1109"/>
         <source>▾ All downloads (advanced)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="437"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1026"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="443"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1110"/>
         <source>▸ All downloads (advanced)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="478"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="484"/>
         <source>%1 has no chunks yet. Plan a station.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="490"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="496"/>
         <source>A run holds %1: pid %2, ledger %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="502"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="525"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="508"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="531"/>
         <source>New campaign</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="503"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="509"/>
         <source>Name (lowercase letters, digits, - and _):</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="510"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="516"/>
         <source>Where to keep the downloads (cancel for the campaign folder)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="520"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="526"/>
         <source>cannot create %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="684"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="693"/>
         <source>plan %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="685"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="694"/>
         <source>%1 from %2 to %3 in %4-day windows</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="700"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="709"/>
         <source>the portal does not list &apos;%1&apos;. It lists %2 stations as bare codes. Closest by prefix: %3. Untick the check to plan it anyway.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="706"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="715"/>
         <source>(none)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="712"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="721"/>
         <source>%1 is network %2, instrument %3%4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="715"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="724"/>
         <source> -- strong motion, an accelerometer rather than a broadband</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="719"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="728"/>
         <source>could not reach the station list (%1); planning %2 unverified</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="731"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="740"/>
         <source>planned %1 new chunk(s) for %2; ledger holds %3 chunk(s), %4 pending</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="758"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="767"/>
         <source>Archive to file against its window</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="759"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="768"/>
         <source>Archives (*.zip *.part);;All files (*)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="766"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="772"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="774"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="775"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="781"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="783"/>
         <source>Ingest</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="767"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="776"/>
         <source>%1
 Overwrite the existing archive?</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="788"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="797"/>
         <source>Put %n chunk(s) back to pending?
 %1</source>
         <translation type="unfinished">
@@ -10709,131 +10737,176 @@ Overwrite the existing archive?</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="793"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="802"/>
         <source>reset by hand</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="814"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="821"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="826"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1029"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="823"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="830"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="835"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1114"/>
         <source>Run</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="815"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="824"/>
         <source>A base address is needed (the mailbox user, usually).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="827"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="836"/>
         <source>No mailbox credentials are set, so links cannot be read and nothing will be downloaded. Submit anyway?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="851"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="860"/>
         <source>run %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="853"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="862"/>
         <source>%1 slot(s) from %2 on %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="890"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="899"/>
         <source>catalog refresh</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="891"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="900"/>
         <source>stations from the portal, M5+ events from USGS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="896"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="905"/>
         <source>%1: %2 stations; %3: %4 events</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="934"/>
-        <source>Running. Progress and output are in the Jobs panel.</source>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="927"/>
+        <source>Station dates</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="936"/>
-        <source>Mailbox: %1</source>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="928"/>
+        <source>Opening and closing dates are known for %1 of %2 stations.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="937"/>
-        <source>No mailbox credentials set (Mailbox…).</source>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="933"/>
+        <source>They are read from AFAD&apos;s station page (deprem.afad.gov.tr/stations), one station per request, a second and a half apart. Asking for the %1 without dates takes about %2 min; many of them are not on that page and stay without. Asking for all again takes about %3 min. The job can be stopped in the Jobs panel; what it learned up to then is kept.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="940"/>
-        <source>%1 is now one of the study&apos;s waveform folders.</source>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="943"/>
+        <source>Those without dates</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="948"/>
-        <source>Plan station, Ingest archive, Reset and Fetch need a campaign: choose one in the list above, or make one with New campaign…. For a case of the open study, the panel at the top does all of this in one step.</source>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="944"/>
+        <source>All again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="953"/>
+        <source>station dates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="954"/>
+        <source>opening and closing dates from AFAD&apos;s station page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="970"/>
+        <source>%1: asked for %2 station(s), %3 newly dated, %4 failed; %5 of the list are not on AFAD&apos;s page%6</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="977"/>
+        <source> (stopped early)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1018"/>
+        <source>Running. Progress and output are in the Jobs panel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1020"/>
+        <source>Mailbox: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1021"/>
+        <source>No mailbox credentials set (Mailbox…).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1024"/>
+        <source>%1 is now one of the study&apos;s waveform folders.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1032"/>
+        <source>Plan station, Ingest archive, Reset and Fetch need a campaign: choose one in the list above, or make one with New campaign…. For a case of the open study, the panel at the top does all of this in one step.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1037"/>
         <source>A run is in progress: Fetch and the run settings are off until it ends or you press Stop.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="956"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1040"/>
         <source>The study&apos;s download is asking AFAD with this mailbox address: Fetch is off until it ends.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="959"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1043"/>
         <source>Stop is off because nothing is running.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="964"/>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1009"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1048"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1093"/>
         <source>Plan from AFAD needs a campaign: open or create one below.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="979"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1063"/>
         <source>New campaign…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="980"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1064"/>
         <source>Plan station…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="981"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1065"/>
         <source>Ingest archive…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="982"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1066"/>
         <source>Show in the Jobs panel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="984"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1068"/>
         <source>Opens the Jobs panel at the bottom of the window, where every download shows its progress and its full log.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="989"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1073"/>
         <source>%1 to %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="995"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1079"/>
         <source>Stations chosen on the map: %n. Set the period in the form you use.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -10841,7 +10914,7 @@ Overwrite the existing archive?</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="999"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1083"/>
         <source>Waveforms wanted: %n station(s), %1</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -10849,7 +10922,7 @@ Overwrite the existing archive?</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1002"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1086"/>
         <source>Waveforms wanted for %1: %n station(s), %2</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -10857,213 +10930,223 @@ Overwrite the existing archive?</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1011"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1095"/>
         <source>Shows every download with its requests, the run settings, the coverage view and the FDSN form: the expert view of this page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1013"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1097"/>
         <source>Plan from AFAD…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1014"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1098"/>
         <source>Fill the FDSN form</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1015"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1099"/>
         <source>Dismiss</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1017"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1101"/>
         <source>The station of the case to download next. The plan dialog and the FDSN form start on it and on the case&apos;s span.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1020"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1104"/>
         <source>Opens the plan dialog on this station and the case&apos;s span, to request the archives from AFAD&apos;s portal.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1023"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1107"/>
         <source>Puts this station and the case&apos;s span into the FDSN tab, to pull the days from an FDSN service.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1033"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1113"/>
+        <source>Station dates…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1118"/>
         <source>Mailbox…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1034"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1119"/>
         <source>Fetch</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="975"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1059"/>
         <source>No campaign open.
 Choose a data folder, then New campaign… to plan the stations and dates to download.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="977"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1061"/>
         <source>folder holding the campaigns</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1027"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1111"/>
         <source>Refresh</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1028"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1112"/>
         <source>Refresh catalogs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1030"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1115"/>
         <source>stop when every chunk has an outcome</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1031"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1116"/>
         <source>one cycle only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1032"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1117"/>
         <source>dry run (no mail flagged, no submissions)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1036"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1121"/>
         <source>The run log appears here.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1037"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1122"/>
         <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1039"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1124"/>
         <source>Chunks</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1040"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1125"/>
         <source>Coverage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1041"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1126"/>
         <source>FDSN</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1042"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1127"/>
         <source>Map</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1044"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1129"/>
         <source>Where the stations are: every station of the portal, and the ones chosen for download. Click a station to choose it or take it out.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1050"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1135"/>
         <source>all states</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1057"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1142"/>
         <source>The folder that holds your download campaigns. Each campaign is a sub-folder under campaigns/ with its ledger (the list of requests) and the downloaded archives.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1060"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1145"/>
         <source>The campaign shown and run: one set of stations and time windows to download.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1063"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1148"/>
         <source>Starts a campaign: a name and, if the archives should go to another disk, the download folder.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1066"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1151"/>
         <source>Adds chunks to the campaign: a station and the time windows to request for it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1069"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1154"/>
         <source>Files an archive you obtained by other means against the chunk whose window it matches.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1072"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1157"/>
         <source>Reads the campaign&apos;s ledger from disk again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1074"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1159"/>
         <source>Downloads the current station list from the portal and the M5+ events from USGS, used by the plan dialog and the coverage view.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1078"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1163"/>
+        <source>Asks AFAD&apos;s station page when each station was opened and closed. The dates come with the application; this fetches them again, or for stations that have none. It takes one request per station, a second and a half apart, so a full refresh runs for about half an hour. The dates rule out stations that did not exist in a case&apos;s span; they do not say a station has data.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1170"/>
         <source>The IMAP login of the mailbox the portal writes to, the default number of slots and where to send notifications.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1081"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1173"/>
         <source>The e-mail address requests are made with, usually the mailbox user. The portal mails the download links to plus-addresses of it (you+a1@…), one per slot.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1085"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1177"/>
         <source>How many requests may be open at the portal at once. Each slot is a plus-address of its own, so every reply can be matched to its request. More slots download faster, up to what the portal accepts per address.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1090"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1182"/>
         <source>Seconds between two cycles. A cycle reads the inbox, downloads the links that arrived, frees stale slots and submits new requests. Default 60 s.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1094"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1186"/>
         <source>The run ends by itself when no chunk is pending or submitted any more. Unticked, it keeps cycling until you press Stop.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1097"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1189"/>
         <source>Does a single cycle (read the inbox, download, free slots, submit) and stops.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1100"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1192"/>
         <source>Reads the mailbox and works out what it would do, but marks no mail as handled and submits no request. For checking the setup.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1104"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1196"/>
         <source>Starts the run as a job. It appears in the Jobs panel and the log below shows each cycle.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1107"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1199"/>
         <source>Ends the run after the current cycle.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1109"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1201"/>
         <source>Shows only the chunks in one state: pending (not yet requested), submitted (waiting for the mail), fetched, nodata, failed, retired or claimed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1113"/>
+        <location filename="../src/modules/tdvms/tdvmsmodule.cpp" line="1205"/>
         <source>Puts the selected chunks back to pending so they are requested again, for example after a failure.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11856,355 +11939,355 @@ Forget what the study knows of these folders?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="166"/>
+        <location filename="../src/study/runs.cpp" line="162"/>
         <source>the catalog lists earthquakes from about magnitude %1 up (%2 events), but the recipe counts them from the completeness magnitude %3: the b-value needs the earthquakes in between. Use a full catalog (Cases page), or edit the recipe: raise its completeness magnitude or let it be estimated per case</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="298"/>
+        <location filename="../src/study/runs.cpp" line="292"/>
         <source>warning: the catalog places this earthquake at %1, the case at %2. The catalog&apos;s time offset on the Cases page may be wrong; events are used up to the earlier of the two.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="311"/>
+        <location filename="../src/study/runs.cpp" line="305"/>
         <source>the catalog does not list this earthquake at the case&apos;s time (%1), but has a magnitude %2 event near it at %3: taken to be the earthquake itself, and events are used only up to it. Check the catalog&apos;s time offset on the Cases page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="328"/>
+        <location filename="../src/study/runs.cpp" line="322"/>
         <source>%1 catalog events from %2 to %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="332"/>
+        <location filename="../src/study/runs.cpp" line="326"/>
         <source>the catalog has no events in the case&apos;s span (%1 to %2): check the span and the dates the catalog covers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="378"/>
+        <location filename="../src/study/runs.cpp" line="372"/>
         <source>only %1 events in the zone: too few to estimate the completeness magnitude</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="384"/>
+        <location filename="../src/study/runs.cpp" line="378"/>
         <source>completeness magnitude estimated: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="475"/>
+        <location filename="../src/study/runs.cpp" line="469"/>
         <source>none is kept for this cell yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="488"/>
-        <location filename="../src/study/runs.cpp" line="499"/>
+        <location filename="../src/study/runs.cpp" line="482"/>
+        <location filename="../src/study/runs.cpp" line="493"/>
         <source>the one kept cannot be read</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="490"/>
+        <location filename="../src/study/runs.cpp" line="484"/>
         <source>the catalog changed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="492"/>
+        <location filename="../src/study/runs.cpp" line="486"/>
         <source>the station&apos;s position changed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="494"/>
+        <location filename="../src/study/runs.cpp" line="488"/>
         <source>the span changed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="496"/>
+        <location filename="../src/study/runs.cpp" line="490"/>
         <source>the waveform files changed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="498"/>
+        <location filename="../src/study/runs.cpp" line="492"/>
         <source>the calibration settings changed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="539"/>
+        <location filename="../src/study/runs.cpp" line="533"/>
         <source>%1 has waveforms from %2 to %3, none in this case&apos;s span (%4 to %5): untick the station on the Cases page, or get its waveforms for the span on the Data page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="546"/>
+        <location filename="../src/study/runs.cpp" line="540"/>
         <source>no waveform files for %1 in this case&apos;s span (%2 to %3): add or scan its waveform folder on the Cases page, or get the waveforms on the Data page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="557"/>
+        <location filename="../src/study/runs.cpp" line="551"/>
         <source>the case has no station %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="570"/>
+        <location filename="../src/study/runs.cpp" line="564"/>
         <source> Waveforms from %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="580"/>
+        <location filename="../src/study/runs.cpp" line="574"/>
         <source>the recipe&apos;s config is not valid JSON: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="610"/>
+        <location filename="../src/study/runs.cpp" line="604"/>
         <source>calibration catalog: %1 events moved to UTC (the study&apos;s catalog is %2 h from UTC)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="619"/>
+        <location filename="../src/study/runs.cpp" line="613"/>
         <source>the recipe&apos;s own calibration catalog is not found: %1 (edit the recipe; clearing it there uses the study&apos;s catalog)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="624"/>
+        <location filename="../src/study/runs.cpp" line="618"/>
         <source>calibration catalog: the recipe&apos;s own, %1 (not the study&apos;s)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="676"/>
+        <location filename="../src/study/runs.cpp" line="670"/>
         <source> Calibration reused: the one this cell made on %1 for the same data, catalog and settings (%2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="686"/>
+        <location filename="../src/study/runs.cpp" line="680"/>
         <source> Calibration redone: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="688"/>
+        <location filename="../src/study/runs.cpp" line="682"/>
         <source>asked for</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="694"/>
+        <location filename="../src/study/runs.cpp" line="688"/>
         <source> warning: the calibration could not be kept in %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="712"/>
+        <location filename="../src/study/runs.cpp" line="706"/>
         <source>band %1 of %2 (%3) · </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="723"/>
+        <location filename="../src/study/runs.cpp" line="717"/>
         <source>the feature run wrote no table</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="730"/>
+        <location filename="../src/study/runs.cpp" line="724"/>
         <source>the files of %1 hold several sensors: %2 was read, as the one with the most data in the span, and %3 left out. Name the one to read in the recipe (Channels)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="770"/>
+        <location filename="../src/study/runs.cpp" line="764"/>
         <source>&quot;%1&quot; is not a range of days such as 31-90</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="783"/>
+        <location filename="../src/study/runs.cpp" line="777"/>
         <source>the recipe names no features recipe: choose one with Edit recipe</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="785"/>
+        <location filename="../src/study/runs.cpp" line="779"/>
         <source>its features recipe &quot;%1&quot; is no longer in the study: choose another with Edit recipe</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="794"/>
+        <location filename="../src/study/runs.cpp" line="788"/>
         <source>needs the features of &quot;%1&quot; first: run that cell (Run missing and stale does it in order)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="808"/>
+        <location filename="../src/study/runs.cpp" line="802"/>
         <source>the features run has no table %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="841"/>
+        <location filename="../src/study/runs.cpp" line="835"/>
         <source>the recipe needs at least two classes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="935"/>
+        <location filename="../src/study/runs.cpp" line="929"/>
         <source>the features run has no readable %1, which says how long its windows are: run the features again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="975"/>
+        <location filename="../src/study/runs.cpp" line="969"/>
         <source>no window is left to train on (%1 dropped for missing values)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1002"/>
+        <location filename="../src/study/runs.cpp" line="996"/>
         <source>step %1 failed: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1004"/>
+        <location filename="../src/study/runs.cpp" line="998"/>
         <source>the run trained no model</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1337"/>
+        <location filename="../src/study/runs.cpp" line="1331"/>
         <source>the case has no stations: tick them on the Cases page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1368"/>
+        <location filename="../src/study/runs.cpp" line="1357"/>
         <source>no waveforms for %1: add a waveform folder on the Cases page, or get them on the Data page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1371"/>
+        <location filename="../src/study/runs.cpp" line="1360"/>
         <source>no waveforms for %1: %2 does not exist and no scanned waveform folder holds the station (the folders are set on the Cases page)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1411"/>
+        <location filename="../src/study/runs.cpp" line="1400"/>
         <source>recorded with an earlier version of the application, which noted less about a run: run it again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1415"/>
+        <location filename="../src/study/runs.cpp" line="1404"/>
         <source>the recipe was edited after this run (revision %1, now %2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1426"/>
+        <location filename="../src/study/runs.cpp" line="1415"/>
         <source>made by an earlier version, which read the whole waveform files (also what they hold after the earthquake) and every sensor in them: features are now limited to the case&apos;s span and to one sensor of the station. Run it again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1433"/>
+        <location filename="../src/study/runs.cpp" line="1422"/>
         <source>made by an earlier version: times in the catalog are now read as UTC whatever this computer&apos;s time zone, and the earthquake itself is kept out of the span whichever catalog it was picked from. Run it again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1439"/>
+        <location filename="../src/study/runs.cpp" line="1428"/>
         <source>made by an earlier version: windows that end after the earthquake are no longer counted as before it, and the window length is taken from the features run. Run it again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1445"/>
+        <location filename="../src/study/runs.cpp" line="1434"/>
         <source>the case, its station or the catalog&apos;s time offset was changed after this run</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1453"/>
+        <location filename="../src/study/runs.cpp" line="1442"/>
         <source>the catalog file has changed since this run</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1457"/>
+        <location filename="../src/study/runs.cpp" line="1446"/>
         <source>the waveform files for the case&apos;s span have changed since this run (new or replaced files)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1461"/>
+        <location filename="../src/study/runs.cpp" line="1450"/>
         <source>the features it was trained on are no longer current</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1464"/>
+        <location filename="../src/study/runs.cpp" line="1453"/>
         <source>its features were run again after this run</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1490"/>
+        <location filename="../src/study/runs.cpp" line="1479"/>
         <source>a later run failed and was set aside: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1574"/>
+        <location filename="../src/study/runs.cpp" line="1563"/>
         <source>its features: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1587"/>
+        <location filename="../src/study/runs.cpp" line="1576"/>
         <source>the catalog lists earthquakes from about magnitude %1 up (%2 events): the completeness magnitude will be estimated near that, and the indicators describe the large earthquakes only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1594"/>
+        <location filename="../src/study/runs.cpp" line="1586"/>
         <source>the catalog thins out below about magnitude %1, above the recipe&apos;s completeness magnitude %2: the b-value is computed on a range the catalog does not fill</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1604"/>
+        <location filename="../src/study/runs.cpp" line="1596"/>
         <source>the catalog lists earthquakes from about magnitude %1 up (%2 events): the quiet windows of the calibration only avoid earthquakes of that size and larger; smaller local ones are not excluded</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1614"/>
+        <location filename="../src/study/runs.cpp" line="1606"/>
         <source>%1 has waveforms on about %2 of the %3 days of the span</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1616"/>
+        <location filename="../src/study/runs.cpp" line="1608"/>
         <source>%1 has waveforms on only %2 of the %3 days of the span</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1712"/>
+        <location filename="../src/study/runs.cpp" line="1704"/>
         <source>the run finished, but cannot replace the earlier one in %1: %2. The finished run is kept, complete, in %3; close the file and run the cell again, and it is put in place without being computed again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1718"/>
+        <location filename="../src/study/runs.cpp" line="1710"/>
         <source>the folder cannot be renamed (is one of its files open in another program?)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1720"/>
+        <location filename="../src/study/runs.cpp" line="1712"/>
         <source>%1 is open in another program</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1727"/>
+        <location filename="../src/study/runs.cpp" line="1719"/>
         <source>the run finished, but cannot be moved from %1 into place; it is kept there, complete. Run the cell again to put it in place</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1759"/>
+        <location filename="../src/study/runs.cpp" line="1751"/>
         <source>the study is open in another instance of the application (%1): nothing is run into it from here. Close it there, or run from there</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1781"/>
+        <location filename="../src/study/runs.cpp" line="1773"/>
         <source>A finished run of this cell (%1) was waiting in %2, where it stayed when it could not replace the folder. It is moved into place now; nothing is computed again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1793"/>
+        <location filename="../src/study/runs.cpp" line="1785"/>
         <source>cannot create %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1798"/>
+        <location filename="../src/study/runs.cpp" line="1790"/>
         <source>warning: the run log cannot be written: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="321"/>
-        <location filename="../src/study/runs.cpp" line="737"/>
-        <location filename="../src/study/runs.cpp" line="1826"/>
+        <location filename="../src/study/runs.cpp" line="315"/>
+        <location filename="../src/study/runs.cpp" line="731"/>
+        <location filename="../src/study/runs.cpp" line="1818"/>
         <source>warning: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1835"/>
+        <location filename="../src/study/runs.cpp" line="1827"/>
         <source>unknown tool %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/study/runs.cpp" line="1873"/>
+        <location filename="../src/study/runs.cpp" line="1865"/>
         <source>cannot write %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12311,6 +12394,44 @@ Forget what the study knows of these folders?</source>
     <message>
         <location filename="../src/study/waveindex.cpp" line="1251"/>
         <source>%1 names no station with coordinates</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>skg::tdvms::DatesText</name>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="236"/>
+        <source>not operating in the span: opened %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="247"/>
+        <source>not operating in the span: closed %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="249"/>
+        <source>not operating in the span</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="254"/>
+        <source>opened %1, part way into the span</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="257"/>
+        <source>closed %1, before the span ends</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="269"/>
+        <source>since %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/tdvms/stationdates.cpp" line="271"/>
+        <source>until %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

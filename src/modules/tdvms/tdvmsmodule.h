@@ -100,6 +100,7 @@ private:
   void stopRun();
   void mailbox();
   void refreshCatalogs();
+  void refreshStationDates();
   void updateControls();
   void notifyDesktop(const QString &title, const QString &body, bool urgent);
   tdvms::Campaign current() const;
@@ -117,6 +118,7 @@ private:
   QPushButton *ingest_;
   QPushButton *refresh_;
   QPushButton *catalogs_;
+  QPushButton *dates_;
 
   QLineEdit *address_;
   QSpinBox *slots_;

@@ -30,11 +30,13 @@
 #include "study/runs.h"
 #include "study/store.h"
 #include "study/waveindex.h"
+#include <QScopeGuard>
 #include "tdvms/fdsn.h"
 #include "tdvms/guide.h"
 #include "tdvms/ledger.h"
 #include "tdvms/plan.h"
 #include "tdvms/settings.h"
+#include "tdvms/stationdates.h"
 #include "tools/toolregistry.h"
 
 using namespace skg;
@@ -170,6 +172,7 @@ private slots:
   void buttonsThatAreOffSayWhy();
   void aFailedRequestIsNamedAndRetried();
   void anUnfinishedDownloadIsOfferedAgain();
+  void daysAStationWasNotOperatingAreNotAskedFor();
   void theMapAddsStationsToTheList();
   void withoutAStudyThePageIsAsBefore();
 
@@ -893,6 +896,57 @@ void TstDataGuided::anUnfinishedDownloadIsOfferedAgain() {
   QCOMPARE(tdvms::progressOf(fdsn.rows(), "BBB").fetched, 3);
   // All answered: there is nothing left to offer.
   QTRY_COMPARE(int(guide->mode()), int(CaseDownloads::Mode::Idle));
+}
+
+void TstDataGuided::daysAStationWasNotOperatingAreNotAskedFor() {
+  // BBB opened on the ninth day of the span; CCC closed years before it.
+  QDir().mkpath(QFileInfo(tdvms::stationDatesPath()).absolutePath());
+  {
+    QFile f(tdvms::stationDatesPath());
+    QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    f.write("network,code,opened,closed,sensor\n"
+            "KO,BBB,2019-03-28,,Velocity\n"
+            "TU,CCC,2001-01-01,2010-01-01,Velocity\n");
+  }
+  tdvms::StationDates::reload();
+  const auto restore = qScopeGuard([] {
+    QFile::remove(tdvms::stationDatesPath());
+    tdvms::StationDates::reload();
+  });
+  QVERIFY(makeStudy());
+  TdvmsWidget page(ctx_);
+  CaseDownloads *guide = page.guide();
+  guide->setHooks(hooks());
+  guide->setPortalStations(portalList());
+  askFor({QStringLiteral("BBB"), QStringLiteral("CCC")});
+  auto *table = child<QTableWidget>(page, "guideStations");
+  QCOMPARE(table->rowCount(), 2);
+  // BBB: six of the fourteen days can be there; the eight before it opened
+  // are left out, and the cell says so.
+  const QString b = cell(table, "BBB", 3);
+  QVERIFY2(b.contains("6 day") && b.contains("8 day(s) left out"),
+           qPrintable(b));
+  // CCC: nothing to ask for, with the reason.
+  const QString c3 = cell(table, "CCC", 3);
+  QVERIFY2(c3.startsWith("nothing") && c3.contains("closed 2010-01-01"),
+           qPrintable(c3));
+  auto *go = child<QPushButton>(page, "guideGo");
+  QVERIFY(go->isEnabled());
+  go->click();
+  QTRY_COMPARE_WITH_TIMEOUT(jobs_->runningCount(), 0, 30000);
+  QTRY_VERIFY_WITH_TIMEOUT(!guide->running(), 10000);
+  const tdvms::Campaign c = guide->download();
+  // Six days asked of the FDSN service, from the day it opened; no request
+  // at the portal for the closed station.
+  const QList<tdvms::Row> fdsn = Ledger(tdvms::fdsnStatePath(c)).rows();
+  QCOMPARE(fdsn.size(), 6);
+  QCOMPARE(asked_->size(), 6);
+  QStringList days;
+  for (const QUrl &u : std::as_const(*asked_))
+    days << QUrlQuery(u).queryItemValue("starttime").left(10);
+  days.sort();
+  QCOMPARE(days.first(), QStringLiteral("2019-03-28"));
+  QVERIFY(Ledger(c.ledgerPath).rows().isEmpty());
 }
 
 void TstDataGuided::theMapAddsStationsToTheList() {

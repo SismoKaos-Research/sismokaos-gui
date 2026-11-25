@@ -1,0 +1,29 @@
+{
+  "written": "2026-11-25T10:00:47Z",
+  "argv": [
+    "packaging/afad/fetch_station_dates.py",
+    "src/tdvms/data/stations.csv",
+    "src/tdvms/data/station_dates.csv",
+    "1.5"
+  ],
+  "pause_seconds": 1.5,
+  "commit": "89f1b98f8d23c83e6fdc68cbb730940b999c41e4",
+  "python": "3.13.16",
+  "source": "https://deprem.afad.gov.tr/stations",
+  "services": [
+    "Session/Init",
+    "Station/GetStations",
+    "Station/GetStationDetailFromId"
+  ],
+  "input": {
+    "path": "stations.csv",
+    "sha256": "366d0d601bf326e6c2ab18fb9f1ec0f07f9c749ce25b690ae65cf8c7246c2bfb"
+  },
+  "afad_stations_listed": 1820,
+  "shipped_stations": 1541,
+  "records_asked": 1210,
+  "rows_written": 1199,
+  "stations_with_dates": 1196,
+  "failed": [],
+  "output_sha256": "e0f79f0263ede0575eec88a8c573b10d18e7f0469f4cdf2d9fb2976beb7014d9"
+}

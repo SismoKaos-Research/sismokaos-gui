@@ -52,6 +52,7 @@
 #include "tdvms/runner.h"
 #include "tdvms/settings.h"
 #include "tdvms/slots.h"
+#include "tdvms/stationdates.h"
 #include <algorithm>
 
 namespace skg {
@@ -76,6 +77,8 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
   ingest_ = new QPushButton(this);
   refresh_ = new QPushButton(this);
   catalogs_ = new QPushButton(this);
+  dates_ = new QPushButton(this);
+  dates_->setObjectName(QStringLiteral("dataStationDates"));
   topBar_ = new QWidget(this);
   auto *top = new QHBoxLayout(topBar_);
   top->setContentsMargins(0, 0, 0, 0);
@@ -88,6 +91,7 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
   top->addWidget(ingest_);
   top->addWidget(refresh_);
   top->addWidget(catalogs_);
+  top->addWidget(dates_);
 
   // --- what a case wants (hidden until the Cases page asks) --------------
   wantedBar_ = new QFrame(this);
@@ -310,6 +314,8 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
           &TdvmsWidget::refreshCampaigns);
   connect(catalogs_, &QPushButton::clicked, this,
           &TdvmsWidget::refreshCatalogs);
+  connect(dates_, &QPushButton::clicked, this,
+          &TdvmsWidget::refreshStationDates);
   connect(mailbox_, &QPushButton::clicked, this, &TdvmsWidget::mailbox);
   connect(start_, &QPushButton::clicked, this, &TdvmsWidget::startRun);
   connect(stop_, &QPushButton::clicked, this, &TdvmsWidget::stopRun);
@@ -576,6 +582,9 @@ void TdvmsWidget::setWanted(const QVariantMap &args) {
   wantedBar_->setVisible(!wantedStations_.isEmpty() && !guide_->guiding());
   retranslate();
   applyWanted();
+  stationMap_->setSpan(wantedStart_, wantedEnd_.isValid()
+                                         ? wantedEnd_.addDays(-1)
+                                         : QDate());
   // Where the case is, when the sender said so.
   if (args.contains(QStringLiteral("lat")) &&
       args.contains(QStringLiteral("lon")))
@@ -906,6 +915,81 @@ void TdvmsWidget::refreshCatalogs() {
       }));
 }
 
+void TdvmsWidget::refreshStationDates() {
+  const StationDates &dates = StationDates::shared();
+  int total = 0, without = 0;
+  for (const CatalogStation &s : loadStations()) {
+    ++total;
+    without += dates.known(s.code, s.network) ? 0 : 1;
+  }
+  QMessageBox box(this);
+  box.setIcon(QMessageBox::Question);
+  box.setWindowTitle(tr("Station dates"));
+  box.setText(tr("Opening and closing dates are known for %1 of %2 "
+                 "stations.")
+                  .arg(total - without)
+                  .arg(total));
+  box.setInformativeText(
+      tr("They are read from AFAD's station page (deprem.afad.gov.tr/"
+         "stations), one station per request, a second and a half apart. "
+         "Asking for the %1 without dates takes about %2 min; many of them "
+         "are not on that page and stay without. Asking for all again takes "
+         "about %3 min. The job can be stopped in the Jobs panel; what it "
+         "learned up to then is kept.")
+          .arg(without)
+          .arg(std::max(1, without * 25 / 600))
+          .arg(std::max(1, total * 25 / 600)));
+  QPushButton *missing =
+      box.addButton(tr("Those without dates"), QMessageBox::AcceptRole);
+  QPushButton *all = box.addButton(tr("All again"), QMessageBox::ActionRole);
+  box.addButton(QMessageBox::Cancel);
+  box.setDefaultButton(missing);
+  box.exec();
+  if (box.clickedButton() != missing && box.clickedButton() != all)
+    return;
+  const bool everything = box.clickedButton() == all;
+  QPointer<TdvmsWidget> self(this);
+  Job *job = ctx_.jobs->add(new TaskJob(
+      tr("station dates"), QStringLiteral("tdvms"),
+      tr("opening and closing dates from AFAD's station page"),
+      [everything](TaskContext &ctx) -> int {
+        try {
+          auto http = makeQtHttp();
+          const DatesRefresh r = tdvms::refreshStationDates(
+              *http, everything, 1500,
+              [&ctx](int done, int of, const QString &station) {
+                ctx.progress(of > 0 ? double(done) / of : 1.0,
+                             station.isEmpty()
+                                 ? QString()
+                                 : QStringLiteral("%1 (%2/%3)")
+                                       .arg(station)
+                                       .arg(done + 1)
+                                       .arg(of));
+              },
+              [&ctx] { return ctx.cancelled(); });
+          ctx.log(tr("%1: asked for %2 station(s), %3 newly dated, %4 "
+                     "failed; %5 of the list are not on AFAD's page%6")
+                      .arg(stationDatesPath())
+                      .arg(r.asked)
+                      .arg(r.learned)
+                      .arg(r.failed)
+                      .arg(r.notListed)
+                      .arg(r.stopped ? tr(" (stopped early)") : QString()));
+          return 0;
+        } catch (const std::exception &e) {
+          ctx.log(QString::fromUtf8(e.what()));
+          return 1;
+        }
+      }));
+  connect(job, &Job::stateChanged, this, [self, job] {
+    if (!self || job->state() == Job::State::Running ||
+        job->state() == Job::State::Queued)
+      return;
+    self->updateStationMap();
+    self->guide_->refresh();
+  });
+}
+
 void TdvmsWidget::notifyDesktop(const QString &title, const QString &body,
                                 bool urgent) {
   if (!tray_ && QSystemTrayIcon::isSystemTrayAvailable()) {
@@ -1026,6 +1110,7 @@ void TdvmsWidget::retranslate() {
                                             : tr("▸ All downloads (advanced)"));
   refresh_->setText(tr("Refresh"));
   catalogs_->setText(tr("Refresh catalogs"));
+  dates_->setText(tr("Station dates…"));
   findChild<QGroupBox *>(QStringLiteral("runBox"))->setTitle(tr("Run"));
   exitWhenDone_->setText(tr("stop when every chunk has an outcome"));
   once_->setText(tr("one cycle only"));
@@ -1074,6 +1159,13 @@ void TdvmsWidget::retranslate() {
       tr("Downloads the current station list from the portal and the M5+ "
          "events from USGS, used by the plan dialog and the coverage "
          "view.")));
+  dates_->setToolTip(ui::helpText(
+      tr("Asks AFAD's station page when each station was opened and closed. "
+         "The dates come with the application; this fetches them again, or "
+         "for stations that have none. It takes one request per station, a "
+         "second and a half apart, so a full refresh runs for about half an "
+         "hour. The dates rule out stations that did not exist in a case's "
+         "span; they do not say a station has data.")));
   mailbox_->setToolTip(ui::helpText(
       tr("The IMAP login of the mailbox the portal writes to, the default "
          "number of slots and where to send notifications.")));

@@ -57,6 +57,10 @@ bool hasWaveformsOf(const study::Study &study, const study::StationRef &s);
 // entirely outside the span (it started recording later, say).
 bool hasWaveformsIn(const study::Study &study, const study::StationRef &s,
                     const QDateTime &from, const QDateTime &to);
+// False when AFAD's dates say the station was not operating on any day of
+// [from, to): it opened later or closed earlier. True when nothing is known.
+bool operatingIn(const study::StationRef &s, const QDateTime &from,
+                 const QDateTime &to);
 // The codes of the stations the study's waveform folders hold, sorted.
 QStringList stationsWithWaveforms(const study::Study &study);
 QList<study::StationRef> tickedStations(const QTableWidget *table,
@@ -67,7 +71,8 @@ class CasePreview;
 // The stations a case starts with: of `near` (nearest first), the first `n`
 // that have waveforms in [from, to); when none has, the first `n` nothing
 // is known of (their data is still to be got). Never a station whose data
-// lies outside the span, since a run on it could only fail.
+// lies outside the span, since a run on it could only fail, and never one
+// that was not operating in it (operatingIn).
 QStringList stationsToStartWith(const study::Study &study,
                                 const QList<study::StationRef> &near,
                                 const QDateTime &from, const QDateTime &to,
