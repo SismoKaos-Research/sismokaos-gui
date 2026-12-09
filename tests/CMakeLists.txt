@@ -87,3 +87,5 @@ foreach(zoned tst_correctness tst_study_runs tst_study_setup tst_cbi_core tst_sf
   set_tests_properties(${zoned}_istanbul PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TZ=Europe/Istanbul")
 endforeach()
+skg_test(tst_mapcatalog tst_mapcatalog.cpp)
+target_link_libraries(tst_mapcatalog PRIVATE skg_core skg_studyui skg_mod_map skg_mod_analysis skg_mod_indicators Qt6::Widgets)

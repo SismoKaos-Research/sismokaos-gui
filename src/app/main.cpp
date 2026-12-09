@@ -21,6 +21,7 @@
 #include "modules/features/featuresmodule.h"
 #include "modules/home/homemodule.h"
 #include "modules/indicators/indicatorsmodule.h"
+#include "modules/map/mappage.h"
 #include "modules/settings/settingsmodule.h"
 #include "study/scancache.h"
 #include "modules/study/studymodule.h"
@@ -93,6 +94,8 @@ int main(int argc, char *argv[]) {
   // Home: the overview, then the runs of the study.
   modules.emplace<HomeModule>(manualUrl());
   modules.emplace<RunsModule>();
+  // The map: a page of its own under Home.
+  modules.emplace<MapModule>();
   // 1. Catalog.
   modules.emplace<AnalysisModule>();
   modules.emplace<IndicatorsModule>();

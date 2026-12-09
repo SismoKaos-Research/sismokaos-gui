@@ -196,6 +196,15 @@ void GeoMap::setPlaceholder(const QString &text) {
   update();
 }
 
+void GeoMap::setBaseLayers(bool countries, bool faults) {
+  if (countries == showCountries_ && faults == showFaults_)
+    return;
+  showCountries_ = countries;
+  showFaults_ = faults;
+  invalidate();
+  update();
+}
+
 void GeoMap::fit(bool strongOnly) {
   fitStrong_ = strongOnly;
   moved_ = false;
@@ -489,7 +498,7 @@ void GeoMap::renderBase() {
   const double north = tl.x(), west = tl.y(), south = br.x(), east = br.y();
 
   // Land.
-  try {
+  if (showCountries_) try {
     const analysis::ShapeLayer &land = analysis::shippedCountries();
     const QColor fill = mix(sea, col("border"), 0.42);
     p.setPen(QPen(col("border"), 1.0));
@@ -564,7 +573,7 @@ void GeoMap::renderBase() {
 
   // The shipped fault layer: a muted backdrop.
   faultNote_.clear();
-  try {
+  if (showFaults_) try {
     const cbi::FaultZone &faults = cbi::shippedFaults();
     // Recessive: a thin, pale line that the markers read over.
     QColor fc = mix(col("muted"), QColor(QStringLiteral("#A07A55")), 0.6);
@@ -708,6 +717,9 @@ void GeoMap::paintEvent(QPaintEvent *) {
     p.setPen(m.dim ? col("muted") : col("text"));
     p.drawText(q.label, Qt::AlignCenter, m.label);
   }
+  p.save();
+  paintLayers(p);
+  p.restore();
 
   // Scale bar.
   QFont small = font();
@@ -740,7 +752,7 @@ void GeoMap::paintEvent(QPaintEvent *) {
         bad ? tr("The fault layer is missing; hover for details")
             : tr("Fault sources: EFSM20 (hazard model), CC BY 4.0");
     const double room = r.width() - 150;
-    if (room > 80) {
+    if (room > 80 && showFaults_) {
       const QString shown = fm.elidedText(text, Qt::ElideRight, room);
       const QRectF tb(r.left() + 8, r.bottom() - fm.height() - 7,
                       fm.horizontalAdvance(shown) + 6, fm.height() + 2);

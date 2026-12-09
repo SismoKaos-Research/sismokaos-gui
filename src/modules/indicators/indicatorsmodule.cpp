@@ -26,7 +26,7 @@
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QSplitter>
-#include <QTabWidget>
+#include <QGridLayout>
 #include <QTimeZone>
 #include <QVBoxLayout>
 
@@ -39,6 +39,12 @@
 #include "jobs/jobmodel.h"
 #include "jobs/taskjob.h"
 #include "modules/indicators/resultspane.h"
+#include "core/card.h"
+#include "core/pill.h"
+#include "core/stepstrip.h"
+#include "studyui/contextbar.h"
+#include <QMessageBox>
+#include <QStyle>
 
 namespace skg {
 
@@ -96,13 +102,19 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
   catalog_ = edit(&catalogBrowse_);
   describe_ = new QPushButton(this);
   zone_ = new QComboBox(this);
-  zone_->addItems({QString(), QString(), QString(), QString()});
+  zone_->setObjectName(QStringLiteral("indicatorsZone"));
+  zone_->addItems({QString(), QString(), QString(), QString(), QString()});
   zoneFile_ = edit(&zoneBrowse_);
   strands_ = new QLineEdit(this);
   buffer_ = dspin(0, 1000, 5, 0);
   lat_ = dspin(-90, 90, 0.1, 3);
   lon_ = dspin(-180, 180, 0.1, 3);
   radius_ = dspin(1, 5000, 10, 0);
+  latMin_ = dspin(-90, 90, 0.1, 2);
+  latMax_ = dspin(-90, 90, 0.1, 2);
+  lonMin_ = dspin(-180, 180, 0.1, 2);
+  lonMax_ = dspin(-180, 180, 0.1, 2);
+  areaLabel_ = new QLabel(this);
   useStart_ = new QCheckBox(this);
   start_ = new QDateEdit(this);
   start_->setCalendarPopup(true);
@@ -133,6 +145,7 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
   run_ = new QPushButton(this);
   stop_ = new QPushButton(this);
   status_ = new QLabel(this);
+  status_->setObjectName(QStringLiteral("cardText"));
   status_->setWordWrap(true);
   log_ = new QPlainTextEdit(this);
   log_->setReadOnly(true);
@@ -157,9 +170,43 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
   outLabel_ = new QLabel(this);
   dpiLabel_ = new QLabel(this);
 
-  auto *catBox = new QGroupBox(this);
-  catBox->setObjectName(QStringLiteral("catalogBox"));
-  auto *cf = new QFormLayout(catBox);
+  // The step strip: the study's runs of the indicators recipe.
+  strip_ = new StepStrip(this);
+  recipe_ = new QComboBox(this);
+  recipe_->setObjectName(QStringLiteral("indicatorsRecipe"));
+  done_ = new Pill(this);
+  strip_->addWidget(recipe_);
+  strip_->addWidget(done_);
+  runCase_ = strip_->addButton(QString(), ui::Look::Outline);
+  runCase_->setObjectName(QStringLiteral("runThisCase"));
+  runAll_ = strip_->addButton(QString(), ui::Look::Primary);
+  runAll_->setObjectName(QStringLiteral("runEveryCase"));
+  compare_ = strip_->addButton(QString(), ui::Look::Dark);
+  compare_->setObjectName(QStringLiteral("compareCases"));
+
+  // Catalog and events.
+  catalogCard_ = new Card(this);
+  catalogCard_->setIcon(QStringLiteral("catalog"));
+  studyBar_ = new StudyInputsBar(ctx_.study, ctx_.settings,
+                                 QStringLiteral("indicators/useStudy"),
+                                 StudyInputsBar::Needs::Case,
+                                 study::kToolIndicators, catalogCard_);
+  studyBar_->setPickersVisible(false);
+  regionNote_ = new QFrame(catalogCard_);
+  regionNote_->setObjectName(QStringLiteral("infoNote"));
+  regionNote_->setAttribute(Qt::WA_StyledBackground, true);
+  {
+    auto *l = new QHBoxLayout(regionNote_);
+    l->setContentsMargins(12, 8, 8, 8);
+    regionText_ = new QLabel(regionNote_);
+    regionText_->setWordWrap(true);
+    regionClear_ = new QPushButton(regionNote_);
+    regionClear_->setObjectName(QStringLiteral("regionClear"));
+    l->addWidget(regionText_, 1);
+    l->addWidget(regionClear_);
+  }
+  regionNote_->setVisible(false);
+  auto *cf = new QFormLayout;
   cf->addRow(catalogLabel_, line({catalog_, catalogBrowse_, describe_}));
   cf->addRow(zoneLabel_, zone_);
   cf->addRow(zoneFileLabel_, line({zoneFile_, zoneBrowse_}));
@@ -167,12 +214,27 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
   cf->addRow(bufferLabel_, buffer_);
   circleRow_ = line({lat_, lon_, radius_});
   cf->addRow(circleLabel_, circleRow_);
+  areaRow_ = new QWidget(this);
+  {
+    auto *g = new QGridLayout(areaRow_);
+    g->setContentsMargins(0, 0, 0, 0);
+    g->addWidget(latMin_, 0, 0);
+    g->addWidget(latMax_, 0, 1);
+    g->addWidget(lonMin_, 1, 0);
+    g->addWidget(lonMax_, 1, 1);
+  }
+  cf->addRow(areaLabel_, areaRow_);
   cf->addRow(startLabel_, line({start_, useStart_}));
   cf->addRow(homogenize_, line({conversion_, conversionBrowse_, fit_}));
   cf->addRow(QString(), decluster_);
+  catalogCard_->body()->addWidget(studyBar_);
+  catalogCard_->body()->addWidget(regionNote_);
+  catalogCard_->body()->addLayout(cf);
 
-  auto *indBox = new QGroupBox(this);
-  auto *inf = new QFormLayout(indBox);
+  // The indicators' settings.
+  settingsCard_ = new Card(this);
+  settingsCard_->setIcon(QStringLiteral("indicators"));
+  auto *inf = new QFormLayout;
   inf->addRow(mcLabel_, line({mc_, estimateMc_}));
   inf->addRow(magBinLabel_, magBin_);
   windowRow_ = line({window_, windowUnit_});
@@ -187,41 +249,44 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
   inf->addRow(labelLabel_, labelRow_);
   inf->addRow(outLabel_, line({outRoot_, outBrowse_}));
   inf->addRow(dpiLabel_, line({dpi_, plots_}));
-
-  auto *settings = new QWidget(this);
-  auto *sl = new QVBoxLayout(settings);
-  sl->addWidget(catBox);
-  sl->addWidget(indBox);
+  settingsCard_->body()->addLayout(inf);
   auto *buttons = new QHBoxLayout;
-  buttons->addStretch(1);
-  buttons->addWidget(run_);
+  buttons->addWidget(run_, 1);
   buttons->addWidget(stop_);
-  sl->addLayout(buttons);
-  sl->addWidget(status_);
-  sl->addStretch(1);
+  settingsCard_->body()->addLayout(buttons);
+  settingsCard_->body()->addWidget(status_);
+  log_->setMaximumHeight(160);
+  settingsCard_->body()->addWidget(log_);
+
+  auto *left = new QWidget(this);
+  auto *ll = new QVBoxLayout(left);
+  ll->setContentsMargins(0, 0, 0, 0);
+  ll->setSpacing(16);
+  ll->addWidget(catalogCard_);
+  ll->addWidget(settingsCard_);
+  ll->addStretch(1);
   auto *scroll = new QScrollArea(this);
-  scroll->setWidget(settings);
+  scroll->setWidget(left);
   scroll->setWidgetResizable(true);
   scroll->setFrameShape(QFrame::NoFrame);
+  scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  scroll->setMinimumWidth(400);
+  scroll->setMaximumWidth(500);
 
-  auto *runTab = new QSplitter(Qt::Horizontal, this);
-  runTab->addWidget(scroll);
-  runTab->addWidget(log_);
-  runTab->setStretchFactor(0, 3);
-  runTab->setStretchFactor(1, 2);
-  ui::persistSplitter(runTab, ctx_.settings,
-                      QStringLiteral("indicators/split"));
-  results_ = new IndicatorsResultsPane(state_, this);
-  tabs_ = new QTabWidget(this);
-  tabs_->addTab(runTab, QString());
-  tabs_->addTab(results_, QString());
-  studyBar_ = new StudyInputsBar(ctx_.study, ctx_.settings,
-                                 QStringLiteral("indicators/useStudy"),
-                                 StudyInputsBar::Needs::Case,
-                                 study::kToolIndicators, this);
+  resultsCard_ = new Card(this);
+  resultsCard_->setIcon(QStringLiteral("indicators"));
+  results_ = new IndicatorsResultsPane(state_, resultsCard_);
+  resultsCard_->body()->addWidget(results_, 1);
+
+  auto *cards = new QHBoxLayout;
+  cards->setSpacing(20);
+  cards->addWidget(scroll);
+  cards->addWidget(resultsCard_, 1);
   auto *layout = new QVBoxLayout(this);
-  layout->addWidget(studyBar_);
-  layout->addWidget(tabs_);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(16);
+  layout->addWidget(strip_);
+  layout->addLayout(cards, 1);
 
   connect(catalogBrowse_, &QPushButton::clicked, this, [this] {
     browse(catalog_, tr("Catalogs (*.csv *.csv.gz);;All files (*)"));
@@ -250,6 +315,28 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
   connect(bollinger_, &QCheckBox::toggled, this,
           &IndicatorsWidget::updateControls);
   connect(plots_, &QCheckBox::toggled, this, &IndicatorsWidget::updateControls);
+  connect(regionClear_, &QPushButton::clicked, this, [this] {
+    regionCatalog_.clear();
+    regionName_.clear();
+    updateControls();
+  });
+  connect(runCase_, &QPushButton::clicked, this, [this] { runInStudy(false); });
+  connect(runAll_, &QPushButton::clicked, this, [this] { runInStudy(true); });
+  connect(compare_, &QPushButton::clicked, this, [this] {
+    if (ctx_.nav)
+      ctx_.nav->show(QStringLiteral("compare"));
+  });
+  connect(recipe_, &QComboBox::currentIndexChanged, this,
+          &IndicatorsWidget::showStatus);
+  if (ctx_.study)
+    connect(ctx_.study, &study::StudyStore::changed, this,
+            &IndicatorsWidget::refreshStudyRuns);
+  if (ctx_.nav)
+    connect(ctx_.nav, &Navigator::requested, this,
+            [this](const QString &id, const QVariantMap &args) {
+              if (id == QLatin1String("indicators"))
+                takeArgs(args);
+            });
 
   loadSettings();
   retranslate();
@@ -264,7 +351,169 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
       studyBar_->saveRecipe(settings);
   });
   applyStudyInputs();
+  refreshStudyRuns();
   updateControls();
+}
+
+void IndicatorsWidget::takeArgs(const QVariantMap &args) {
+  if (args.isEmpty())
+    return;
+  const auto num = [&args](const char *k, QDoubleSpinBox *box) {
+    const QVariant v = args.value(QLatin1String(k));
+    if (v.isValid())
+      box->setValue(v.toDouble());
+  };
+  QStringList said;
+  if (args.contains(QStringLiteral("regionCatalog"))) {
+    regionCatalog_ = args.value(QStringLiteral("regionCatalog")).toString();
+    regionName_ = args.value(QStringLiteral("regionName")).toString();
+    zone_->setCurrentIndex(0); // the region's file is the selection
+  }
+  const QString catalog = args.value(QStringLiteral("catalog")).toString();
+  if (!catalog.isEmpty() && !catalog_->isReadOnly())
+    catalog_->setText(catalog);
+  static const QStringList zones{
+      QStringLiteral("none"), QStringLiteral("eafz"), QStringLiteral("geojson"),
+      QStringLiteral("circle"), QStringLiteral("rect")};
+  const int z = zones.indexOf(args.value(QStringLiteral("zone")).toString());
+  if (z >= 0)
+    zone_->setCurrentIndex(z);
+  if (args.contains(QStringLiteral("zoneFile")))
+    zoneFile_->setText(args.value(QStringLiteral("zoneFile")).toString());
+  if (args.contains(QStringLiteral("strands")))
+    strands_->setText(args.value(QStringLiteral("strands"))
+                          .toStringList()
+                          .join(QStringLiteral(", ")));
+  num("bufferKm", buffer_);
+  num("lat", lat_);
+  num("lon", lon_);
+  num("radiusKm", radius_);
+  const QVariantList area = args.value(QStringLiteral("area")).toList();
+  if (area.size() == 4) {
+    zone_->setCurrentIndex(4);
+    latMin_->setValue(std::min(area[0].toDouble(), area[1].toDouble()));
+    latMax_->setValue(std::max(area[0].toDouble(), area[1].toDouble()));
+    lonMin_->setValue(std::min(area[2].toDouble(), area[3].toDouble()));
+    lonMax_->setValue(std::max(area[2].toDouble(), area[3].toDouble()));
+  }
+  if (args.contains(QStringLiteral("start"))) {
+    const QDate d = args.value(QStringLiteral("start")).toDate();
+    useStart_->setChecked(d.isValid());
+    if (d.isValid())
+      start_->setDate(d);
+  } else if (args.contains(QStringLiteral("zone"))) {
+    useStart_->setChecked(false);
+  }
+  if (args.contains(QStringLiteral("homogenize")))
+    homogenize_->setChecked(args.value(QStringLiteral("homogenize")).toBool());
+  if (args.contains(QStringLiteral("decluster")))
+    decluster_->setChecked(args.value(QStringLiteral("decluster")).toBool());
+  saveSettings();
+  updateControls();
+}
+
+QString IndicatorsWidget::recipeId() const {
+  return recipe_->currentData().toString();
+}
+
+void IndicatorsWidget::refreshStudyRuns() {
+  const bool open = ctx_.study && ctx_.study->isOpen();
+  const QString keep = recipe_->currentData().toString();
+  {
+    const QSignalBlocker block(recipe_);
+    recipe_->clear();
+    if (open)
+      for (const study::Recipe &r : ctx_.study->study().recipes)
+        if (r.tool == study::kToolIndicators)
+          recipe_->addItem(r.name, r.id);
+    const int at = recipe_->findData(keep);
+    if (at >= 0)
+      recipe_->setCurrentIndex(at);
+  }
+  recipe_->setVisible(open && recipe_->count() > 1);
+  runCase_->setVisible(open);
+  runAll_->setVisible(open);
+  compare_->setVisible(open);
+  showStatus();
+}
+
+void IndicatorsWidget::runInStudy(bool everyCase) {
+  if (!ctx_.study || !ctx_.study->isOpen())
+    return;
+  if (recipeId().isEmpty()) {
+    // Nothing to run yet: the page's settings can become the recipe.
+    const auto answer = QMessageBox::question(
+        this, tr("Indicators recipe"),
+        tr("This study has no indicators recipe yet. Save this page's "
+           "settings as one, to run it on the study's cases?"));
+    if (answer != QMessageBox::Yes)
+      return;
+    QString error;
+    const QVariantMap settings = recipeSettings(&error);
+    if (settings.isEmpty()) {
+      say(error, true);
+      return;
+    }
+    studyBar_->saveRecipe(settings);
+    refreshStudyRuns();
+    if (recipeId().isEmpty())
+      return;
+  }
+  QVariantMap args{{QStringLiteral("runRecipe"), recipeId()}};
+  if (!everyCase) {
+    const study::Case *c = studyBar_->currentCase();
+    if (!c) {
+      say(tr("Choose a case first."), true);
+      return;
+    }
+    args.insert(QStringLiteral("case"), c->id);
+  }
+  if (ctx_.nav)
+    ctx_.nav->show(QStringLiteral("runs"), args);
+}
+
+void IndicatorsWidget::showStatus() {
+  const bool open = ctx_.study && ctx_.study->isOpen();
+  const study::Recipe *r =
+      open ? ctx_.study->study().findRecipe(recipeId()) : nullptr;
+  strip_->setCaption(
+      r ? ui::caps(tr("Current step · recipe \"%1\" revision %2")
+                       .arg(r->name)
+                       .arg(r->revision))
+        : QString());
+  if (!r) {
+    done_->setVisible(false);
+  } else {
+    // Counted only while the step is on screen (it reads run records).
+    int done = 0, all = 0;
+    if (isVisible())
+      for (const study::Case &c : ctx_.study->study().cases) {
+        ++all;
+        if (study::cellOf(ctx_.study->study(), c, QString(), *r).state ==
+            study::CellState::Done)
+          ++done;
+      }
+    done_->set(done == all && all > 0 ? Pill::Kind::Ok : Pill::Kind::Missing,
+               tr("%1 / %2 cases done").arg(done).arg(all));
+    done_->setVisible(isVisible() && all > 0);
+  }
+  if (!isVisible())
+    return;
+  if (ContextBar *bar = ContextBar::forWidget(this)) {
+    bar->setStationVisible(false);
+    if (running_)
+      bar->setStatus(tr("running"), Pill::Kind::Running);
+    else if (state_->hasResult)
+      bar->setStatus(tr("%n window(s)", nullptr, state_->result.table.rows()),
+                     Pill::Kind::Ok);
+    else
+      bar->setStatus(QString());
+  }
+}
+
+void IndicatorsWidget::showEvent(QShowEvent *e) {
+  QWidget::showEvent(e);
+  showStatus();
 }
 
 void IndicatorsWidget::applyStudyInputs() {
@@ -288,6 +537,7 @@ void IndicatorsWidget::applyStudyInputs() {
       buffer_->setValue(c->zone.bufferKm);
     } else {
       zone_->setCurrentIndex(3);
+      regionCatalog_.clear();
       lat_->setValue(c->lat);
       lon_->setValue(c->lon);
       radius_->setValue(c->zone.radiusKm);
@@ -341,6 +591,38 @@ void IndicatorsWidget::retranslate() {
   catalogLabel_->setText(tr("Earthquake catalog"));
   catalog_->setPlaceholderText(
       tr("AFAD export CSV: Date, Latitude, Longitude, Magnitude…"));
+  strip_->setTitle(tr("Seismicity indicators"));
+  strip_->setHint(tr("Sliding windows over the kept events: b- and a-value, "
+                     "ΔM, energy, η, μ."));
+  runCase_->setText(tr("Run for this case"));
+  runAll_->setText(tr("Run for every case"));
+  compare_->setText(tr("Compare across cases →"));
+  runCase_->setToolTip(ui::helpText(
+      tr("Runs the study's indicators recipe for the active case on the "
+         "Runs page.")));
+  runAll_->setToolTip(ui::helpText(
+      tr("Runs the study's indicators recipe for every case whose result "
+         "is missing or out of date, on the Runs page.")));
+  compare_->setToolTip(ui::helpText(
+      tr("Opens the Compare step, which lines the cases' indicators up "
+         "against the time to their event.")));
+  ui::setHelp(recipe_, tr("Which of the study's indicators recipes the two "
+                          "buttons run."));
+  catalogCard_->setTitle(tr("Catalog and events"));
+  settingsCard_->setTitle(tr("Indicator settings"));
+  resultsCard_->setTitle(tr("Results"));
+  regionClear_->setText(tr("Back to the catalog"));
+  regionClear_->setToolTip(ui::helpText(
+      tr("Reads the catalog named below again instead of the region's.")));
+  areaLabel_->setText(tr("Area (lat, lon)"));
+  latMin_->setPrefix(tr("N ≥ "));
+  latMax_->setPrefix(tr("N ≤ "));
+  lonMin_->setPrefix(tr("E ≥ "));
+  lonMax_->setPrefix(tr("E ≤ "));
+  ui::setHelp({latMin_, latMax_, lonMin_, lonMax_},
+              tr("The rectangle's southern and northern latitude and its "
+                 "western and eastern longitude, in degrees (from the Map "
+                 "page, or typed)."));
   describe_->setText(tr("Describe"));
   describe_->setToolTip(
       ui::helpText(tr("Loads the catalog, applies the selection and "
@@ -348,7 +630,8 @@ void IndicatorsWidget::retranslate() {
   zoneLabel_->setText(tr("Events"));
   const QStringList zones{
       tr("Whole catalog"), tr("Near the East Anatolian Fault Zone"),
-      tr("Near a fault trace (GeoJSON file)"), tr("Within a circle")};
+      tr("Near a fault trace (GeoJSON file)"), tr("Within a circle"),
+      tr("Within an area drawn on the map")};
   for (int i = 0; i < zones.size(); ++i)
     zone_->setItemText(i, zones[i]);
   zoneFileLabel_->setText(tr("Fault GeoJSON"));
@@ -409,13 +692,6 @@ void IndicatorsWidget::retranslate() {
   ui::setPrimary(run_);
   log_->setPlaceholderText(tr("The run log appears here."));
   stop_->setText(tr("Stop"));
-  tabs_->setTabText(0, tr("Settings and run"));
-  tabs_->setTabText(1, tr("Results"));
-  if (auto *box = findChild<QGroupBox *>(QStringLiteral("catalogBox")))
-    box->setTitle(tr("Catalog and selection"));
-  for (QGroupBox *box : findChildren<QGroupBox *>())
-    if (box->objectName().isEmpty())
-      box->setTitle(tr("Indicators"));
 
   ui::setHelp(catalog_,
               tr("The earthquake catalog: an AFAD export (CSV or .gz) with "
@@ -425,7 +701,8 @@ void IndicatorsWidget::retranslate() {
               tr("Which events of the catalog are used: all of them, those "
                  "near the East Anatolian Fault Zone (traces shipped with "
                  "the application), those near the fault traces of your "
-                 "own GeoJSON file, or those within a circle."));
+                 "own GeoJSON file, those within a circle, or those inside "
+                 "a rectangle drawn on the Map page."));
   ui::setHelp(zoneFile_,
               tr("Your own fault traces: a GeoJSON FeatureCollection of "
                  "LineString features. A \"strand\" property on a feature "
@@ -505,7 +782,11 @@ void IndicatorsWidget::retranslate() {
 void IndicatorsWidget::loadSettings() {
   QSettings *s = ctx_.settings;
   catalog_->setText(s->value(key("catalog")).toString());
-  zone_->setCurrentIndex(s->value(key("zone"), 1).toInt());
+  zone_->setCurrentIndex(std::clamp(s->value(key("zone"), 1).toInt(), 0, 4));
+  latMin_->setValue(s->value(key("latMin"), 36.0).toDouble());
+  latMax_->setValue(s->value(key("latMax"), 40.0).toDouble());
+  lonMin_->setValue(s->value(key("lonMin"), 36.0).toDouble());
+  lonMax_->setValue(s->value(key("lonMax"), 41.0).toDouble());
   zoneFile_->setText(s->value(key("zoneFile")).toString());
   strands_->setText(s->value(key("strands")).toString());
   buffer_->setValue(
@@ -546,6 +827,10 @@ void IndicatorsWidget::saveSettings() {
   QSettings *s = ctx_.settings;
   s->setValue(key("catalog"), catalog_->text());
   s->setValue(key("zone"), zone_->currentIndex());
+  s->setValue(key("latMin"), latMin_->value());
+  s->setValue(key("latMax"), latMax_->value());
+  s->setValue(key("lonMin"), lonMin_->value());
+  s->setValue(key("lonMax"), lonMax_->value());
   s->setValue(key("zoneFile"), zoneFile_->text());
   s->setValue(key("strands"), strands_->text());
   s->setValue(key("bufferKm"), buffer_->value());
@@ -577,14 +862,16 @@ void IndicatorsWidget::saveSettings() {
 }
 
 bool IndicatorsWidget::options(cbi::RunOptions *o, QString *err) const {
-  o->catalogPath = catalog_->text().trimmed();
+  o->catalogPath = regionCatalog_.isEmpty() ? catalog_->text().trimmed()
+                                            : regionCatalog_;
   if (o->catalogPath.isEmpty() || !QFileInfo::exists(o->catalogPath)) {
     *err = tr("Choose a catalog file first.");
     return false;
   }
   using Zone = cbi::CatalogSelection::Zone;
-  const Zone zones[4] = {Zone::None, Zone::Eafz, Zone::GeoJson, Zone::Circle};
-  o->selection.zone = zones[std::clamp(zone_->currentIndex(), 0, 3)];
+  const Zone zones[5] = {Zone::None, Zone::Eafz, Zone::GeoJson, Zone::Circle,
+                         Zone::Rect};
+  o->selection.zone = zones[std::clamp(zone_->currentIndex(), 0, 4)];
   o->selection.zoneFile = zoneFile_->text().trimmed();
   if (o->selection.zone == Zone::GeoJson && o->selection.zoneFile.isEmpty()) {
     *err = tr("Choose the fault GeoJSON file.");
@@ -598,6 +885,10 @@ bool IndicatorsWidget::options(cbi::RunOptions *o, QString *err) const {
   o->selection.centerLat = lat_->value();
   o->selection.centerLon = lon_->value();
   o->selection.radiusKm = radius_->value();
+  o->selection.latMin = std::min(latMin_->value(), latMax_->value());
+  o->selection.latMax = std::max(latMin_->value(), latMax_->value());
+  o->selection.lonMin = std::min(lonMin_->value(), lonMax_->value());
+  o->selection.lonMax = std::max(lonMin_->value(), lonMax_->value());
   if (useStart_->isChecked())
     o->selection.start =
         QDateTime(start_->date(), QTime(0, 0), QTimeZone::utc());
@@ -846,17 +1137,17 @@ void IndicatorsWidget::startRun() {
       running_ = nullptr;
       if (state_->hasResult) {
         results_->refresh();
-        if (ok)
-          tabs_->setCurrentIndex(1);
       }
       say(ok ? tr("Done: %1").arg(state_->result.outDir)
              : tr("The run did not finish; see the log."),
           !ok);
       updateControls();
+      showStatus();
     }
   });
   say(tr("Running…"));
   updateControls();
+  showStatus();
 }
 
 void IndicatorsWidget::stop() {
@@ -875,6 +1166,13 @@ void IndicatorsWidget::updateControls() {
   strands_->setEnabled(z == 1 || z == 2);
   buffer_->setEnabled(z == 1 || z == 2);
   circleRow_->setEnabled(z == 3);
+  areaRow_->setVisible(z == 4);
+  areaLabel_->setVisible(z == 4);
+  regionNote_->setVisible(!regionCatalog_.isEmpty());
+  regionText_->setText(
+      tr("Catalog: %1, the region's own events (%2). The catalog field "
+         "below is not read meanwhile.")
+          .arg(regionName_, QFileInfo(regionCatalog_).fileName()));
   start_->setEnabled(useStart_->isChecked());
   conversion_->setEnabled(homogenize_->isChecked());
   conversionBrowse_->setEnabled(homogenize_->isChecked());
@@ -884,8 +1182,9 @@ void IndicatorsWidget::updateControls() {
 
 void IndicatorsWidget::say(const QString &message, bool warning) {
   status_->setText(message);
-  status_->setStyleSheet(warning ? QStringLiteral("color: #b00020;")
-                                 : QString());
+  status_->setProperty("warning", warning);
+  status_->style()->unpolish(status_);
+  status_->style()->polish(status_);
 }
 
 } // namespace skg

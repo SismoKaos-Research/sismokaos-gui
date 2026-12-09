@@ -38,6 +38,9 @@
 #include "jobs/jobmodel.h"
 #include "jobs/taskjob.h"
 #include "modules/analysis/figureview.h"
+#include "core/card.h"
+#include "core/stepstrip.h"
+#include "studyui/contextbar.h"
 
 namespace skg {
 
@@ -69,9 +72,17 @@ QLabel *RegionsPane::label(const char *source) {
   return l;
 }
 
-RegionsPane::RegionsPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
-                         QWidget *parent)
-    : QWidget(parent), ctx_(ctx), state_(std::move(state)) {
+RegionsPane::RegionsPane(AnalysisShared *shared, QWidget *parent)
+    : QWidget(parent), shared_(shared), ctx_(shared->ctx),
+      state_(shared->state) {
+  setObjectName(QStringLiteral("regionsStep"));
+  strip_ = new StepStrip(this);
+  continue_ = strip_->addButton(QString(), ui::Look::Dark);
+  continue_->setObjectName(QStringLiteral("continueWithRegion"));
+  settingsCard_ = new Card(this);
+  settingsCard_->setIcon(QStringLiteral("ml"));
+  resultsCard_ = new Card(this);
+  resultsCard_->setIcon(QStringLiteral("map"));
   auto row = [this](std::initializer_list<QWidget *> widgets) {
     auto *w = new QWidget(this);
     auto *l = new QHBoxLayout(w);
@@ -112,8 +123,9 @@ RegionsPane::RegionsPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
   seed_ = new QSpinBox(this);
   seed_->setRange(0, 2147483647);
   seed_->setValue(42);
-  methodBox_ = new QGroupBox(this);
-  auto *methodForm = new QFormLayout(methodBox_);
+  methodHeading_ = new QLabel(this);
+  methodHeading_->setObjectName(QStringLiteral("sectionHeading"));
+  auto *methodForm = new QFormLayout;
   methodForm->addRow(label(QT_TR_NOOP("Methods")), methods_);
   methodForm->addRow(label(QT_TR_NOOP("Regions (SOM)")), regions_);
   methodForm->addRow(
@@ -150,14 +162,20 @@ RegionsPane::RegionsPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
   dpi_->setSingleStep(50);
   dpi_->setValue(200);
   svg_ = new QCheckBox(this);
-  mapBox_ = new QGroupBox(this);
-  auto *mapForm = new QFormLayout(mapBox_);
+  faults_ = new QLineEdit(this);
+  faults_->setObjectName(QStringLiteral("regionsFaults"));
+  faultsBrowse_ = browseButton();
+  mapHeading_ = new QLabel(this);
+  mapHeading_->setObjectName(QStringLiteral("sectionHeading"));
+  auto *mapForm = new QFormLayout;
   mapForm->addRow(label(QT_TR_NOOP("Area name")), area_);
   mapForm->addRow(marker_, row({markerLat_, markerLon_, markerLabel_}));
   mapForm->addRow(label(QT_TR_NOOP("Provinces")),
                   row({provincesEdit_, provincesBrowse_}));
   mapForm->addRow(label(QT_TR_NOOP("Cities")),
                   row({citiesEdit_, citiesBrowse_}));
+  mapForm->addRow(label(QT_TR_NOOP("Fault lines")),
+                  row({faults_, faultsBrowse_}));
   mapForm->addRow(label(QT_TR_NOOP("Layers")),
                   row({showCountries_, showFaults_, showCities_}));
   mapForm->addRow(maps_, row({dpi_, svg_}));
@@ -180,11 +198,12 @@ RegionsPane::RegionsPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
   buttons->addStretch(1);
   buttons->addWidget(open_);
 
-  auto *settings = new QWidget(this);
-  auto *settingsLayout = new QVBoxLayout(settings);
+  QVBoxLayout *settingsLayout = settingsCard_->body();
   settingsLayout->addWidget(catalog_);
-  settingsLayout->addWidget(methodBox_);
-  settingsLayout->addWidget(mapBox_);
+  settingsLayout->addWidget(methodHeading_);
+  settingsLayout->addLayout(methodForm);
+  settingsLayout->addWidget(mapHeading_);
+  settingsLayout->addLayout(mapForm);
   settingsLayout->addLayout(outForm);
   settingsLayout->addLayout(buttons);
   settingsLayout->addWidget(status_);
@@ -193,8 +212,9 @@ RegionsPane::RegionsPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
   scroll->setWidgetResizable(true);
   scroll->setFrameShape(QFrame::NoFrame);
   scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-  scroll->setMinimumWidth(440);
-  scroll->setWidget(settings);
+  scroll->setMinimumWidth(400);
+  scroll->setMaximumWidth(480);
+  scroll->setWidget(settingsCard_);
 
   // --- results --------------------------------------------------------------
   table_ = new QTableWidget(this);
@@ -208,29 +228,26 @@ RegionsPane::RegionsPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
   log_->setMaximumBlockCount(2000);
   mapChoice_ = new QComboBox(this);
   view_ = new FigureView(this);
-  auto *mapPane = new QWidget(this);
-  auto *mapLayout = new QVBoxLayout(mapPane);
-  mapLayout->setContentsMargins(0, 0, 0, 0);
-  mapLayout->addWidget(mapChoice_);
-  mapLayout->addWidget(view_, 1);
-  auto *top = new QSplitter(Qt::Horizontal, this);
-  top->addWidget(table_);
-  top->addWidget(log_);
-  top->setStretchFactor(0, 3);
-  top->setStretchFactor(1, 2);
-  auto *right = new QSplitter(Qt::Vertical, this);
-  right->addWidget(top);
-  right->addWidget(mapPane);
-  right->setStretchFactor(0, 1);
-  right->setStretchFactor(1, 4);
-  auto *split = new QSplitter(Qt::Horizontal, this);
-  split->addWidget(scroll);
-  split->addWidget(right);
-  split->setStretchFactor(0, 0);
-  split->setStretchFactor(1, 1);
+  table_->setObjectName(QStringLiteral("regionsTable"));
+  table_->setSelectionMode(QAbstractItemView::SingleSelection);
+  resultsCard_->addAction(mapChoice_);
+  auto *right = new QSplitter(Qt::Vertical, resultsCard_);
+  right->addWidget(view_);
+  right->addWidget(table_);
+  right->addWidget(log_);
+  right->setStretchFactor(0, 4);
+  right->setStretchFactor(1, 2);
+  right->setStretchFactor(2, 1);
+  resultsCard_->body()->addWidget(right, 1);
+  auto *cards = new QHBoxLayout;
+  cards->setSpacing(20);
+  cards->addWidget(scroll);
+  cards->addWidget(resultsCard_, 1);
   auto *layout = new QVBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
-  layout->addWidget(split);
+  layout->setSpacing(16);
+  layout->addWidget(strip_);
+  layout->addLayout(cards, 1);
 
   // --- behaviour ------------------------------------------------------------
   connect(methods_, &QComboBox::currentIndexChanged, this,
@@ -271,6 +288,39 @@ RegionsPane::RegionsPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
   });
   connect(mapChoice_, &QComboBox::currentIndexChanged, this,
           &RegionsPane::showMap);
+  connect(table_, &QTableWidget::itemSelectionChanged, this,
+          &RegionsPane::updateControls);
+  connect(continue_, &QPushButton::clicked, this, [this] {
+    QString name;
+    const QString path = selectedRegionCatalog(&name);
+    if (!path.isEmpty() && ctx_.nav)
+      ctx_.nav->show(QStringLiteral("indicators"),
+                     {{QStringLiteral("regionCatalog"), path},
+                      {QStringLiteral("regionName"), name}});
+  });
+  connect(faultsBrowse_, &QPushButton::clicked, this, [this] {
+    const QString p = QFileDialog::getOpenFileName(
+        this, tr("Choose the fault shapefile"), QDir::homePath(),
+        tr("Shapefiles (*.shp);;All files (*)"));
+    if (!p.isEmpty()) {
+      faults_->setText(p);
+      if (shared_)
+        shared_->setFaults(p);
+    }
+  });
+  connect(faults_, &QLineEdit::editingFinished, this, [this] {
+    if (shared_)
+      shared_->setFaults(faults_->text());
+  });
+  connect(shared, &AnalysisShared::faultsChanged, this, [this] {
+    const QString p =
+        ctx_.settings->value(QStringLiteral("analysis/faults")).toString();
+    if (faults_->text() != p)
+      faults_->setText(p);
+  });
+  connect(shared, &AnalysisShared::catalogChanged, this, &RegionsPane::refresh);
+  connect(shared, &AnalysisShared::selectionChanged, this,
+          &RegionsPane::refresh);
 
   // --- saved settings -------------------------------------------------------
   QSettings &s = *ctx_.settings;
@@ -298,6 +348,7 @@ RegionsPane::RegionsPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
   outDir_->setText(
       s.value(key("outDir"), QDir::home().filePath(QStringLiteral("regions")))
           .toString());
+  faults_->setText(s.value(QStringLiteral("analysis/faults")).toString());
   retranslate();
   updateControls();
 }
@@ -334,12 +385,21 @@ void RegionsPane::say(const QString &message, bool warning) {
 
 void RegionsPane::refresh() {
   const AnalysisState &s = *state_;
-  catalog_->setText(
-      s.catalogFile.isEmpty()
-          ? tr("Load an earthquake catalog at the top; its epicentres are "
-               "what is split into regions.")
-          : tr("Catalog: %1").arg(QFileInfo(s.catalogFile).fileName()));
+  if (s.events.empty() && s.catalogFile.isEmpty())
+    catalog_->setText(tr("Choose a catalog in the Catalog step; the "
+                         "epicentres of the events it keeps are what is "
+                         "split into regions."));
+  else if (s.selectionReady && !s.events.empty())
+    catalog_->setText(tr("%1: the %n event(s) the Catalog step keeps (%2).",
+                         nullptr, int(s.selected.size()))
+                          .arg(s.catalogName, s.filter.text()));
+  else
+    catalog_->setText(tr("Catalog: %1").arg(s.catalogName.isEmpty()
+                                                ? QFileInfo(s.catalogFile)
+                                                      .fileName()
+                                                : s.catalogName));
   updateControls();
+  showStatus();
   if (run_ && run_->done) {
     run_->options.lang = s.lang;
     view_->update();
@@ -359,20 +419,34 @@ void RegionsPane::updateControls() {
   markerLabel_->setEnabled(marker_->isChecked());
   dpi_->setEnabled(maps_->isChecked());
   svg_->setEnabled(maps_->isChecked());
-  start_->setEnabled(idle && !state_->catalogFile.isEmpty());
+  const AnalysisState &st = *state_;
+  start_->setEnabled(idle && (!st.catalogFile.isEmpty() ||
+                              (st.selectionReady && !st.selected.empty())));
   stop_->setEnabled(!idle);
+  continue_->setEnabled(!selectedRegionCatalog().isEmpty());
 }
 
 bool RegionsPane::options(RegionRunOptions *o, QString *error) {
   const AnalysisState &s = *state_;
-  if (s.catalogFile.isEmpty()) {
-    *error = tr("Load an earthquake catalog at the top first.");
-    return false;
-  }
-  o->catalogPath = s.catalogFile;
   o->outDir = outDir_->text().trimmed();
   if (o->outDir.isEmpty()) {
     *error = tr("Choose an output folder.");
+    return false;
+  }
+  // The events the Catalog step keeps, written beside the results, when
+  // they are not simply the catalog file (a filter, or the built-in list).
+  selection_.reset();
+  if (s.selectionReady && !s.selected.empty() &&
+      (s.filter.active() || s.catalogFile.isEmpty() ||
+       s.catalogSource == CatalogSource::BuiltIn)) {
+    selection_ =
+        std::make_shared<const std::vector<analysis::Event>>(s.selected);
+    o->catalogPath =
+        QDir(o->outDir).filePath(QStringLiteral("catalog_selection.csv"));
+  } else if (!s.catalogFile.isEmpty()) {
+    o->catalogPath = s.catalogFile;
+  } else {
+    *error = tr("Choose a catalog in the Catalog step first.");
     return false;
   }
   const int m = methods_->currentIndex();
@@ -467,13 +541,26 @@ void RegionsPane::run() {
   save();
   log_->clear();
   const RegionRunOptions &o = next->options;
+  const auto selection = selection_;
   auto *job = new TaskJob(
       tr("Regions %1").arg(QFileInfo(o.catalogPath).completeBaseName()),
       QStringLiteral("analysis"),
       o.som && o.somMeanShift ? tr("SOM and SOM + Mean Shift")
       : o.som                 ? tr("SOM, %n region(s)", nullptr, o.regions)
                               : tr("SOM + Mean Shift"),
-      [next](TaskContext &ctx) -> int {
+      [next, selection](TaskContext &ctx) -> int {
+        if (selection) {
+          try {
+            QDir().mkpath(next->options.outDir);
+            writeAfadCsv(*selection, next->options.catalogPath);
+            ctx.log(QStringLiteral("%1 events -> %2")
+                        .arg(selection->size())
+                        .arg(next->options.catalogPath));
+          } catch (const std::exception &e) {
+            ctx.log(QStringLiteral("[ERROR] ") + QString::fromUtf8(e.what()));
+            return 1;
+          }
+        }
         RegionRunHooks hooks;
         hooks.log = [&](const QString &m) { ctx.log(m); };
         hooks.shouldStop = [&] { return ctx.cancelled(); };
@@ -510,6 +597,7 @@ void RegionsPane::run() {
 void RegionsPane::finished(bool ok) {
   if (run_ && run_->done)
     showResult();
+  showStatus();
   say(ok ? tr("Done: %1").arg(run_ ? run_->result.outDir : QString())
          : tr("The run did not finish; see the log."),
       !ok);
@@ -599,8 +687,25 @@ void RegionsPane::changeEvent(QEvent *e) {
 void RegionsPane::retranslate() {
   for (const auto &l : labels_)
     l.first->setText(tr(l.second));
-  methodBox_->setTitle(tr("Regionalisation"));
-  mapBox_->setTitle(tr("Maps"));
+  strip_->setTitle(tr("Sub-regions with a neural network (SOM)"));
+  strip_->setHint(tr("Choose a region in the table: the indicators are then "
+                     "computed on its earthquakes only (the run writes a "
+                     "catalog per region). Without one the whole area is "
+                     "used."));
+  continue_->setText(tr("Continue with the selected region →"));
+  continue_->setToolTip(ui::helpText(
+      tr("Opens the Indicators step with the chosen region's own catalog "
+         "file, every event of it kept.")));
+  settingsCard_->setTitle(tr("Regionalisation"));
+  resultsCard_->setTitle(tr("Regions"));
+  methodHeading_->setText(tr("Method"));
+  mapHeading_->setText(tr("Maps"));
+  faults_->setPlaceholderText(tr("MTA active fault shapefile (.shp), optional"));
+  ui::setHelp({faults_, faultsBrowse_},
+              tr("Optional: a shapefile (.shp with its .dbf) of fault "
+                 "lines, such as MTA's active fault map, drawn on the maps. "
+                 "Without one the shipped fault sources are drawn. The "
+                 "Figures step uses the same file."));
   methods_->setItemText(0, tr("SOM and SOM + Mean Shift"));
   methods_->setItemText(1, tr("SOM (a fixed number of regions)"));
   methods_->setItemText(2, tr("SOM + Mean Shift (finds the number)"));
@@ -662,7 +767,7 @@ void RegionsPane::retranslate() {
   ui::setHelp(mapChoice_, tr("Which of the run's maps is shown: the study "
                              "area, or the regions of one method."));
   start_->setToolTip(ui::helpText(
-      tr("Groups the epicentres of the catalog loaded at the top into "
+      tr("Groups the epicentres of the events the Catalog step keeps into "
          "regions and draws the maps, as a job.")));
   stop_->setToolTip(ui::helpText(tr("Stops the run.")));
   markerLabel_->setPlaceholderText(tr("label"));
@@ -673,8 +778,8 @@ void RegionsPane::retranslate() {
   showCountries_->setText(tr("countries"));
   showFaults_->setText(tr("faults"));
   ui::setHelp(showFaults_,
-              tr("Draws the faults: the shapefile loaded at the top of the "
-                 "page, or, when none is loaded, the shipped seismogenic "
+              tr("Draws the faults: the shapefile named above, or, when "
+                 "none is, the shipped seismogenic "
                  "fault sources of EFSM20. Those are simplified sources of a "
                  "hazard model, not an active fault map; load the MTA "
                  "shapefile for detailed traces."));
@@ -694,6 +799,53 @@ void RegionsPane::retranslate() {
                                      tr("Events"), tr("File")});
   log_->setPlaceholderText(tr("The run log appears here."));
   refresh();
+}
+
+QString RegionsPane::selectedRegionCatalog(QString *name) const {
+  if (!run_ || !run_->done)
+    return {};
+  const QList<QTableWidgetItem *> items = table_->selectedItems();
+  if (items.isEmpty())
+    return {};
+  const int r = items.first()->row();
+  const QTableWidgetItem *file = table_->item(r, 6);
+  const QTableWidgetItem *method = table_->item(r, 0);
+  const QTableWidgetItem *id = table_->item(r, 1);
+  if (!file || !method || !id)
+    return {};
+  const QString path = QDir(run_->result.outDir).filePath(file->text());
+  if (!QFileInfo::exists(path))
+    return {};
+  if (name)
+    *name = tr("%1, region %2").arg(method->text(), id->text());
+  return path;
+}
+
+void RegionsPane::showStatus() {
+  if (!isVisible())
+    return;
+  ContextBar *bar = ContextBar::forWidget(this);
+  if (!bar)
+    return;
+  bar->setStationVisible(false);
+  if (running_)
+    bar->setStatus(tr("running"), Pill::Kind::Running);
+  else if (run_ && run_->done) {
+    int n = 0;
+    for (const Regions &g : run_->result.results)
+      n += int(g.regions.size());
+    bar->setStatus(tr("%n region(s)", nullptr, n), Pill::Kind::Ok);
+  } else
+    bar->setStatus(tr("not run yet"), Pill::Kind::Missing);
+}
+
+void RegionsPane::showEvent(QShowEvent *e) {
+  QWidget::showEvent(e);
+  if (shared_) {
+    shared_->ensureCatalog();
+    shared_->setFaults(faults_->text());
+  }
+  showStatus();
 }
 
 } // namespace skg
