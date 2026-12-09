@@ -7,6 +7,7 @@
 // ORIGINAL tool wrote for the synthetic catalog (tests/data/cbi).
 #include <QCryptographicHash>
 #include <QTemporaryDir>
+#include <QTimeZone>
 #include <QtTest>
 
 #include <cmath>
@@ -78,6 +79,7 @@ private slots:
   void singleEventWindow();
   void halfGaussEnergyEqualsRectangularForEqualMagnitudes();
   void eventsOnWindowEndBelongToNext();
+  void windowsLaidOverTheGivenPeriod();
   void gkWindowsMatchPublishedFits();
   void gardnerKnopoffRemovesForeAndAftershocksOnly();
   void rateMatchingRecoversStretchAndShift();
@@ -201,6 +203,28 @@ void TstCbiCore::eventsOnWindowEndBelongToNext() {
   QCOMPARE(t.rows(), 2);
   QCOMPARE(*t.column(QStringLiteral("Event_Count")),
            (std::vector<double>{2, 1}));
+}
+
+// A study reads one window before a short span: its first event comes a
+// little after the period's start and its last before the end, so a grid
+// laid from event to event holds no window. Laid over the period read, it
+// holds the one window that fits.
+void TstCbiCore::windowsLaidOverTheGivenPeriod() {
+  const Catalog c = events({{"2020-01-03", 0, 0, 2.0},
+                            {"2020-03-15", 0, 0, 2.5},
+                            {"2020-06-28", 0, 0, 3.0}});
+  IndicatorConfig cfg;
+  cfg.mc = 2.0;
+  cfg.window = Duration{6, QLatin1Char('M')};
+  cfg.step = Duration{1, QLatin1Char('M')};
+  QCOMPARE(computeIndicatorTable(c, cfg).rows(), 0);
+  cfg.periodStart = QDateTime(QDate(2020, 1, 1), QTime(0, 0), QTimeZone::UTC);
+  cfg.periodEnd = QDateTime(QDate(2020, 7, 2), QTime(0, 0), QTimeZone::UTC);
+  const IndicatorTable t = computeIndicatorTable(c, cfg);
+  QCOMPARE(t.rows(), 1);
+  QCOMPARE(t.start.front(), cfg.periodStart);
+  QCOMPARE(*t.column(QStringLiteral("Event_Count")),
+           (std::vector<double>{3}));
 }
 
 void TstCbiCore::gkWindowsMatchPublishedFits() {

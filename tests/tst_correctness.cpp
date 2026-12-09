@@ -1379,10 +1379,20 @@ void TstCorrectness::olderRunsOfEveryToolSayWhatChanged() {
   const QString dir = runDir(s, c, QString(), r);
   QCOMPARE(cellOf(s, c, QString(), r).state, CellState::Done);
   RunRecord rec = RunRecord::read(dir).value();
-  QVERIFY(rec.caseSignature.startsWith(QStringLiteral("indicators|v2|")));
-  rec.caseSignature.remove(QStringLiteral("v2|"));
+  QVERIFY(rec.caseSignature.startsWith(QStringLiteral("indicators|v3|")));
+  const QString current = rec.caseSignature;
+  // A run of the version before: windows laid from the first event.
+  rec.caseSignature.replace(QStringLiteral("|v3|"), QStringLiteral("|v2|"));
   QVERIFY(rec.write(dir));
-  const Cell cell = cellOf(s, c, QString(), r);
+  Cell cell = cellOf(s, c, QString(), r);
+  QCOMPARE(cell.state, CellState::Stale);
+  QVERIFY2(cell.why.contains(QStringLiteral("from the first event")),
+           qPrintable(cell.why));
+  // And one of the version before that, with no marker at all.
+  rec.caseSignature = current;
+  rec.caseSignature.remove(QStringLiteral("v3|"));
+  QVERIFY(rec.write(dir));
+  cell = cellOf(s, c, QString(), r);
   QCOMPARE(cell.state, CellState::Stale);
   QVERIFY2(cell.why.contains(QStringLiteral("read as UTC")) &&
                cell.why.contains(QStringLiteral("kept out of the span")),

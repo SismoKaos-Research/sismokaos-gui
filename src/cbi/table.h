@@ -73,6 +73,11 @@ struct IndicatorConfig {
   Duration step{1, QLatin1Char('M')};
   double halfGaussSigma = 0.4;
   double magBin = kDefaultMagBin;
+  // The period the windows are laid over. Unset (the original tool's way):
+  // from the first event to the last. A study run sets the period it read,
+  // so that a catalog whose first event comes a little after its start
+  // still holds the window that fits the period.
+  QDateTime periodStart, periodEnd;
 };
 
 // One row per window over a time-sorted catalog, with the first-appearance

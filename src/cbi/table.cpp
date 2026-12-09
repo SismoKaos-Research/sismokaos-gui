@@ -181,9 +181,10 @@ IndicatorTable computeIndicatorTable(const Catalog &catalog,
     return t;
   const std::vector<double> epochs = catalog.epochs();
   const std::vector<double> mags = catalog.magnitudes();
-  const auto bounds =
-      windowBounds(toDateTime(epochs.front()), toDateTime(epochs.back()),
-                   cfg.window, cfg.step);
+  const auto bounds = windowBounds(
+      cfg.periodStart.isValid() ? cfg.periodStart : toDateTime(epochs.front()),
+      cfg.periodEnd.isValid() ? cfg.periodEnd : toDateTime(epochs.back()),
+      cfg.window, cfg.step);
   for (const auto &[start, end] : bounds) {
     const auto lo =
         std::lower_bound(epochs.begin(), epochs.end(), toEpoch(start));

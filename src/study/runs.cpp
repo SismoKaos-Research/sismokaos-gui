@@ -350,6 +350,12 @@ void runIndicators(const Study &s, const Case &c, const Recipe &r,
   o.config.step =
       cbi::Duration{std::max(1, intOf(r, "step_months", 1)), QLatin1Char('M')};
   o.config.halfGaussSigma = numOf(r, "half_gauss_sigma", 0.4);
+  // The windows are laid over the period read, one window before the span
+  // up to the earthquake, not from the first event found in it: a case
+  // whose span is shorter than a window still gets the window just before
+  // its span.
+  o.config.periodStart = from;
+  o.config.periodEnd = utcOf(t1);
   o.maWindows.clear();
   for (const QVariant &v :
        r.settings.value(QStringLiteral("ma_windows")).toList())
@@ -1120,9 +1126,10 @@ QString runSignature(const Study &s, const Case &c, const QString &station,
   const QString offset = QString::number(s.catalogUtcOffsetHours, 'f', 2);
   // "v2" marks runs made since catalog times without a zone are read as UTC
   // and the earthquake is kept out of its own span whichever catalog it was
-  // picked from; cellOf says so of older runs.
+  // picked from; "v3" since the windows are laid over the period read
+  // rather than from its first event. cellOf says so of older runs.
   if (tool == kToolIndicators)
-    return QStringLiteral("indicators|v2|%1|%2|%3|%4|%5|%6|%7|%8|utc%9")
+    return QStringLiteral("indicators|v3|%1|%2|%3|%4|%5|%6|%7|%8|utc%9")
         .arg(iso(c.time))
         .arg(c.lat, 0, 'f', 5)
         .arg(c.lon, 0, 'f', 5)
@@ -1384,8 +1391,10 @@ Cell cellOf(const Study &s, const Case &c, const QString &station,
                           "%1, now %2)")
                   .arg(rec.revision)
                   .arg(r.revision);
-    } else if (!rec.caseSignature.startsWith(r.tool +
-                                             QStringLiteral("|v2|"))) {
+    } else if (!rec.caseSignature.startsWith(
+                   r.tool + (r.tool == kToolIndicators
+                                 ? QStringLiteral("|v3|")
+                                 : QStringLiteral("|v2|")))) {
       // Made by a version that computed something else from the same
       // inputs. Said once, for each tool with what changed for it, so that
       // nobody sets old numbers beside new ones without knowing.
@@ -1397,6 +1406,14 @@ Cell cellOf(const Study &s, const Case &c, const QString &station,
                             "them: features are now limited to the case's "
                             "span and to one sensor of the station. Run it "
                             "again")
+              : r.tool == kToolIndicators &&
+                        rec.caseSignature.startsWith(
+                            QStringLiteral("indicators|v2|"))
+                    ? RunText::tr("made by an earlier version, which laid "
+                                  "the windows from the first event it "
+                                  "read: they now start one window before "
+                                  "the span, so a span shorter than a "
+                                  "window gets one too. Run it again")
               : r.tool == kToolIndicators
                     ? RunText::tr("made by an earlier version: times in the "
                                   "catalog are now read as UTC whatever "
