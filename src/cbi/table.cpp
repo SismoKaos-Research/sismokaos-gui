@@ -64,6 +64,13 @@ QString CatalogSelection::tag() const {
   case Zone::Circle:
     t = QStringLiteral("r%1km").arg(QString::number(radiusKm, 'g'));
     break;
+  case Zone::Rect:
+    t = QStringLiteral("box%1-%2N%3-%4E")
+            .arg(latMin, 0, 'f', 2)
+            .arg(latMax, 0, 'f', 2)
+            .arg(lonMin, 0, 'f', 2)
+            .arg(lonMax, 0, 'f', 2);
+    break;
   }
   if (homogenize)
     t += QStringLiteral("_hom");
@@ -78,6 +85,19 @@ Catalog withinCircle(const Catalog &c, double lat, double lon, double km) {
   keep.reserve(c.size());
   for (const analysis::Event &e : c.events)
     keep.push_back(analysis::haversineKm(lat, lon, e.lat, e.lon) <= km);
+  return c.filtered(keep);
+}
+// `padKm` widens the rectangle on every side.
+Catalog withinRect(const Catalog &c, double latMin, double latMax,
+                   double lonMin, double lonMax, double padKm = 0) {
+  const double dLat = padKm / 111.195;
+  const double midLat = (latMin + latMax) / 2 * 3.14159265358979323846 / 180;
+  const double dLon = padKm / (111.195 * std::max(0.2, std::cos(midLat)));
+  std::vector<bool> keep;
+  keep.reserve(c.size());
+  for (const analysis::Event &e : c.events)
+    keep.push_back(e.lat >= latMin - dLat && e.lat <= latMax + dLat &&
+                   e.lon >= lonMin - dLon && e.lon <= lonMax + dLon);
   return c.filtered(keep);
 }
 } // namespace
@@ -107,6 +127,9 @@ Catalog CatalogSelection::apply(const Catalog &input, QStringList *log) const {
     else if (zone == Zone::Circle)
       catalog = withinCircle(catalog, centerLat, centerLon,
                              radiusKm + kDeclusterPadKm);
+    else if (zone == Zone::Rect)
+      catalog = withinRect(catalog, latMin, latMax, lonMin, lonMax,
+                           kDeclusterPadKm);
     const size_t before = catalog.size();
     catalog = catalog.filtered(gardnerKnopoff(catalog));
     say(QStringLiteral("Declustered: %1 of %2 events independent")
@@ -125,6 +148,14 @@ Catalog CatalogSelection::apply(const Catalog &input, QStringList *log) const {
             .arg(QString::number(radiusKm, 'g'),
                  QString::number(centerLat, 'f', 3),
                  QString::number(centerLon, 'f', 3))
+            .arg(catalog.size()));
+  } else if (zone == Zone::Rect) {
+    catalog = withinRect(catalog, latMin, latMax, lonMin, lonMax);
+    say(QStringLiteral("Within %1-%2 N, %3-%4 E: %5 events")
+            .arg(QString::number(latMin, 'f', 2),
+                 QString::number(latMax, 'f', 2),
+                 QString::number(lonMin, 'f', 2),
+                 QString::number(lonMax, 'f', 2))
             .arg(catalog.size()));
   }
   if (start) {

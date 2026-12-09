@@ -46,12 +46,15 @@ struct IndicatorTable {
 };
 
 struct CatalogSelection {
-  enum class Zone { None, Eafz, GeoJson, Circle };
+  // Rect: a rectangle of latitude and longitude (e.g. drawn on the Map
+  // page), both bounds included.
+  enum class Zone { None, Eafz, GeoJson, Circle, Rect };
   Zone zone = Zone::Eafz;
   QString zoneFile;    // Zone::GeoJson
   QStringList strands; // Eafz/GeoJson; empty = every strand
   double bufferKm = 30.0;
   double centerLat = 38.0, centerLon = 38.0, radiusKm = 100.0; // Circle
+  double latMin = 36.0, latMax = 40.0, lonMin = 36.0, lonMax = 41.0; // Rect
   std::optional<QDateTime> start; // drop earlier events
   bool homogenize = false;        // pre-2014 AFAD magnitudes -> ML/Mw
   QString conversionFile;         // empty = the shipped AFAD map

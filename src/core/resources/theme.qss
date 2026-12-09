@@ -301,3 +301,47 @@ QLabel[role="warning"] { background: @warnBg; color: @warnText;
   border-radius: 8px; padding: 8px 12px; }
 /* A quiet line of explanation under a field or a table. */
 QLabel[role="hint"] { color: @muted; font-size: 12px; }
+/* stage 2: map and catalog */
+QFrame#segmented { background: @tabStrip; border: none; border-radius: 10px; }
+QFrame#segmented QPushButton { background: transparent; border: none;
+  border-radius: 8px; padding: 6px 14px; font-weight: 600; color: @tabText; }
+QFrame#segmented QPushButton:checked { background: @surface; color: @accentText; }
+QPushButton#layerChip { border-radius: 13px; padding: 4px 12px;
+  font-weight: 600; color: @muted; border: 1px solid @border; }
+QPushButton#layerChip:checked { background: @infoBg; border-color: @accent;
+  color: @infoText; }
+QPushButton#playButton { background: @inverse; border: none; border-radius: 20px;
+  min-width: 40px; max-width: 40px; min-height: 40px; max-height: 40px;
+  padding: 0px; }
+QPushButton#playButton:hover { background: @indigo; }
+QLabel#mapDate { color: @strong; font-size: 20px; font-weight: 800; }
+QLabel#mapNote, QLabel#optionText { color: @muted; font-size: 12px;
+  background: transparent; }
+QLabel#magPill { background: @warnBg; color: @warnText; border-radius: 6px;
+  padding: 3px 8px; font-size: 12px; font-weight: 700; }
+QLabel#selectedPlace { color: @strong; font-weight: 600; }
+QFrame#selectedQuake { border: none; border-bottom: 1px solid @border; }
+QFrame#miniTile, QFrame#summaryTile { background: @surface2; border: 1px solid @border;
+  border-radius: 8px; }
+QLabel#miniTileCaption, QLabel#summaryCaption { color: @muted; font-size: 11px;
+  font-weight: 600; background: transparent; }
+QLabel#miniTileValue { color: @strong; font-size: 14px; font-weight: 700;
+  background: transparent; }
+QLabel#summaryValue, QLabel#summaryCount { color: @strong; font-size: 20px;
+  font-weight: 800; background: transparent; }
+QLabel#sectionHeading { color: @strong; font-size: 13px; font-weight: 600;
+  padding-top: 6px; }
+QFrame#sourceOption { background: @surface; border: 1px solid @fieldBorder;
+  border-radius: 10px; }
+QFrame#sourceOption[on="true"] { background: @infoBg; border-color: @accent; }
+QFrame#sourceOption QRadioButton { font-weight: 600; color: @strong;
+  background: transparent; }
+QFrame#warnNote { background: @warnBg; border: 1px solid @warnBg; border-radius: 8px; }
+QFrame#warnNote QLabel { color: @warnText; background: transparent; }
+QFrame#infoNote { background: @infoBg; border: 1px solid @infoBg; border-radius: 8px; }
+QFrame#infoNote QLabel { color: @infoText; background: transparent; }
+QLabel#cardText[warning="true"] { color: @dangerText; }
+QFrame#sourceOption QRadioButton::indicator { width: 14px; height: 14px;
+  border: 1px solid @muted; border-radius: 8px; background: @field; }
+QFrame#sourceOption QRadioButton::indicator:checked { border: 5px solid @accent;
+  width: 6px; height: 6px; background: @onAccent; }

@@ -97,6 +97,11 @@ public:
   double widthKm() const;
   // Shown where the map has nothing to draw yet.
   void setPlaceholder(const QString &text);
+  // The basemap's own layers: country outlines and the shipped fault layer
+  // (both on by default). The fault credit is shown only with the faults.
+  void setBaseLayers(bool countries, bool faults);
+  bool countriesShown() const { return showCountries_; }
+  bool faultsShown() const { return showFaults_; }
 
   QPointF toPx(double lat, double lon) const;
   QPointF toLatLon(const QPointF &px) const; // (lat, lon)
@@ -128,6 +133,13 @@ protected:
   void wheelEvent(QWheelEvent *) override;
   void leaveEvent(QEvent *) override;
   bool event(QEvent *) override;
+  // Drawn over the markers and their labels, under the scale bar and the
+  // frame, clipped to the map: for a subclass that draws many points of its
+  // own (the Map page's earthquakes) instead of markers.
+  virtual void paintLayers(QPainter &) {}
+  // A drag that moves the map is under way (a subclass that takes clicks
+  // asks this before the release ends it).
+  bool isPanning() const { return dragging_; }
 
 private:
   struct Placed {
@@ -152,6 +164,7 @@ private:
   double lat0_ = 38.5, lon0_ = 35.5;
   double pxPerKm_ = 0.3;
   bool moved_ = false; // the user panned or zoomed
+  bool showCountries_ = true, showFaults_ = true;
   bool fitStrong_ = false;
   QPixmap base_;
   bool baseDirty_ = true;

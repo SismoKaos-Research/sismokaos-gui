@@ -90,3 +90,5 @@ endforeach()
 # Stage 2: the steps of "2. Waveforms" (cases, data, features).
 skg_test(tst_waveform_steps tst_waveform_steps.cpp)
 target_link_libraries(tst_waveform_steps PRIVATE skg_core skg_studyui skg_mod_study skg_mod_tdvms skg_mod_features Qt6::Widgets)
+skg_test(tst_mapcatalog tst_mapcatalog.cpp)
+target_link_libraries(tst_mapcatalog PRIVATE skg_core skg_studyui skg_mod_map skg_mod_analysis skg_mod_indicators Qt6::Widgets)

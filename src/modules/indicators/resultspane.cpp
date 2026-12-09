@@ -11,7 +11,10 @@
 #include <QHeaderView>
 #include <QImage>
 #include <QLabel>
-#include <QListWidget>
+#include <QButtonGroup>
+#include <QComboBox>
+#include <QFile>
+#include <QSignalBlocker>
 #include <QPainter>
 #include <QPushButton>
 #include <QSplitter>
@@ -89,46 +92,87 @@ QVariant IndicatorTableModel::headerData(int section, Qt::Orientation o,
   return QStringLiteral("Risk_Durumu");
 }
 
+QStringList IndicatorsResultsPane::indicatorKeys() {
+  return {QStringLiteral("b_value"), QStringLiteral("a_value"),
+          QStringLiteral("Delta_M"), QStringLiteral("dE_sqrt"),
+          QStringLiteral("eta"),     QStringLiteral("mu"),
+          QStringLiteral("Mmean"),   QString()};
+}
+
 IndicatorsResultsPane::IndicatorsResultsPane(
     std::shared_ptr<IndicatorsState> state, QWidget *parent)
     : QWidget(parent), state_(std::move(state)) {
+  setObjectName(QStringLiteral("indicatorsResults"));
   model_ = new IndicatorTableModel(this);
   table_ = new QTableView(this);
+  table_->setObjectName(QStringLiteral("indicatorWindows"));
   table_->setModel(model_);
   table_->horizontalHeader()->setDefaultSectionSize(110);
   table_->setAlternatingRowColors(true);
-  figures_ = new QListWidget(this);
+  table_->setVisible(false);
+  chips_ = new QButtonGroup(this);
+  chips_->setExclusive(true);
+  auto *chipRow = new QHBoxLayout;
+  chipRow->setSpacing(8);
+  for (int i = 0; i < indicatorKeys().size(); ++i) {
+    auto *b = new QPushButton(this);
+    b->setObjectName(QStringLiteral("layerChip"));
+    b->setCheckable(true);
+    chips_->addButton(b, i);
+    chipButtons_ << b;
+    chipRow->addWidget(b);
+  }
+  chipRow->addStretch(1);
+  chipButtons_.first()->setChecked(true);
+  variant_ = new QComboBox(this);
+  variant_->setObjectName(QStringLiteral("figureVariant"));
   view_ = new FigureView(this);
+  view_->setMinimumHeight(260);
   info_ = new QLabel(this);
+  info_->setObjectName(QStringLiteral("cardText"));
   info_->setWordWrap(true);
+  tableToggle_ = new QPushButton(this);
+  tableToggle_->setCheckable(true);
+  export_ = new QPushButton(this);
   open_ = new QPushButton(this);
   choose_ = new QPushButton(this);
 
-  auto *top = new QHBoxLayout;
-  top->addWidget(info_, 1);
-  top->addWidget(choose_);
-  top->addWidget(open_);
-  auto *figSplit = new QSplitter(Qt::Horizontal, this);
-  figSplit->addWidget(figures_);
-  figSplit->addWidget(view_);
-  figSplit->setStretchFactor(0, 1);
-  figSplit->setStretchFactor(1, 4);
+  auto *variantRow = new QHBoxLayout;
+  variantRow->addWidget(variant_);
+  variantRow->addWidget(info_, 1);
+  auto *buttons = new QHBoxLayout;
+  buttons->addWidget(tableToggle_);
+  buttons->addWidget(export_);
+  buttons->addWidget(open_);
+  buttons->addStretch(1);
+  buttons->addWidget(choose_);
   auto *split = new QSplitter(Qt::Vertical, this);
+  split->addWidget(view_);
   split->addWidget(table_);
-  split->addWidget(figSplit);
-  split->setStretchFactor(0, 1);
+  split->setStretchFactor(0, 3);
   split->setStretchFactor(1, 2);
   auto *layout = new QVBoxLayout(this);
-  layout->addLayout(top);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(12);
+  layout->addLayout(chipRow);
+  layout->addLayout(variantRow);
   layout->addWidget(split, 1);
+  layout->addLayout(buttons);
 
-  connect(figures_, &QListWidget::currentItemChanged, this,
-          [this](QListWidgetItem *cur, QListWidgetItem *) { showFigure(cur); });
+  connect(chips_, &QButtonGroup::idClicked, this,
+          &IndicatorsResultsPane::showIndicator);
+  connect(variant_, &QComboBox::currentIndexChanged, this, [this] {
+    showFigure(variant_->currentData().toString());
+  });
+  connect(tableToggle_, &QPushButton::toggled, table_, &QWidget::setVisible);
+  connect(export_, &QPushButton::clicked, this,
+          &IndicatorsResultsPane::exportFigure);
   connect(open_, &QPushButton::clicked, this,
           &IndicatorsResultsPane::openFolder);
   connect(choose_, &QPushButton::clicked, this,
           &IndicatorsResultsPane::chooseFolder);
   retranslate();
+  showIndicator(0);
 }
 
 void IndicatorsResultsPane::changeEvent(QEvent *e) {
@@ -140,8 +184,30 @@ void IndicatorsResultsPane::changeEvent(QEvent *e) {
 void IndicatorsResultsPane::retranslate() {
   ui::setEmptyHint(table_, tr("No results yet.\nRun the indicators, or open an "
                               "earlier run's folder."));
+  const QStringList names{tr("b-value"),
+                          tr("a-value"),
+                          tr("ΔM"),
+                          tr("E^(1/2)"),
+                          tr("η"),
+                          tr("μ"),
+                          tr("M_mean"),
+                          tr("Other")};
+  for (int i = 0; i < chipButtons_.size(); ++i)
+    chipButtons_[i]->setText(names.value(i));
+  chipButtons_.last()->setToolTip(
+      ui::helpText(tr("The elapsed time T and the annual event counts.")));
+  tableToggle_->setText(tr("Window table"));
+  export_->setText(tr("Export the figure…"));
   open_->setText(tr("Open folder"));
   choose_->setText(tr("Open an earlier run…"));
+  ui::setHelp(variant_, tr("The figure of the chosen indicator: alone, "
+                           "with each moving average, or with Bollinger "
+                           "bands."));
+  tableToggle_->setToolTip(ui::helpText(
+      tr("Shows or hides the table of the windows: one row per window with "
+         "every indicator and the risk label.")));
+  export_->setToolTip(
+      ui::helpText(tr("Saves a copy of the shown figure (PNG).")));
   open_->setToolTip(ui::helpText(
       tr("Opens the shown run's folder in the file manager.")));
   choose_->setToolTip(ui::helpText(
@@ -173,50 +239,87 @@ void IndicatorsResultsPane::showFolder(const QString &dir) {
     }
   }
   model_->setTable(table);
-  figures_->clear();
+  figures_.clear();
+  const QString prefix =
+      csvs.isEmpty() ? QString()
+                     : csvs.first().section(QStringLiteral("_pencereler"), 0,
+                                            0) +
+                           QLatin1Char('_');
   for (const QString &png :
        d.entryList({QStringLiteral("*.png")}, QDir::Files, QDir::Name)) {
     // The file name without the run's prefix: "b_value · MA 7".
-    QString label = QFileInfo(png).completeBaseName();
-    const QString prefix =
-        csvs.isEmpty()
-            ? QString()
-            : csvs.first().section(QStringLiteral("_pencereler"), 0, 0) +
-                  QLatin1Char('_');
-    if (!prefix.isEmpty() && label.startsWith(prefix))
-      label = label.mid(prefix.size());
+    QString key = QFileInfo(png).completeBaseName();
+    if (!prefix.isEmpty() && key.startsWith(prefix))
+      key = key.mid(prefix.size());
+    QString label = key;
     label.replace(QStringLiteral("_MA"), QStringLiteral("  ·  MA "));
     label.replace(QStringLiteral("_BB"), QStringLiteral("  ·  Bollinger "));
-    auto *item = new QListWidgetItem(label, figures_);
-    item->setToolTip(png);
-    item->setData(Qt::UserRole, d.filePath(png));
+    figures_.push_back({label, key, d.filePath(png)});
   }
-  view_->clearFigure();
   info_->setText(
       tr("%1: %n window(s), %2 figure(s)%3", nullptr, table.rows())
           .arg(d.dirName())
-          .arg(figures_->count())
+          .arg(figures_.size())
           .arg(note.isEmpty() ? QString() : QStringLiteral(" — ") + note));
-  if (figures_->count() > 0)
-    figures_->setCurrentRow(0);
+  showIndicator(std::max(0, chips_->checkedId()));
 }
 
-void IndicatorsResultsPane::showFigure(QListWidgetItem *item) {
-  if (!item) {
+void IndicatorsResultsPane::showIndicator(int index) {
+  const QStringList keys = indicatorKeys();
+  index = std::clamp(index, 0, int(keys.size()) - 1);
+  if (QAbstractButton *b = chips_->button(index))
+    b->setChecked(true);
+  const QString want = keys[index];
+  const QSignalBlocker block(variant_);
+  variant_->clear();
+  for (const Figure &f : std::as_const(figures_)) {
+    bool match = false;
+    if (!want.isEmpty())
+      match = f.key.startsWith(want);
+    else {
+      match = true;
+      for (const QString &k : keys)
+        if (!k.isEmpty() && f.key.startsWith(k))
+          match = false;
+    }
+    if (match)
+      variant_->addItem(f.label, f.path);
+  }
+  variant_->setEnabled(variant_->count() > 1);
+  variant_->setVisible(variant_->count() > 0);
+  showFigure(variant_->count() > 0 ? variant_->itemData(0).toString()
+                                   : QString());
+}
+
+void IndicatorsResultsPane::showFigure(const QString &path) {
+  shown_.clear();
+  const QImage img(path);
+  export_->setEnabled(!img.isNull());
+  if (path.isEmpty() || img.isNull()) {
     view_->clearFigure();
     return;
   }
-  const QImage img(item->data(Qt::UserRole).toString());
-  if (img.isNull()) {
-    view_->clearFigure();
-    return;
-  }
+  shown_ = path;
   view_->setFigure(
       [img](QPainter &p, const QRectF &r) {
         p.setRenderHint(QPainter::SmoothPixmapTransform);
         p.drawImage(r, img);
       },
       img.size());
+}
+
+void IndicatorsResultsPane::exportFigure() {
+  if (shown_.isEmpty())
+    return;
+  const QString to = QFileDialog::getSaveFileName(
+      this, tr("Export the figure"),
+      QDir::home().filePath(QFileInfo(shown_).fileName()),
+      tr("PNG (*.png)"));
+  if (to.isEmpty() || to == shown_)
+    return;
+  QFile::remove(to);
+  if (!QFile::copy(shown_, to))
+    info_->setText(tr("Could not write %1.").arg(to));
 }
 
 void IndicatorsResultsPane::openFolder() {

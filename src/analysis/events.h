@@ -38,6 +38,11 @@ std::vector<Event> loadEvents(const QString &path,
 // Code, latitude, longitude (and network, height, province, district when
 // present), as the AFAD station list or tdvms's embedded one. Throws.
 std::vector<Station> loadStations(const QString &path);
+// Writes events in the AFAD export's layout (Date as dd/MM/yyyy HH:MM:SS
+// in UTC, Latitude, Longitude, Depth, Type, Magnitude, Location, EventID),
+// which loadEvents() and every tool read. Throws std::runtime_error when the
+// file cannot be written.
+void writeAfadCsv(const std::vector<Event> &events, const QString &path);
 std::optional<Station> findStation(const std::vector<Station> &stations,
                                    const QString &code);
 

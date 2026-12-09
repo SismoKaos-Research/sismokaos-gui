@@ -1,6 +1,7 @@
 #include "analysis/events.h"
 
 #include <QDateTime>
+#include <QSaveFile>
 #include <QRegularExpression>
 #include <QTimeZone>
 
@@ -14,6 +15,40 @@
 #include "text/text.h"
 
 namespace skg::analysis {
+
+namespace {
+QString csvField(const QString &s) {
+  if (!s.contains(QLatin1Char(',')) && !s.contains(QLatin1Char('"')) &&
+      !s.contains(QLatin1Char('\n')))
+    return s;
+  QString q = s;
+  q.replace(QLatin1Char('"'), QLatin1String("\"\""));
+  return QLatin1Char('"') + q + QLatin1Char('"');
+}
+} // namespace
+
+void writeAfadCsv(const std::vector<Event> &events, const QString &path) {
+  QSaveFile f(path);
+  if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+    throw std::runtime_error(
+        QStringLiteral("cannot write %1").arg(path).toStdString());
+  f.write("Date,Latitude,Longitude,Depth,Type,Magnitude,Location,EventID\n");
+  for (const Event &e : events) {
+    const QDateTime t = QDateTime::fromMSecsSinceEpoch(
+        qint64(std::llround(e.epoch * 1000.0)), QTimeZone::UTC);
+    f.write(QStringLiteral("%1,%2,%3,%4,%5,%6,%7,%8\n")
+                .arg(t.toString(QStringLiteral("dd/MM/yyyy HH:mm:ss")),
+                     QString::number(e.lat, 'f', 4),
+                     QString::number(e.lon, 'f', 4),
+                     QString::number(e.depthKm, 'f', 1), csvField(e.type),
+                     QString::number(e.mag, 'f', 1), csvField(e.place),
+                     csvField(e.id))
+                .toUtf8());
+  }
+  if (!f.commit())
+    throw std::runtime_error(
+        QStringLiteral("cannot write %1").arg(path).toStdString());
+}
 
 std::vector<Event> loadEvents(const QString &path,
                               double catalogUtcOffsetHours) {
