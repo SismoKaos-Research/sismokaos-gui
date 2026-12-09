@@ -649,4 +649,27 @@ std::vector<int> Rng::choice(int n, int k, bool replace) {
   return p;
 }
 
+void useQuickGrids(Settings &s) {
+  s.logisticGrid = Grid{{"C", {1}}};
+  s.svmGrids = {{"svm_linear", Grid{{"C", {1}}}},
+                {"svm_poly", Grid{{"C", {1}}, {"degree", {3}}}},
+                {"svm_rbf",
+                 Grid{{"C", {1}}, {"gamma", {QStringLiteral("scale")}}}}};
+  s.treeGrids = {{"random_forest", Grid{{"n_estimators", {30}},
+                                        {"max_depth", {6}},
+                                        {"min_samples_leaf", {1}}}},
+                 {"gradient_boosting", Grid{{"n_estimators", {30}},
+                                            {"learning_rate", {0.1}},
+                                            {"max_depth", {2}}}},
+                 {"xgboost", Grid{{"n_estimators", {30}},
+                                  {"learning_rate", {0.1}},
+                                  {"max_depth", {3}}}}};
+  s.annGrid = Grid{{"hidden_layer_sizes", {QVariantList{8}}},
+                   {"batch_size", {256}},
+                   {"alpha", {0.001}},
+                   {"learning_rate_init", {0.001}}};
+  s.annMaxEpochs = 30;
+  s.svmMaxTrainWindows = 2000;
+}
+
 } // namespace skg::sfc

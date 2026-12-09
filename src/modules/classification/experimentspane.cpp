@@ -1,5 +1,6 @@
 #include "modules/classification/experimentspane.h"
 
+#include "core/card.h"
 #include "core/ui.h"
 
 #include <QCoreApplication>
@@ -175,9 +176,7 @@ QVariant TrialsModel::headerData(int s, Qt::Orientation o, int role) const {
 // --- pane
 // -----------------------------------------------------------------------------
 
-ExperimentsPane::ExperimentsPane(std::shared_ptr<ClassificationState> state,
-                                 QWidget *parent)
-    : QWidget(parent), state_(std::move(state)) {
+ExperimentsPane::ExperimentsPane(QWidget *parent) : QWidget(parent) {
   runsModel_ = new RunsModel(this);
   runs_ = new QTableView(this);
   runs_->setModel(runsModel_);
@@ -210,36 +209,49 @@ ExperimentsPane::ExperimentsPane(std::shared_ptr<ClassificationState> state,
   report_ = new QPushButton(this);
   remove_ = new QPushButton(this);
   openFolder_ = new QPushButton(this);
-  auto *bar = new QHBoxLayout;
-  bar->addWidget(refresh_);
-  bar->addWidget(report_);
-  bar->addWidget(openFolder_);
-  bar->addStretch(1);
-  bar->addWidget(remove_);
-  auto *top = new QWidget(this);
-  auto *tl = new QVBoxLayout(top);
-  tl->setContentsMargins(0, 0, 0, 0);
-  tl->addLayout(bar);
-  tl->addWidget(runs_, 1);
-  auto *left = new QWidget(this);
-  auto *ll = new QVBoxLayout(left);
-  ll->setContentsMargins(0, 0, 0, 0);
-  ll->addWidget(runInfo_);
-  ll->addWidget(trials_, 2);
-  ll->addWidget(files_, 3);
+  // The runs, with what can be done with them in the card's header.
+  runsCard_ = new Card(this);
+  runsCard_->setObjectName(QStringLiteral("experimentsCard"));
+  runsCard_->setIcon(QStringLiteral("classification"));
+  runsCard_->addAction(refresh_);
+  runsCard_->addAction(openFolder_);
+  runsCard_->addAction(remove_);
+  runsCard_->addAction(report_);
+  runsCard_->setBodyMargins(0);
+  runsCard_->body()->addWidget(runs_, 1);
+  runs_->setFrameShape(QFrame::NoFrame);
+  // The chosen run's models, and its figures beside them.
+  modelsCard_ = new Card(this);
+  modelsCard_->setObjectName(QStringLiteral("modelsCard"));
+  modelsCard_->setBodyMargins(12);
+  modelsCard_->body()->addWidget(runInfo_);
+  modelsCard_->body()->addWidget(trials_, 1);
+  filesCard_ = new Card(this);
+  filesCard_->setObjectName(QStringLiteral("figuresCard"));
+  filesCard_->setBodyMargins(12);
+  auto *files = new QSplitter(Qt::Horizontal, filesCard_);
+  files->setChildrenCollapsible(false);
+  files->addWidget(files_);
+  files->addWidget(stack_);
+  files->setStretchFactor(0, 1);
+  files->setStretchFactor(1, 3);
+  filesCard_->body()->addWidget(files, 1);
   auto *detail = new QSplitter(Qt::Horizontal, this);
-  detail->addWidget(left);
-  detail->addWidget(stack_);
+  detail->setChildrenCollapsible(false);
+  detail->addWidget(modelsCard_);
+  detail->addWidget(filesCard_);
   detail->setStretchFactor(0, 2);
   detail->setStretchFactor(1, 3);
   auto *split = new QSplitter(Qt::Vertical, this);
-  split->addWidget(top);
+  split->setChildrenCollapsible(false);
+  split->addWidget(runsCard_);
   split->addWidget(detail);
   split->setStretchFactor(0, 1);
   split->setStretchFactor(1, 3);
   auto *layout = new QVBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
   layout->addWidget(split);
+  ui::setLook(report_, ui::Look::Outline);
 
   connect(runs_->selectionModel(), &QItemSelectionModel::currentRowChanged,
           this, [this](const QModelIndex &cur, const QModelIndex &) {
@@ -259,16 +271,29 @@ ExperimentsPane::ExperimentsPane(std::shared_ptr<ClassificationState> state,
   retranslate();
 }
 
+void ExperimentsPane::setProject(const QString &dir,
+                                 const sfc::Settings &settings, bool readOnly,
+                                 const QString &label) {
+  projectDir_ = dir;
+  settings_ = settings;
+  readOnly_ = readOnly;
+  label_ = label;
+  retranslate();
+  refresh();
+}
+
 void ExperimentsPane::refresh() {
   const QString keep = runsModel_->at(runs_->currentIndex().row())
                            ? runsModel_->at(runs_->currentIndex().row())->run
                            : QString();
-  modelsDir_ = state_->projectDir.isEmpty()
-                   ? QString()
-                   : sfc::modelsDir(state_->projectDir, state_->settings);
+  modelsDir_ = projectDir_.isEmpty() ? QString()
+                                     : sfc::modelsDir(projectDir_, settings_);
   summaries_ = modelsDir_.isEmpty()
                    ? std::vector<sfc::RunSummary>()
-                   : sfc::summarize(modelsDir_, state_->settings.asMap());
+                   : sfc::summarize(modelsDir_, settings_.asMap());
+  remove_->setVisible(!readOnly_);
+  // Where the runs are, on hover: the path is too long for the header.
+  runsCard_->setToolTip(QDir::toNativeSeparators(modelsDir_));
   runsModel_->setRuns(summaries_);
   int row = 0;
   for (size_t i = 0; i < summaries_.size(); ++i)
@@ -363,7 +388,7 @@ void ExperimentsPane::writeReport() {
   if (modelsDir_.isEmpty())
     return;
   const QString path =
-      sfc::writeHtmlReport(state_->projectDir, state_->settings);
+      sfc::writeHtmlReport(projectDir_, settings_);
   if (QFileInfo::exists(path))
     QDesktopServices::openUrl(QUrl::fromLocalFile(path));
   else
@@ -377,6 +402,10 @@ void ExperimentsPane::changeEvent(QEvent *e) {
 }
 
 void ExperimentsPane::retranslate() {
+  runsCard_->setTitle(tr("Experiments"));
+  modelsCard_->setTitle(label_.isEmpty() ? tr("Models")
+                                         : tr("Models · %1").arg(label_));
+  filesCard_->setTitle(tr("Figures"));
   ui::setEmptyHint(
       runs_,
       tr("No experiments yet.\nChoose a project folder and run the steps."));

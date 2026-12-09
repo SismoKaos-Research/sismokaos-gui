@@ -1,227 +1,412 @@
-#include "studyui/studyinputs.h"
-#include "study/store.h"
-#include "study/runs.h"
 #include "modules/classification/classificationmodule.h"
 
-#include "core/ui.h"
-
-#include <QTimer>
-#include <QShowEvent>
 #include <QDir>
-#include <QEvent>
-#include <QFileDialog>
 #include <QFileInfo>
-#include <QFontDatabase>
-#include <QFormLayout>
-#include <QGroupBox>
-#include <QGuiApplication>
-#include <QHBoxLayout>
-#include <QLabel>
-#include <QLineEdit>
-#include <QListWidget>
-#include <QMessageBox>
-#include <QPlainTextEdit>
 #include <QPointer>
-#include <QPushButton>
-#include <QSplitter>
+#include <QSet>
 #include <QTabWidget>
+#include <QTimer>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 #include "analysis/label.h"
 #include "jobs/jobmodel.h"
 #include "jobs/taskjob.h"
-#include "modules/classification/experimentspane.h"
-#include "modules/classification/settingspane.h"
+#include "modules/classification/classificationsteps.h"
+#include "modules/study/comparepage.h"
 #include "sfc/experiments.h"
 #include "sfc/run.h"
+#include "study/activecase.h"
+#include "study/runs.h"
+#include "study/store.h"
+#include "studyui/studyinputs.h"
 
 namespace skg {
 
 namespace {
 const QString kProject = QStringLiteral("classification/project");
 const QString kSource = QStringLiteral("classification/source");
+const QString kQuick = QStringLiteral("classification/quick");
+const QString kBand = QStringLiteral("classification/band");
 } // namespace
 
-QWidget *ClassificationModule::createWidget(AppContext &ctx, QWidget *parent) {
-  return new ClassificationWidget(ctx, parent);
-}
+// ---------------------------------------------------------------- module
 
-ClassificationWidget::ClassificationWidget(AppContext ctx, QWidget *parent)
-    : QWidget(parent), ctx_(ctx),
-      state_(std::make_shared<ClassificationState>()) {
-  project_ = new QLineEdit(this);
-  projectBrowse_ = new QPushButton(QStringLiteral("…"), this);
-  projectBrowse_->setFixedWidth(32);
-  source_ = new QLineEdit(this);
-  sourceBrowse_ = new QPushButton(QStringLiteral("…"), this);
-  sourceBrowse_->setFixedWidth(32);
-  projectLabel_ = new QLabel(this);
-  sourceLabel_ = new QLabel(this);
-  status_ = new QLabel(this);
-  status_->setWordWrap(true);
-  dataInfo_ = new QLabel(this);
-  dataInfo_->setWordWrap(true);
-  auto line = [this](QWidget *a, QWidget *b) {
-    auto *w = new QWidget(this);
-    auto *l = new QHBoxLayout(w);
-    l->setContentsMargins(0, 0, 0, 0);
-    l->addWidget(a, 1);
-    l->addWidget(b);
-    return w;
+QList<Step> ClassificationModule::createSteps(AppContext &ctx,
+                                              QWidget *parent) {
+  // One controller for the four steps; it lives as long as any of them.
+  std::shared_ptr<ClassificationController> shared(
+      new ClassificationController(ctx));
+  ClassificationController *c = shared.get();
+  auto *dataset = new DatasetStep(c, parent);
+  auto *models = new ModelsStep(c, parent);
+  auto *tuning = new TuningStep(c, parent);
+  auto *results = new ResultsStep(c, parent);
+  for (MlStep *s : std::initializer_list<MlStep *>{dataset, models, tuning,
+                                                   results})
+    s->share(shared);
+  c->fill();
+  const auto step = [](const char *id, int order, QWidget *w,
+                       std::function<QString()> title,
+                       std::function<QString()> description) {
+    Step s;
+    s.id = QLatin1String(id);
+    s.group = groups::kMl;
+    s.order = order;
+    s.widget = w;
+    s.title = std::move(title);
+    s.description = std::move(description);
+    return s;
   };
-  auto *form = new QFormLayout;
-  form->addRow(projectLabel_, line(project_, projectBrowse_));
-  form->addRow(sourceLabel_, line(source_, sourceBrowse_));
-  form->addRow(QString(), dataInfo_);
+  return {
+      step("classification.dataset", 10, dataset,
+           [] { return tr("Dataset and classes"); },
+           [] {
+             return tr("The windows the models learn from, the classes of "
+                       "days before the event, and the split by day");
+           }),
+      step("classification.models", 20, models, [] { return tr("Models"); },
+           [] {
+             return tr("Which models are trained, and how the features are "
+                       "scaled");
+           }),
+      step("classification.tuning", 30, tuning, [] { return tr("Tuning"); },
+           [] {
+             return tr("How the best parameters are chosen, the steps of a "
+                       "run and the parameter grids");
+           }),
+      step("classification.results", 40, results,
+           [] { return tr("Results and comparison"); },
+           [] {
+             return tr("Every case's scores beside the baseline, then the "
+                       "experiments with their figures and report");
+           })};
+}
 
-  settingsPane_ = new SettingsPane(state_, this);
-  experimentsPane_ = new ExperimentsPane(state_, this);
-  steps_ = new QListWidget(this);
-  for (const QString &st : sfc::allSteps()) {
-    auto *item = new QListWidgetItem(st, steps_);
-    item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
-    item->setCheckState(Qt::Checked);
+QWidget *ClassificationModule::createWidget(AppContext &ctx, QWidget *parent) {
+  auto *tabs = new QTabWidget(parent);
+  for (const Step &s : createSteps(ctx, tabs))
+    tabs->addTab(s.widget, s.title());
+  return tabs;
+}
+
+// ------------------------------------------------------------ controller
+
+ClassificationController::ClassificationController(const AppContext &ctx,
+                                                   QObject *parent)
+    : QObject(parent), ctx_(ctx),
+      state_(std::make_shared<ClassificationState>()),
+      steps_(sfc::allSteps()) {
+  if (ctx_.settings) {
+    projectText_ = ctx_.settings->value(kProject).toString();
+    sourceText_ = ctx_.settings->value(kSource).toString();
+    quick_ = ctx_.settings->value(kQuick, false).toBool();
+    band_ = ctx_.settings->value(kBand).toString();
   }
-  steps_->setMaximumHeight(170);
-  save_ = new QPushButton(this);
-  run_ = new QPushButton(this);
-  stop_ = new QPushButton(this);
-  log_ = new QPlainTextEdit(this);
-  log_->setReadOnly(true);
-  log_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-  auto *runBox = new QGroupBox(this);
-  runBox->setTitle(tr("Run"));
-  auto *rl = new QVBoxLayout(runBox);
-  rl->addWidget(steps_);
-  auto *buttons = new QHBoxLayout;
-  buttons->addWidget(save_);
-  buttons->addStretch(1);
-  buttons->addWidget(run_);
-  buttons->addWidget(stop_);
-  rl->addLayout(buttons);
-  rl->addWidget(status_);
-  auto *runTab = new QWidget(this);
-  auto *rtl = new QVBoxLayout(runTab);
-  rtl->setContentsMargins(0, 0, 0, 0);
-  auto *split = new QSplitter(Qt::Horizontal, this);
-  split->addWidget(runBox);
-  split->addWidget(log_);
-  split->setStretchFactor(0, 1);
-  split->setStretchFactor(1, 2);
-  ui::persistSplitter(split, ctx_.settings,
-                      QStringLiteral("classification/split"));
-  rtl->addWidget(split);
-  tabs_ = new QTabWidget(this);
-  tabs_->addTab(settingsPane_, QString());
-  tabs_->addTab(runTab, QString());
-  tabs_->addTab(experimentsPane_, QString());
-  studyBar_ = new StudyInputsBar(ctx_.study, ctx_.settings,
-                                 QStringLiteral("classification/useStudy"),
-                                 StudyInputsBar::Needs::CaseAndStation,
-                                 study::kToolClassification, this);
-  auto *layout = new QVBoxLayout(this);
-  layout->addWidget(studyBar_);
-  layout->addLayout(form);
-  layout->addWidget(tabs_, 1);
+  // What the status and the run buttons say follows the study, the active
+  // case, the recipe chosen for the scores and the runs that end.
+  if (ctx_.study) {
+    connect(ctx_.study, &study::StudyStore::changed, this,
+            &ClassificationController::cellsChanged);
+    if (study::ActiveCase *a = ctx_.active ? ctx_.active
+                                           : study::ActiveCase::of(ctx_.study))
+      connect(a, &study::ActiveCase::changed, this,
+              &ClassificationController::cellsChanged);
+    if (CompareModel *m = CompareModel::of(ctx_))
+      connect(m, &CompareModel::choicesChanged, this,
+              &ClassificationController::cellsChanged);
+  }
+  if (ctx_.jobs)
+    connect(ctx_.jobs, &JobModel::jobFinished, this, [this](Job *job) {
+      if (job && job->tool() == study::kToolClassification)
+        emit cellsChanged();
+    });
+}
 
-  connect(projectBrowse_, &QPushButton::clicked, this,
-          &ClassificationWidget::chooseProject);
-  connect(project_, &QLineEdit::editingFinished, this,
-          [this] { setProject(project_->text()); });
-  connect(sourceBrowse_, &QPushButton::clicked, this,
-          &ClassificationWidget::chooseSource);
-  connect(source_, &QLineEdit::editingFinished, this,
-          &ClassificationWidget::loadSource);
-  connect(settingsPane_, &SettingsPane::edited, this, [this] {
-    QString err;
-    if (settingsPane_->apply(&err))
-      rebuildDataset();
-    else
-      say(err, true);
+void ClassificationController::addPart(
+    QObject *owner, std::function<void(const sfc::Settings &)> fill,
+    std::function<bool(sfc::Settings &, QString *)> read) {
+  parts_ << Part{owner, std::move(fill), std::move(read)};
+}
+
+void ClassificationController::fill() {
+  for (const Part &p : std::as_const(parts_))
+    if (p.owner && p.fill)
+      p.fill(state_->settings);
+  emit settingsFilled();
+}
+
+bool ClassificationController::apply(QString *error) {
+  sfc::Settings s = state_->settings;
+  for (const Part &p : std::as_const(parts_))
+    if (p.owner && p.read && !p.read(s, error))
+      return false;
+  try {
+    s.labelToClass();
+  } catch (const std::exception &e) {
+    if (error)
+      *error = QString::fromUtf8(e.what());
+    return false;
+  }
+  state_->settings = s;
+  return true;
+}
+
+void ClassificationController::edited() {
+  QString err;
+  if (apply(&err))
+    rebuildDataset();
+  else
+    say(err, true);
+}
+
+void ClassificationController::say(const QString &message, bool warning) {
+  message_ = message;
+  warns_ = warning;
+  emit messageChanged();
+}
+
+// ------------------------------------------------------------ the study
+
+void ClassificationController::setStudyBar(StudyInputsBar *bar) {
+  studyBar_ = bar;
+  connect(bar, &StudyInputsBar::inputsChanged, this,
+          &ClassificationController::applyStudyInputs);
+  connect(bar, &StudyInputsBar::inputsChanged, this,
+          &ClassificationController::cellsChanged);
+  connect(bar, &StudyInputsBar::recipeRequested, this, [this] {
+    if (studyBar_)
+      studyBar_->saveRecipe(recipeSettings());
   });
-  connect(save_, &QPushButton::clicked, this,
-          &ClassificationWidget::saveProject);
-  connect(run_, &QPushButton::clicked, this, &ClassificationWidget::startRun);
-  connect(stop_, &QPushButton::clicked, this, &ClassificationWidget::stop);
-  connect(studyBar_, &StudyInputsBar::inputsChanged, this,
-          &ClassificationWidget::applyStudyInputs);
-  connect(studyBar_, &StudyInputsBar::recipeRequested, this,
-          [this] { studyBar_->saveRecipe(recipeSettings()); });
-  retranslate();
-  // The last project and table are read on first show (showEvent).
-  project_->setText(ctx_.settings->value(kProject).toString());
-  source_->setText(ctx_.settings->value(kSource).toString());
-  updateControls();
 }
 
-void ClassificationWidget::say(const QString &message, bool warning) {
-  status_->setText(message);
-  status_->setStyleSheet(warning ? QStringLiteral("color: #a00;") : QString());
+bool ClassificationController::usingStudy() const {
+  return studyBar_ && studyBar_->active() && studyBar_->study();
 }
 
-void ClassificationWidget::chooseProject() {
-  const QString start =
-      project_->text().isEmpty() ? QDir::homePath() : project_->text();
-  const QString dir = QFileDialog::getExistingDirectory(
-      this, tr("Project folder (project.toml lives here)"), start);
-  if (dir.isEmpty())
+QString ClassificationController::recipeId() const {
+  if (!ctx_.study || !ctx_.study->isOpen())
+    return {};
+  const study::Study &s = ctx_.study->study();
+  if (CompareModel *m = CompareModel::of(ctx_))
+    if (const study::Recipe *r = s.findRecipe(m->scoreRecipe());
+        r && r->tool == study::kToolClassification)
+      return r->id;
+  for (const study::Recipe &r : s.recipes)
+    if (r.tool == study::kToolClassification)
+      return r.id;
+  return {};
+}
+
+QString ClassificationController::cellStatus(Pill::Kind *kind) const {
+  *kind = Pill::Kind::Missing;
+  if (!ctx_.study || !ctx_.study->isOpen())
+    return {};
+  const study::Study &s = ctx_.study->study();
+  const study::Recipe *r = s.findRecipe(recipeId());
+  study::ActiveCase *a =
+      ctx_.active ? ctx_.active : study::ActiveCase::of(ctx_.study);
+  const study::Case *c = a ? a->currentCase() : nullptr;
+  if (!r)
+    return tr("no classification recipe yet");
+  if (!c || a->station().isEmpty())
+    return {};
+  const study::Cell cell = study::cellOf(s, *c, a->station(), *r);
+  QString word;
+  switch (cell.state) {
+  case study::CellState::Done:
+    *kind = Pill::Kind::Ok;
+    word = tr("✓ done");
+    break;
+  case study::CellState::Stale:
+    *kind = Pill::Kind::Stale;
+    word = tr("↻ stale");
+    break;
+  case study::CellState::Failed:
+    *kind = Pill::Kind::Failed;
+    word = tr("✕ failed");
+    break;
+  case study::CellState::Blocked:
+    word = tr("⏸ waiting");
+    break;
+  case study::CellState::Missing:
+    word = tr("○ missing");
+    break;
+  case study::CellState::NotApplicable:
+    return {};
+  }
+  return tr("%1 · %2").arg(r->name, word);
+}
+
+int ClassificationController::cellsToRun() const {
+  if (!ctx_.study || !ctx_.study->isOpen())
+    return 0;
+  const study::Study &s = ctx_.study->study();
+  const study::Recipe *r = s.findRecipe(recipeId());
+  if (!r)
+    return 0;
+  int n = 0;
+  for (const study::Case &c : s.cases)
+    for (const study::StationRef &st : c.stations) {
+      const study::CellState state = study::cellOf(s, c, st.code, *r).state;
+      n += state == study::CellState::Missing ||
+                   state == study::CellState::Stale ||
+                   state == study::CellState::Failed
+               ? 1
+               : 0;
+    }
+  return n;
+}
+
+void ClassificationController::runRecipe(bool oneCell) {
+  const QString id = recipeId();
+  if (!ctx_.nav || id.isEmpty())
     return;
-  project_->setText(dir);
-  setProject(dir);
+  QVariantMap args{{QStringLiteral("runRecipe"), id}};
+  if (oneCell) {
+    study::ActiveCase *a =
+        ctx_.active ? ctx_.active : study::ActiveCase::of(ctx_.study);
+    if (!a || a->caseId().isEmpty() || a->station().isEmpty())
+      return;
+    args.insert(QStringLiteral("case"), a->caseId());
+    args.insert(QStringLiteral("station"), a->station());
+  }
+  // What the request adds: started jobs and cells that wait their turn.
+  const auto going = [this] {
+    return (ctx_.jobs ? ctx_.jobs->rowCount() : 0) +
+           (ctx_.queue ? ctx_.queue->waiting() : 0);
+  };
+  const int before = going();
+  ctx_.nav->show(QStringLiteral("runs"), args);
+  const int added = std::max(0, going() - before);
+  const study::Recipe *r = ctx_.study->study().findRecipe(id);
+  const QString name = r ? r->name : id;
+  if (added > 0)
+    say(tr("\"%1\": %n cell(s) started or queued. The strip at the bottom "
+           "shows how they go; Home's Runs tab has every cell.",
+           nullptr, added)
+            .arg(name));
+  else
+    say(tr("\"%1\": nothing was started. The cells are done, running, "
+           "queued or waiting for something (Home's Runs tab says what).")
+            .arg(name));
+  emit cellsChanged();
 }
 
-void ClassificationWidget::setProject(const QString &dir) {
-  state_->projectDir = dir.trimmed();
+QString ClassificationController::studyTable() const {
+  if (!studyBar_)
+    return {};
+  const study::Study *s = studyBar_->study();
+  const study::Case *c = studyBar_->currentCase();
+  const study::StationRef *st = studyBar_->currentStation();
+  if (!s || !c || !st)
+    return {};
+  // The features recipe the classification recipe builds on, else the
+  // first whose run on this station is finished.
+  QString wanted;
+  if (const study::Recipe *r = s->findRecipe(recipeId()))
+    wanted = r->settings.value(QStringLiteral("features_recipe")).toString();
+  const QString name = band_.isEmpty() ? QStringLiteral("features")
+                                       : QStringLiteral("features_") + band_;
+  for (int pass = 0; pass < 2; ++pass)
+    for (const study::Recipe &r : s->recipes) {
+      if (r.tool != study::kToolFeatures ||
+          (pass == 0 && r.id != wanted) || (pass == 1 && r.id == wanted))
+        continue;
+      const study::Cell cell = study::cellOf(*s, *c, st->code, r);
+      if (cell.state != study::CellState::Done || !cell.record)
+        continue;
+      const QString rel = cell.record->outputs.value(name).toString();
+      if (!rel.isEmpty())
+        return QDir(cell.dir).filePath(rel);
+    }
+  return {};
+}
+
+void ClassificationController::setBand(const QString &band) {
+  if (band == band_)
+    return;
+  band_ = band;
+  if (ctx_.settings)
+    ctx_.settings->setValue(kBand, band_);
+  applyStudyInputs();
+}
+
+void ClassificationController::applyStudyInputs() {
+  if (!studyBar_)
+    return;
+  const study::Study *s = studyBar_->study();
+  const study::Case *c = studyBar_->currentCase();
+  const study::StationRef *st = studyBar_->currentStation();
+  if (!s || !c || !st)
+    return;
+  // The event and the station are the case's.
+  state_->settings.station = st->code;
+  state_->settings.earthquakeName = c->id;
+  state_->settings.eqDate = c->time.date();
+  state_->settings.eqCutoffHour = c->time.time().hour();
+  fill();
+  const QString table = studyTable();
+  if (!table.isEmpty() && sourceText_ != table) {
+    sourceText_ = table;
+    emit projectChanged();
+    if (shownOnce_)
+      loadSource();
+  } else if (shownOnce_) {
+    rebuildDataset();
+  }
+}
+
+// -------------------------------------------------------- the hand project
+
+void ClassificationController::setProject(const QString &dir) {
+  projectText_ = dir.trimmed();
+  state_->projectDir = projectText_;
   state_->projectFile = state_->projectDir.isEmpty()
                             ? QString()
                             : QDir(state_->projectDir).filePath("project.toml");
-  if (!state_->projectDir.isEmpty())
+  if (!state_->projectDir.isEmpty() && ctx_.settings)
     ctx_.settings->setValue(kProject, state_->projectDir);
   if (!state_->projectFile.isEmpty() &&
       QFileInfo::exists(state_->projectFile)) {
     try {
       state_->settings = sfc::Settings::load(state_->projectFile);
-      say(tr("Loaded %1").arg(state_->projectFile));
+      // Said for the hand-made project only; with the study it is behind
+      // the "without a study" switch.
+      if (!usingStudy())
+        say(tr("Loaded %1").arg(state_->projectFile));
     } catch (const std::exception &e) {
       say(tr("Cannot read %1: %2")
               .arg(state_->projectFile, QString::fromUtf8(e.what())),
           true);
     }
-  } else if (!state_->projectDir.isEmpty())
+  } else if (!state_->projectDir.isEmpty() && !usingStudy())
     say(tr("New project: the settings are the defaults until you save "
            "project.toml."));
+  emit projectChanged();
   // sfc's own feature table, when the project has one
   const QString table = sfc::resultsDir(state_->projectDir, state_->settings) +
                         '/' + state_->settings.station +
                         QStringLiteral("_N_features_labeled.csv");
-  if (source_->text().isEmpty() && QFileInfo::exists(table)) {
-    source_->setText(table);
+  if (sourceText_.isEmpty() && QFileInfo::exists(table)) {
+    sourceText_ = table;
     loadSource();
   } else
     rebuildDataset();
-  settingsPane_->refresh();
-  experimentsPane_->refresh();
-  updateControls();
+  fill();
+  emit experimentsChanged();
+  emit runningChanged(); // what can be run
 }
 
-void ClassificationWidget::chooseSource() {
-  const QString start =
-      source_->text().isEmpty()
-          ? (state_->projectDir.isEmpty() ? QDir::homePath()
-                                          : state_->projectDir)
-          : QFileInfo(source_->text()).absolutePath();
-  const QString p = QFileDialog::getOpenFileName(
-      this, tr("Labelled windows or a feature table"), start,
-      tr("sfc feature tables (*_features_labeled.csv);;fx feature tables "
-         "(*.npy *.csv);;All files (*)"));
-  if (p.isEmpty())
-    return;
-  source_->setText(p);
+void ClassificationController::setSource(const QString &path) {
+  sourceText_ = path.trimmed();
+  emit projectChanged();
   loadSource();
 }
 
-void ClassificationWidget::loadSource() {
-  const QString path = source_->text().trimmed();
+void ClassificationController::loadSource() {
+  const QString path = sourceText_;
   state_->sourcePath = path;
   state_->table.reset();
   state_->tableColumns.clear();
@@ -230,18 +415,20 @@ void ClassificationWidget::loadSource() {
     rebuildDataset();
     return;
   }
-  ctx_.settings->setValue(kSource, path);
-  state_->sourceIsSfcCsv = path.endsWith(QLatin1String("_features_labeled.csv"));
+  if (ctx_.settings && !usingStudy())
+    ctx_.settings->setValue(kSource, path);
+  state_->sourceIsSfcCsv =
+      path.endsWith(QLatin1String("_features_labeled.csv"));
   if (state_->sourceIsSfcCsv) {
-    settingsPane_->refresh();
+    fill();
     rebuildDataset();
     return;
   }
   // A feature table can be hundreds of megabytes: read it as a job, not on
   // the interface's thread.
-  dataInfo_->setText(tr("Reading %1…").arg(QFileInfo(path).fileName()));
-  updateControls();
-  QPointer<ClassificationWidget> self(this);
+  dataInfo_ = tr("Reading %1…").arg(QFileInfo(path).fileName());
+  emit datasetChanged();
+  QPointer<ClassificationController> self(this);
   auto table = std::make_shared<std::optional<fx::NpyTable>>();
   ctx_.jobs->add(new TaskJob(
       tr("Read the feature table"), QStringLiteral("sfc"),
@@ -264,7 +451,7 @@ void ClassificationWidget::loadSource() {
       }));
 }
 
-void ClassificationWidget::sourceLoaded(
+void ClassificationController::sourceLoaded(
     const QString &path, std::shared_ptr<std::optional<fx::NpyTable>> table,
     const QString &error) {
   if (state_->sourcePath != path)
@@ -291,96 +478,47 @@ void ClassificationWidget::sourceLoaded(
         state_->settings.featureColumns = defaults;
     }
   }
-  settingsPane_->refresh();
+  fill();
   rebuildDataset();
 }
 
-void ClassificationWidget::showEvent(QShowEvent *e) {
-  QWidget::showEvent(e);
+void ClassificationController::shown() {
   if (shownOnce_)
     return;
   shownOnce_ = true;
-  // What was open last is read when the page is first looked at, not while
+  // What was open last is read when a step is first looked at, not while
   // the application starts.
   QTimer::singleShot(0, this, [this] {
-    const QString saved = ctx_.settings->value(kProject).toString();
-    if (!saved.isEmpty()) {
-      project_->setText(saved);
+    const QString saved =
+        ctx_.settings ? ctx_.settings->value(kProject).toString() : QString();
+    if (!saved.isEmpty())
       setProject(saved);
-    }
-    if (source_->text().isEmpty())
-      source_->setText(ctx_.settings->value(kSource).toString());
+    if (sourceText_.isEmpty() && ctx_.settings)
+      sourceText_ = ctx_.settings->value(kSource).toString();
     applyStudyInputs();
-    if (!source_->text().isEmpty() && state_->sourcePath != source_->text())
+    if (!sourceText_.isEmpty() && state_->sourcePath != sourceText_)
       loadSource();
-    updateControls();
+    emit projectChanged();
+    emit runningChanged();
   });
 }
 
-void ClassificationWidget::applyStudyInputs() {
-  const study::Study *s = studyBar_->study();
-  const study::Case *c = studyBar_->currentCase();
-  const study::StationRef *st = studyBar_->currentStation();
-  if (!s || !c || !st)
-    return;
-  // The event and the station are the case's.
-  state_->settings.station = st->code;
-  state_->settings.earthquakeName = c->id;
-  state_->settings.eqDate = c->time.date();
-  state_->settings.eqCutoffHour = c->time.time().hour();
-  settingsPane_->refresh();
-  const QString table = studyBar_->featureTable();
-  if (!table.isEmpty() && source_->text() != table) {
-    source_->setText(table);
-    if (shownOnce_)
-      loadSource();
-  } else if (shownOnce_) {
-    rebuildDataset();
-  }
-}
-
-QVariantMap ClassificationWidget::recipeSettings() const {
-  const sfc::Settings &st = state_->settings;
-  QVariantList classes, models, columns;
-  int perClass = 0;
-  for (const sfc::ClassRow &row : st.classTable) {
-    classes << QStringLiteral("%1-%2").arg(row.firstDay).arg(row.lastDay);
-    perClass = std::max(perClass, row.count);
-  }
-  for (const QString &m : st.modelsToRun)
-    models << m;
-  for (const QString &c : st.featureColumns)
-    columns << c;
-  QVariantMap out{{QStringLiteral("classes"), classes},
-                  {QStringLiteral("days_per_class"), std::max(1, perClass)},
-                  {QStringLiteral("models"), models},
-                  {QStringLiteral("feature_columns"), columns},
-                  {QStringLiteral("train_size"), st.trainSize},
-                  {QStringLiteral("val_size"), st.valSize},
-                  {QStringLiteral("scaler"), st.scaler},
-                  {QStringLiteral("random_seed"), st.randomSeed},
-                  {QStringLiteral("cv_folds"), st.cvFolds.value_or(0)}};
-  // It builds on the study's features recipe, when there is one already.
-  if (const study::Study *s = studyBar_->study())
-    for (const study::Recipe &r : s->recipes)
-      if (r.tool == study::kToolFeatures) {
-        out.insert(QStringLiteral("features_recipe"), r.id);
-        break;
-      }
-  return out;
-}
-
-void ClassificationWidget::rebuildDataset() {
+void ClassificationController::rebuildDataset() {
   state_->dataset.reset();
   state_->dataLog.clear();
   const sfc::Settings &s = state_->settings;
   if (state_->sourcePath.isEmpty() || !QFileInfo::exists(state_->sourcePath)) {
-    dataInfo_->setText(
-        tr("Choose the labelled windows: sfc's "
-           "<STATION>_N_features_labeled.csv, or a feature table "
-           "from the Features tab, which the class table around the event then "
-           "labels."));
-    updateControls();
+    dataInfo_ =
+        usingStudy()
+            ? tr("No feature table for this station yet: run the study's "
+                 "features recipe on it (Home's Runs tab), or choose another "
+                 "station above.")
+            : tr("Choose the labelled windows: sfc's "
+                 "<STATION>_N_features_labeled.csv, or a feature table "
+                 "from the Features tab, which the class table around the "
+                 "event then labels.");
+    emit datasetChanged();
+    emit runningChanged();
     return;
   }
   try {
@@ -403,9 +541,10 @@ void ClassificationWidget::rebuildDataset() {
                              .arg(state_->dataset->rows());
     }
   } catch (const std::exception &e) {
-    dataInfo_->setText(
-        tr("Cannot build the dataset: %1").arg(QString::fromUtf8(e.what())));
-    updateControls();
+    dataInfo_ =
+        tr("Cannot build the dataset: %1").arg(QString::fromUtf8(e.what()));
+    emit datasetChanged();
+    emit runningChanged();
     return;
   }
   if (state_->dataset) {
@@ -416,19 +555,18 @@ void ClassificationWidget::rebuildDataset() {
     QStringList perLabel;
     for (auto it = days.begin(); it != days.end(); ++it)
       perLabel << QStringLiteral("%1: %2").arg(it.key()).arg(it.value().size());
-    dataInfo_->setText(
+    dataInfo_ =
         tr("%n window(s), %1 features; days per label %2", nullptr, d.rows())
             .arg(d.nFeatures())
-            .arg(perLabel.join(", ")));
-    if (!state_->dataLog.isEmpty())
-      dataInfo_->setToolTip(state_->dataLog.join('\n'));
+            .arg(perLabel.join(", "));
   }
-  updateControls();
+  emit datasetChanged();
+  emit runningChanged();
 }
 
-void ClassificationWidget::saveProject() {
+void ClassificationController::saveProject() {
   QString err;
-  if (!settingsPane_->apply(&err)) {
+  if (!apply(&err)) {
     say(err, true);
     return;
   }
@@ -441,14 +579,45 @@ void ClassificationWidget::saveProject() {
     say(tr("Saved %1").arg(state_->projectFile));
   else
     say(tr("Cannot write %1").arg(state_->projectFile), true);
-  experimentsPane_->refresh();
+  emit experimentsChanged();
 }
 
-void ClassificationWidget::startRun() {
+void ClassificationController::setStepOn(const QString &step, bool on) {
+  QStringList next;
+  for (const QString &st : sfc::allSteps())
+    if (st == step ? on : steps_.contains(st))
+      next << st;
+  if (next == steps_)
+    return;
+  steps_ = next;
+  emit stepsChanged();
+}
+
+void ClassificationController::setQuick(bool on) {
+  if (on == quick_)
+    return;
+  quick_ = on;
+  if (ctx_.settings)
+    ctx_.settings->setValue(kQuick, on);
+  emit settingsFilled(); // the grids shown are others
+}
+
+sfc::Settings ClassificationController::effectiveSettings() const {
+  sfc::Settings s = state_->settings;
+  if (quick_)
+    sfc::useQuickGrids(s);
+  return s;
+}
+
+bool ClassificationController::canRun() const {
+  return !running_ && state_->dataset && !state_->projectDir.isEmpty();
+}
+
+void ClassificationController::startRun() {
   if (running_)
     return;
   QString err;
-  if (!settingsPane_->apply(&err)) {
+  if (!apply(&err)) {
     say(err, true);
     return;
   }
@@ -461,15 +630,12 @@ void ClassificationWidget::startRun() {
     say(tr("No labelled windows to train on."), true);
     return;
   }
-  QStringList steps;
-  for (int i = 0; i < steps_->count(); ++i)
-    if (steps_->item(i)->checkState() == Qt::Checked)
-      steps << steps_->item(i)->text();
+  const QStringList steps = steps_;
   if (steps.isEmpty()) {
     say(tr("Tick at least one step."), true);
     return;
   }
-  const sfc::Settings s = state_->settings;
+  const sfc::Settings s = effectiveSettings();
   sfc::Dataset d = *state_->dataset;
   QStringList prepLog;
   try {
@@ -491,11 +657,10 @@ void ClassificationWidget::startRun() {
                         QStringLiteral("_N_features_labeled.csv"),
                     *state_->dataset, s);
   }
-  log_->clear();
+  emit logCleared();
   for (const QString &l : state_->dataLog + prepLog)
-    log_->appendPlainText(l);
+    emit logLine(l);
   const QString projectDir = state_->projectDir;
-  QPointer<ClassificationWidget> self(this);
   auto *job = new TaskJob(
       tr("sfc run %1").arg(s.runName), QStringLiteral("sfc"),
       tr("%1 on %n window(s)", nullptr, d.rows()).arg(steps.join(", ")),
@@ -515,72 +680,58 @@ void ClassificationWidget::startRun() {
       });
   running_ = ctx_.jobs->add(job);
   connect(running_, &Job::lineReceived, this,
-          [this](const QString &l) { log_->appendPlainText(l); });
+          [this](const QString &l) { emit logLine(l); });
   connect(running_, &Job::stateChanged, this, [this] {
     if (running_ && running_->state() != Job::State::Running) {
       running_ = nullptr;
-      experimentsPane_->refresh();
-      updateControls();
+      emit experimentsChanged();
+      emit runningChanged();
     }
   });
-  tabs_->setCurrentIndex(1);
-  updateControls();
+  emit runningChanged();
 }
 
-void ClassificationWidget::stop() {
+void ClassificationController::stop() {
   if (running_)
     running_->cancel();
 }
 
-void ClassificationWidget::updateControls() {
-  const bool idle = running_ == nullptr;
-  run_->setEnabled(idle && state_->dataset && !state_->projectDir.isEmpty());
-  stop_->setEnabled(!idle);
-  save_->setEnabled(!state_->projectDir.isEmpty());
-}
-
-void ClassificationWidget::changeEvent(QEvent *e) {
-  if (e->type() == QEvent::LanguageChange)
-    retranslate();
-  QWidget::changeEvent(e);
-}
-
-void ClassificationWidget::retranslate() {
-  projectLabel_->setText(tr("Project folder"));
-  sourceLabel_->setText(tr("Labelled windows"));
-  project_->setPlaceholderText(
-      tr("the folder with project.toml; results/ is written under it"));
-  source_->setPlaceholderText(tr("<STATION>_N_features_labeled.csv from sfc, "
-                                 "or an fx feature table (.npy/.csv)"));
-  save_->setText(tr("Save project.toml"));
-  run_->setText(tr("Run"));
-  ui::setPrimary(run_);
-  log_->setPlaceholderText(tr("The run log appears here."));
-  stop_->setText(tr("Stop"));
-  tabs_->setTabText(0, tr("Settings"));
-  tabs_->setTabText(1, tr("Run"));
-  tabs_->setTabText(2, tr("Experiments"));
-
-  ui::setHelp({projectLabel_, project_, projectBrowse_},
-              tr("The folder that holds project.toml. Results are written "
-                 "under results/<station>/<event>/ inside it. A new folder "
-                 "starts from the defaults."));
-  ui::setHelp({sourceLabel_, source_, sourceBrowse_},
-              tr("The table of windows to classify: sfc's labelled CSV, or "
-                 "a feature table from the Features page, which is then "
-                 "labelled by the class table in the settings."));
-  save_->setToolTip(ui::helpText(
-      tr("Writes the settings shown to project.toml in the project "
-         "folder.")));
-  steps_->setToolTip(ui::helpText(
-      tr("The steps of a run, in fixed order; tick the ones to do. split "
-         "divides the days into training, validation and test; baseline, "
-         "ann and trees train the models; compare puts their scores side "
-         "by side; the others write figures.")));
-  run_->setToolTip(ui::helpText(
-      tr("Runs the ticked steps as a job. The log shows every parameter "
-         "combination with its validation score.")));
-  stop_->setToolTip(ui::helpText(tr("Stops the run.")));
+QVariantMap ClassificationController::recipeSettings() const {
+  const sfc::Settings &st = state_->settings;
+  QVariantList classes, models, columns;
+  int perClass = 0;
+  for (const sfc::ClassRow &row : st.classTable) {
+    classes << QStringLiteral("%1-%2").arg(row.firstDay).arg(row.lastDay);
+    perClass = std::max(perClass, row.count);
+  }
+  // Every model that is ticked: the baseline, the trees, and the network
+  // when its step is on.
+  for (const QString &m : st.modelsToRun + st.treeModelsToRun)
+    models << m;
+  if (steps_.contains(QStringLiteral("ann")))
+    models << QStringLiteral("ann");
+  for (const QString &c : st.featureColumns)
+    columns << c;
+  QVariantMap out{{QStringLiteral("classes"), classes},
+                  {QStringLiteral("days_per_class"), std::max(1, perClass)},
+                  {QStringLiteral("models"), models},
+                  {QStringLiteral("feature_columns"), columns},
+                  {QStringLiteral("train_size"), st.trainSize},
+                  {QStringLiteral("val_size"), st.valSize},
+                  {QStringLiteral("scaler"), st.scaler},
+                  {QStringLiteral("random_seed"), st.randomSeed},
+                  {QStringLiteral("cv_folds"), st.cvFolds.value_or(0)},
+                  {QStringLiteral("quick"), quick_},
+                  {QStringLiteral("band"), band_}};
+  // It builds on the study's features recipe, when there is one already.
+  if (studyBar_)
+    if (const study::Study *s = studyBar_->study())
+      for (const study::Recipe &r : s->recipes)
+        if (r.tool == study::kToolFeatures) {
+          out.insert(QStringLiteral("features_recipe"), r.id);
+          break;
+        }
+  return out;
 }
 
 } // namespace skg

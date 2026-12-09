@@ -879,29 +879,8 @@ sfc::Settings sfcSettings(const Case &c, const QString &station,
     s.runSteps << QStringLiteral("trees");
   s.runSteps << QStringLiteral("compare");
 
-  if (boolOf(r, "quick", false)) {
-    // One small setting per model: for a first look and for the tests.
-    s.logisticGrid = sfc::Grid{{"C", {1}}};
-    s.svmGrids = {{"svm_linear", sfc::Grid{{"C", {1}}}},
-                  {"svm_poly", sfc::Grid{{"C", {1}}, {"degree", {3}}}},
-                  {"svm_rbf", sfc::Grid{{"C", {1}},
-                                        {"gamma", {QStringLiteral("scale")}}}}};
-    s.treeGrids = {{"random_forest", sfc::Grid{{"n_estimators", {30}},
-                                               {"max_depth", {6}},
-                                               {"min_samples_leaf", {1}}}},
-                   {"gradient_boosting", sfc::Grid{{"n_estimators", {30}},
-                                                   {"learning_rate", {0.1}},
-                                                   {"max_depth", {2}}}},
-                   {"xgboost", sfc::Grid{{"n_estimators", {30}},
-                                         {"learning_rate", {0.1}},
-                                         {"max_depth", {3}}}}};
-    s.annGrid = sfc::Grid{{"hidden_layer_sizes", {QVariantList{8}}},
-                          {"batch_size", {256}},
-                          {"alpha", {0.001}},
-                          {"learning_rate_init", {0.001}}};
-    s.annMaxEpochs = 30;
-    s.svmMaxTrainWindows = 2000;
-  }
+  if (boolOf(r, "quick", false))
+    sfc::useQuickGrids(s); // one small setting per model: a first look
   return s;
 }
 
