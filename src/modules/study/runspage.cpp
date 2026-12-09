@@ -33,7 +33,9 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSplitter>
 #include <QStackedWidget>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTimer>
@@ -46,6 +48,7 @@
 #include <exception>
 #include <iterator>
 
+#include "core/card.h"
 #include "core/theme.h"
 #include "core/defaults.h"
 #include "core/ui.h"
@@ -177,8 +180,10 @@ RunMatrix::RunMatrix(Theme *theme, QWidget *parent)
 
 void RunMatrix::setContents(const QStringList &rowLabels,
                             const QList<QPair<QString, QString>> &columns,
-                            const QList<QList<MatrixCell>> &cells) {
+                            const QList<QList<MatrixCell>> &cells,
+                            const QList<RowName> &names) {
   rows_ = rowLabels;
+  names_ = names.size() == rowLabels.size() ? names : QList<RowName>{};
   columns_ = columns;
   cells_ = cells;
   if (row_ >= rows_.size())
@@ -321,102 +326,167 @@ QString RunMatrix::stateText(const MatrixCell &c) {
 }
 
 void RunMatrix::paintEvent(QPaintEvent *) {
+  // A table on its card (the page's Card draws the frame): a heading band,
+  // a line between the rows, the case and its station on the left, and each
+  // cell's state as a pill with its glyph and word (core/pill.h's colours).
   QPainter p(this);
   p.setRenderHint(QPainter::Antialiasing);
   const auto col = [this](const char *t) {
     return theme_->color(QLatin1String(t));
   };
-  const QRectF r = QRectF(rect()).adjusted(1, 1, -1, -1);
-  QPainterPath card;
-  card.addRoundedRect(r, 8, 8);
-  p.fillPath(card, col("surface"));
-  p.setPen(col("border"));
-  p.drawPath(card);
-
   QFont bold = font();
   bold.setWeight(QFont::DemiBold);
   QFont small = font();
   small.setPointSizeF(small.pointSizeF() * 0.85);
+  QFont pill = small;
+  pill.setWeight(QFont::Bold);
+  const bool twoNames = !names_.isEmpty();
+  const double caseWidth = twoNames ? kLabelWidth - 90 : kLabelWidth;
 
+  // The heading band.
+  p.setPen(Qt::NoPen);
+  p.setBrush(col("surface2"));
+  p.drawRect(QRectF(0, 0, width(), kHeaderHeight - 4));
+  p.setPen(col("border"));
+  p.drawLine(QPointF(0, kHeaderHeight - 4), QPointF(width(), kHeaderHeight - 4));
+  p.setFont(bold);
+  p.setPen(col("strong"));
+  if (twoNames) {
+    p.drawText(QRectF(16, 0, caseWidth - 20, kHeaderHeight - 4),
+               Qt::AlignLeft | Qt::AlignVCenter, tr("Case"));
+    p.drawText(QRectF(caseWidth, 0, kLabelWidth - caseWidth - 4,
+                      kHeaderHeight - 4),
+               Qt::AlignLeft | Qt::AlignVCenter, tr("Station"));
+  }
   for (int c = 0; c < int(columns_.size()); ++c) {
-    const QRectF h = cellRect(-1, c).adjusted(8, 6, -4, 0);
+    const QRectF h = cellRect(-1, c).adjusted(8, 0, -4, 0);
     if (c == column_) {
+      // The selected recipe's column, from its heading down, with an accent
+      // line over its heading.
       p.setPen(Qt::NoPen);
       p.setBrush(col("surface2"));
-      p.drawRoundedRect(
-          QRectF(h.left() - 6, 6, h.width() + 4,
-                 kHeaderHeight - 10 + kRowHeight * double(rows_.size())),
-          6, 6);
+      p.drawRoundedRect(QRectF(h.left() - 6, 4, h.width() + 4,
+                               kHeaderHeight - 8 +
+                                   kRowHeight * double(rows_.size())),
+                        6, 6);
+      p.setBrush(col("accent"));
+      p.drawRoundedRect(QRectF(h.left() - 6, 0, h.width() + 4, 3), 1.5, 1.5);
     }
-    p.setPen(col("text"));
+    p.setPen(col("strong"));
     p.setFont(bold);
-    p.drawText(QRectF(h.left(), 10, h.width(), 22),
+    p.drawText(QRectF(h.left(), 9, h.width(), 22),
                Qt::AlignLeft | Qt::AlignVCenter,
                p.fontMetrics().elidedText(columns_[c].first, Qt::ElideRight,
                                           int(h.width())));
     p.setPen(col("muted"));
     p.setFont(small);
-    p.drawText(QRectF(h.left(), 30, h.width(), 18),
+    p.drawText(QRectF(h.left(), 29, h.width(), 18),
                Qt::AlignLeft | Qt::AlignVCenter, toolName(columns_[c].second));
   }
   for (int i = 0; i < int(rows_.size()); ++i) {
     const double y = kHeaderHeight + i * kRowHeight;
-    p.setPen(col("border"));
-    p.drawLine(QPointF(12, y), QPointF(width() - 12, y));
-    p.setPen(col("text"));
-    p.setFont(font());
-    p.drawText(QRectF(18, y, kLabelWidth - 24, kRowHeight), Qt::AlignVCenter,
-               p.fontMetrics().elidedText(rows_[i], Qt::ElideRight,
-                                          int(kLabelWidth - 24)));
+    if (i > 0) {
+      p.setPen(col("border"));
+      // A case's further stations are set off by a shorter line.
+      const bool sameCase = twoNames && !names_[i].firstOfCase;
+      p.drawLine(QPointF(sameCase ? caseWidth : 0, y), QPointF(width(), y));
+    }
+    if (twoNames) {
+      const RowName &n = names_[i];
+      if (n.firstOfCase) {
+        p.setPen(col("strong"));
+        p.setFont(bold);
+        const QRectF top(16, y + 4, caseWidth - 22, kRowHeight / 2 - 2);
+        p.drawText(n.caseNote.isEmpty()
+                       ? QRectF(16, y, caseWidth - 22, kRowHeight)
+                       : top,
+                   n.caseNote.isEmpty() ? Qt::AlignVCenter
+                                        : Qt::AlignBottom | Qt::AlignLeft,
+                   p.fontMetrics().elidedText(n.caseName, Qt::ElideRight,
+                                              int(caseWidth - 22)));
+        if (!n.caseNote.isEmpty()) {
+          p.setPen(col("muted"));
+          p.setFont(small);
+          p.drawText(QRectF(16, y + kRowHeight / 2 + 1, caseWidth - 22,
+                            kRowHeight / 2 - 4),
+                     Qt::AlignTop | Qt::AlignLeft,
+                     p.fontMetrics().elidedText(n.caseNote, Qt::ElideRight,
+                                                int(caseWidth - 22)));
+        }
+      }
+      p.setPen(col("text"));
+      p.setFont(font());
+      p.drawText(QRectF(caseWidth, y, kLabelWidth - caseWidth - 4, kRowHeight),
+                 Qt::AlignVCenter,
+                 p.fontMetrics().elidedText(
+                     n.station.isEmpty() ? QStringLiteral("–") : n.station,
+                     Qt::ElideRight, int(kLabelWidth - caseWidth - 6)));
+    } else {
+      p.setPen(col("text"));
+      p.setFont(font());
+      p.drawText(QRectF(16, y, kLabelWidth - 22, kRowHeight), Qt::AlignVCenter,
+                 p.fontMetrics().elidedText(rows_[i], Qt::ElideRight,
+                                            int(kLabelWidth - 22)));
+    }
     for (int c = 0; c < int(columns_.size()); ++c) {
       const MatrixCell &cell = cells_[i][c];
       const QRectF whole = cellRect(i, c);
-      const QRectF chip(whole.left() + 8, whole.top() + 9,
-                        std::min(150.0, whole.width() - 16), 26);
       const QString text = stateText(cell);
+      p.setFont(pill);
+      const double w =
+          std::min(whole.width() - 16,
+                   double(p.fontMetrics().horizontalAdvance(text)) + 20);
+      const QRectF chip(whole.left() + 8, whole.top() + 10, std::max(40.0, w),
+                        24);
       if (!cell.running && cell.state == CellState::NotApplicable) {
         p.setPen(col("muted"));
-        p.drawText(chip, Qt::AlignVCenter, text);
+        p.drawText(chip.adjusted(10, 0, 0, 0), Qt::AlignVCenter, text);
         continue;
       }
-      // A status colour with a glyph and a word, never the colour alone.
-      QColor tone = col("muted");
-      bool dashed = false;
-      if (cell.running)
-        tone = col("accent");
-      else if (cell.queued)
-        tone = col("muted"); // a full outline, where a missing cell is dashed
-      else if (cell.state == CellState::Done)
-        tone = theme_->statusColor(QStringLiteral("good"));
-      else if (cell.state == CellState::Stale)
-        tone = theme_->statusColor(QStringLiteral("warning"));
-      else if (cell.state == CellState::Failed)
-        tone = theme_->statusColor(QStringLiteral("serious"));
-      else
-        dashed = true;
-      QColor fill = tone;
-      fill.setAlphaF(dashed ? 0.0f : 0.14f);
-      p.setPen(QPen(dashed ? col("border") : tone, 1,
-                    dashed ? Qt::DashLine : Qt::SolidLine));
-      p.setBrush(fill);
-      p.drawRoundedRect(chip, 13, 13);
+      // A state's colours with a glyph and a word, never the colour alone:
+      // the pills' (core/pill.h). Queued: the neutral pill with an accent
+      // outline, so it is told from a missing one.
+      const char *bg = "neutralBg", *fg = "neutralText";
+      if (cell.running) {
+        bg = "infoBg";
+        fg = "infoText";
+      } else if (cell.queued) {
+        bg = "neutralBg";
+        fg = "neutralText";
+      } else if (cell.state == CellState::Done) {
+        bg = "okBg";
+        fg = "okText";
+      } else if (cell.state == CellState::Stale) {
+        bg = "warnBg";
+        fg = "warnText";
+      } else if (cell.state == CellState::Failed) {
+        bg = "dangerBg";
+        fg = "dangerText";
+      }
+      p.setPen(cell.queued && !cell.running ? QPen(col("accentText"), 1)
+                                            : QPen(Qt::NoPen));
+      p.setBrush(col(bg));
+      p.drawRoundedRect(chip, 6, 6);
       const bool main = i == row_ && c == column_;
       if (main || more_.contains(qint64(i) * 65536 + c)) {
         // A selected cell; a second, dotted ring on the one the keys act on.
         p.setPen(QPen(col("accent"), 2));
         p.setBrush(Qt::NoBrush);
-        p.drawRoundedRect(chip.adjusted(-3, -3, 3, 3), 15, 15);
+        p.drawRoundedRect(chip.adjusted(-3, -3, 3, 3), 8, 8);
         if (main && hasFocus()) {
           p.setPen(QPen(col("text"), 1, Qt::DotLine));
-          p.drawRoundedRect(chip.adjusted(-6, -6, 6, 6), 18, 18);
+          p.drawRoundedRect(chip.adjusted(-6, -6, 6, 6), 10, 10);
         }
       }
-      p.setPen(col("text"));
-      p.setFont(font());
-      p.drawText(chip.adjusted(12, 0, -6, 0), Qt::AlignVCenter, text);
+      p.setPen(col(fg));
+      p.setFont(pill);
+      p.drawText(chip.adjusted(10, 0, -6, 0), Qt::AlignVCenter,
+                 p.fontMetrics().elidedText(text, Qt::ElideRight,
+                                            int(chip.width() - 16)));
     }
   }
 }
+
 
 // What a cell says on hover: its state in words, the place in the queue and
 // what it waits for, why it waits or failed, and what to know about its run.
@@ -935,20 +1005,18 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
   remove_ = new QPushButton(main);
   hint_ = new QLabel(main);
   hint_->setObjectName(QStringLiteral("fieldLabel"));
-  auto *bar = new QHBoxLayout;
-  bar->addWidget(run_);
-  bar->addWidget(stop_);
-  bar->addWidget(runOne_);
+  hint_->setWordWrap(true);
   recal_ = new QPushButton(main);
   recal_->setObjectName(QStringLiteral("recalibrate"));
   recal_->hide();
-  bar->addWidget(recal_);
-  bar->addSpacing(12);
-  bar->addWidget(new_);
-  bar->addWidget(edit_);
-  bar->addWidget(remove_);
-  bar->addStretch(1);
-  bar->addWidget(hint_);
+  // The recipes are made and changed under the table.
+  auto *recipeRow = new QHBoxLayout;
+  recipeRow->setSpacing(8);
+  recipeRow->addWidget(new_);
+  recipeRow->addWidget(edit_);
+  recipeRow->addWidget(remove_);
+  recipeRow->addSpacing(8);
+  recipeRow->addWidget(hint_, 1);
 
   // What to do next, when the matrix alone does not say it.
   guide_ = new QLabel(main);
@@ -993,11 +1061,23 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
   showLog_->setObjectName(QStringLiteral("showLog"));
   openFolder_ = new QPushButton(main);
   openFolder_->setObjectName(QStringLiteral("openFolder"));
-  auto *infoRow = new QHBoxLayout;
-  infoRow->addWidget(cellInfo_, 1);
-  infoRow->addWidget(fix_);
-  infoRow->addWidget(showLog_);
-  infoRow->addWidget(openFolder_);
+  // The selected cell: what it says, and what can be done with it.
+  auto *cellCard = new Card(main);
+  cellCard->setObjectName(QStringLiteral("cellCard"));
+  cellCard_ = cellCard;
+  cellCard->setBodyMargins(14);
+  cellCard->body()->setSpacing(8);
+  cellCard->body()->addWidget(cellInfo_);
+  auto *cellButtons = new QHBoxLayout;
+  cellButtons->setSpacing(8);
+  cellButtons->addWidget(runOne_);
+  cellButtons->addWidget(recal_);
+  cellButtons->addStretch(1);
+  cellButtons->addWidget(fix_);
+  cellButtons->addWidget(showLog_);
+  cellButtons->addWidget(openFolder_);
+  cellCard->body()->addLayout(cellButtons);
+  ui::setLook(runOne_, ui::Look::Outline);
 
   auto *card = new QFrame(main);
   card->setObjectName(QStringLiteral("card"));
@@ -1045,14 +1125,52 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
   tabs_->addTab(card, QString());
   tabs_->addTab(activityPage, QString());
 
+  // The table on a card whose header has the page's two main actions; the
+  // rows it shows above it, the recipes under it.
+  matrixCard_ = new Card(main);
+  matrixCard_->setObjectName(QStringLiteral("runsCard"));
+  matrixCard_->setIcon(QStringLiteral("runs"));
+  matrixCard_->addAction(stop_);
+  matrixCard_->addAction(run_);
+  matrixCard_->setBodyMargins(14);
+  matrixCard_->body()->setSpacing(10);
+  matrixCard_->body()->addLayout(filterRow);
+  matrixCard_->body()->addWidget(scroll, 1);
+  matrixCard_->body()->addLayout(recipeRow);
+
+  // What to do next, over everything, when there is something to say.
+  auto *guideBox = new QFrame(main);
+  guideBox->setObjectName(QStringLiteral("runsGuideBox"));
+  guideBox->setLayout(guideRow);
+  guideRow->setContentsMargins(14, 8, 10, 8);
+  ui::setLook(guideGo_, ui::Look::Dark);
+  guideBox_ = guideBox;
+
+  auto *lower = new QWidget(main);
+  auto *lowerLayout = new QVBoxLayout(lower);
+  lowerLayout->setContentsMargins(0, 0, 0, 0);
+  lowerLayout->setSpacing(10);
+  lowerLayout->addWidget(cellCard);
+  lowerLayout->addWidget(tabs_, 1);
+  auto *split = new QSplitter(Qt::Vertical, main);
+  split->setObjectName(QStringLiteral("runsSplit"));
+  split->setChildrenCollapsible(false);
+  split->addWidget(matrixCard_);
+  // The selected cell and the tabs scroll when the window is short.
+  auto *lowerScroll = new QScrollArea(main);
+  lowerScroll->setWidget(lower);
+  lowerScroll->setWidgetResizable(true);
+  lowerScroll->setFrameShape(QFrame::NoFrame);
+  split->addWidget(lowerScroll);
+  split->setStretchFactor(0, 3);
+  split->setStretchFactor(1, 2);
+  ui::persistSplitter(split, ctx_.settings, QStringLiteral("runs/split"));
+
   auto *mainLayout = new QVBoxLayout(main);
   mainLayout->setContentsMargins(0, 0, 0, 0);
-  mainLayout->addLayout(bar);
-  mainLayout->addLayout(guideRow);
-  mainLayout->addLayout(filterRow);
-  mainLayout->addWidget(scroll, 3);
-  mainLayout->addLayout(infoRow);
-  mainLayout->addWidget(tabs_, 2);
+  mainLayout->setSpacing(10);
+  mainLayout->addWidget(guideBox);
+  mainLayout->addWidget(split, 1);
   stack_->addWidget(main);
   auto *layout = new QVBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
@@ -1137,6 +1255,50 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
     });
   }
   connect(ctx_.study, &study::StudyStore::changed, this, &RunsPage::reload);
+  // A step's "Run" (runRecipe() says what it does). This page is made
+  // before the window connects to the navigator, so this runs first: it
+  // notes the page and tab on screen, and when the window has brought the
+  // Runs tab forward for the request, goes back there unless asked to show.
+  if (ctx_.nav)
+    connect(ctx_.nav, &Navigator::requested, this,
+            [this](const QString &id, const QVariantMap &args) {
+              const QString recipe =
+                  args.value(QStringLiteral("runRecipe")).toString();
+              if (id != QLatin1String("runs") || recipe.isEmpty())
+                return;
+              QString page;
+              QPointer<QTabBar> tabs;
+              int tab = -1;
+              if (!args.value(QStringLiteral("show")).toBool() &&
+                  window() != this) {
+                for (QToolButton *b :
+                     window()->findChildren<QToolButton *>(
+                         QStringLiteral("nav")))
+                  if (b->isChecked())
+                    page = b->property("page").toString();
+                if (auto *pages = window()->findChild<QStackedWidget *>(
+                        QStringLiteral("pages")))
+                  if (QWidget *current = pages->currentWidget()) {
+                    tabs = current->findChild<QTabBar *>(
+                        QStringLiteral("stepTabs"));
+                    tab = tabs ? tabs->currentIndex() : -1;
+                  }
+              }
+              runRecipe(recipe, args.value(QStringLiteral("case")).toString(),
+                        args.value(QStringLiteral("station")).toString());
+              if (page.isEmpty())
+                return;
+              const QPointer<Navigator> nav = ctx_.nav;
+              QMetaObject::invokeMethod(
+                  this,
+                  [nav, page, tabs, tab] {
+                    if (nav)
+                      nav->show(page);
+                    if (tabs && tab >= 0)
+                      tabs->setCurrentIndex(tab);
+                  },
+                  Qt::QueuedConnection);
+            });
 
   retranslate();
   reload();
@@ -1181,6 +1343,8 @@ void RunsPage::retranslate() {
                        "the cases, the recipes and every result. Start or "
                        "open one with the buttons above."));
   stop_->setText(tr("Stop"));
+  matrixCard_->setTitle(tr("Runs: which recipe on which case"));
+  cellCard_->setTitle(tr("Selected cell"));
   recal_->setText(tr("Recalibrate"));
   recal_->setToolTip(ui::helpText(
       tr("Runs the selected features cell with a new calibration. A "
@@ -1438,12 +1602,28 @@ void RunsPage::render(bool selection) {
 
   const Study &s = ctx_.study->study();
   QStringList labels;
+  QList<RunMatrix::RowName> names;
+  QString lastCase;
   for (const Row &row : rows_) {
     const Case *c = s.findCase(row.caseId);
     const QString name = c ? c->name : row.caseId;
     labels << (row.station.isEmpty()
                    ? name
                    : name + QStringLiteral(" · ") + row.station);
+    RunMatrix::RowName n;
+    n.caseName = name;
+    if (c) {
+      const QString date =
+          c->time.toUTC().date().toString(QStringLiteral("yyyy-MM-dd"));
+      n.caseNote = c->reference
+                       ? tr("reference · %1").arg(date)
+                       : QStringLiteral("M%1 · %2")
+                             .arg(QString::number(c->magnitude, 'f', 1), date);
+    }
+    n.station = row.station;
+    n.firstOfCase = row.caseId != lastCase;
+    lastCase = row.caseId;
+    names << n;
   }
   QList<QPair<QString, QString>> columns;
   for (const Recipe &r : s.recipes)
@@ -1493,7 +1673,7 @@ void RunsPage::render(bool selection) {
     }
     cells << line;
   }
-  matrix_->setContents(labels, columns, cells);
+  matrix_->setContents(labels, columns, cells, names);
   const int todo = int(runnable().size());
   const QString locked = lockProblem();
   run_->setText(tr("Run missing and stale (%1)").arg(todo));
@@ -1555,7 +1735,7 @@ void RunsPage::render(bool selection) {
                nullptr, waiting);
   }
   guide_->setText(guide);
-  guide_->setVisible(!guide.isEmpty());
+  guideBox_->setVisible(!guide.isEmpty());
   guideGo_->setText(go);
   guideGo_->setProperty("page", page);
   guideGo_->setVisible(!go.isEmpty() && ctx_.nav != nullptr);
@@ -2110,6 +2290,50 @@ void RunsPage::runColumn(int column) {
   for (int i = 0; i < int(rows_.size()); ++i)
     cells << qMakePair(i, column);
   runCells(cells);
+}
+
+int RunsPage::runRecipe(const QString &recipeId, const QString &caseId,
+                        const QString &station) {
+  if (!ctx_.study->isOpen())
+    return 0;
+  const Study &s = ctx_.study->study();
+  const Recipe *r = s.findRecipe(recipeId);
+  if (!r)
+    return 0;
+  // Every row of the study (not only those the filter shows), or the rows
+  // of the case, or the one row; of them the cells "Run missing and stale"
+  // would run.
+  QList<Want> wants;
+  QSet<QString> seen; // a per-case tool is one cell on all its rows
+  for (const Case &c : s.cases) {
+    if (!caseId.isEmpty() && c.id != caseId)
+      continue;
+    QList<Row> rows;
+    if (c.stations.isEmpty())
+      rows << Row{c.id, QString()};
+    for (const study::StationRef &st : c.stations)
+      if (station.isEmpty() || st.code == station)
+        rows << Row{c.id, st.code};
+    for (const Row &row : std::as_const(rows)) {
+      const QString k =
+          key(c.id, study::perStation(r->tool) ? row.station : QString(), r->id);
+      if (seen.contains(k))
+        continue;
+      seen.insert(k);
+      const CellState state = study::cellOf(s, c, row.station, *r).state;
+      if (state == CellState::Missing || state == CellState::Stale ||
+          state == CellState::Failed)
+        wants << Want{row, r->id};
+    }
+  }
+  const auto going = [this] {
+    return int(queue_.size() + running_.size());
+  };
+  const int before = going();
+  // A row or a case asks as "Run this recipe on every row" does; one cell
+  // as "Run the selected cell".
+  request(wants, false, wants.size() > 1);
+  return std::max(0, going() - before);
 }
 
 void RunsPage::request(const QList<Want> &asked, bool fresh, bool bulk) {
