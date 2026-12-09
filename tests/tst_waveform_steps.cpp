@@ -8,6 +8,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSettings>
@@ -16,6 +17,7 @@
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTimeZone>
+#include <QVBoxLayout>
 #include <QtTest>
 
 #include <memory>
@@ -26,6 +28,8 @@
 #include "jobs/jobmodel.h"
 #include "modules/features/configpane.h"
 #include "modules/features/featuresmodule.h"
+#include "core/card.h"
+#include "modules/features/previewpane.h"
 #include "modules/study/casedialogs.h"
 #include "modules/study/casespage.h"
 #include "modules/tdvms/casedownloads.h"
@@ -89,6 +93,7 @@ private slots:
   void dataFollowsTheActiveCase();
   void featuresAreTwoStepsOfOneConfig();
   void featuresRunTheRecipeOnTheRunsPage();
+  void previewReadsAnHour();
 
 private:
   QTemporaryDir dir_;
@@ -463,6 +468,42 @@ void TstWaveformSteps::featuresRunTheRecipeOnTheRunsPage() {
   // Without a study the buttons go.
   store_->close();
   QVERIFY(runCase->isHidden() && runMissing->isHidden() && save->isHidden());
+}
+
+// The Time series card reads one block of the station, filtered and
+// decimated as the features see it, only when asked.
+void TstWaveformSteps::previewReadsAnHour() {
+  QWidget host;
+  auto *layout = new QVBoxLayout(&host);
+  PreviewPane pane(&host);
+  layout->addWidget(pane.card());
+  int asked = 0;
+  pane.setSource([&asked] {
+    ++asked;
+    fx::Config cfg;
+    cfg.dataDir = QStringLiteral(SKG_TEST_DATA "/fx/enz");
+    cfg.station = QStringLiteral("SYN1");
+    return cfg;
+  });
+  host.resize(600, 400);
+  host.show();
+  QVERIFY(QTest::qWaitForWindowExposed(&host));
+  auto *plot = host.findChild<TracePlot *>();
+  auto *read = host.findChild<QPushButton *>(QStringLiteral("previewRead"));
+  auto *note = host.findChild<QLabel *>(QStringLiteral("previewNote"));
+  QVERIFY(plot && read && note);
+  QVERIFY(!plot->hasTrace());
+  QCOMPARE(asked, 0); // nothing is read by looking
+  read->click();
+  QTRY_VERIFY_WITH_TIMEOUT(plot->hasTrace(), 60000);
+  QVERIFY2(note->text().contains(QStringLiteral("5 Hz")), qPrintable(note->text()));
+  if (const QString shots = qEnvironmentVariable("SKG_SHOTS"); !shots.isEmpty()) {
+    QDir().mkpath(shots);
+    host.grab().save(QDir(shots).filePath(QStringLiteral("preview.png")));
+  }
+  // Another station: what was shown goes.
+  pane.clear();
+  QVERIFY(!plot->hasTrace());
 }
 
 QTEST_MAIN(TstWaveformSteps)
