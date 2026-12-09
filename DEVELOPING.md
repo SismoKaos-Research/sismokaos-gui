@@ -54,14 +54,18 @@ src/study/     studies (library, no Widgets): study.toml, cases, recipes, the op
                (compare.h)
 src/studyui/   widgets the study pages and the tool pages share: the map (geomap.h),
                station coverage (coveragemap.h), the study bar of the tool pages
-               (studyinputs.h)
+               (studyinputs.h), the context bar over a group's steps (contextbar.h)
 src/core/      Module interface, AppContext, Navigator, WorkQueue, ModuleRegistry, I18n,
                Theme, ui helpers (ui.h: help, file dialogs, the number format), shared
                defaults (defaults.h), settings keys (appsettings.h), paths for the C
-               libraries (nativepath.h), KeepAwake
-src/modules/   one directory per page, each its own static library target
-src/app/       the skg_shell library (MainWindow, UpdateCheck, JobNotifier, diagnostics)
-               and main()
+               libraries (nativepath.h), KeepAwake; the widgets of the look: Card,
+               StepStrip, Pill, StatTile, FlowLayout
+src/modules/   one directory per module (its steps or its page), each its own static
+               library target: home, map, analysis, indicators, study (Cases, Runs,
+               Compare), tdvms, features, classification, earlywarning, settings
+src/app/       the skg_shell library (MainWindow, GroupPage, UpdateCheck, JobNotifier,
+               diagnostics), skg_appmodules (registerModules(): every module in its
+               order) and main()
 data/faults/   the two fault data files shipped beside the program, with LICENSE.txt and
                PROVENANCE.md (not Qt resources)
 third_party/   vendored libraries (miniz, libsvm, toml++) with a PROVENANCE.md each,
@@ -415,24 +419,78 @@ the cases that tick it); its `Hooks` replace the real run in tests.
 
 ## Adding a page (module)
 
+**Pages, groups and steps.** The sidebar lists pages. Most of the work is in
+four *group pages*, each a row of numbered step tabs over one context bar:
+
+| page (group id) | steps (step ids, in order) |
+|---|---|
+| Home (`home`) | Overview (`home`), Runs (`runs`) |
+| 1. Catalog (`catalog`) | 1 Catalog and area (`analysis.catalog`), 2 Sub-regions (SOM) (`analysis.regions`), 3 Indicators (`indicators`) |
+| 2. Waveforms (`waveform`) | 1 Cases (`cases`), 2 Data (`tdvms`), 3 Filter and window (`features.preprocess`), 4 Chaos features (`features.chaos`), 5 Figures (`analysis.figures`), 6 Comparison (`compare.series`) |
+| 3. Machine learning (`ml`) | 1 Dataset and classes (`classification.dataset`), 2 Models (`classification.models`), 3 Tuning (`classification.tuning`), 4 Results and comparison (`classification.results`) |
+
+The Map (`map`) is a page of its own beside Home; Early warning
+(`earlywarning`) and Settings (`settings`) are pages of their own under the
+divider. `tests/tst_app_steps.cpp` builds the whole window with the real
+modules and checks this table, so a change to it shows there.
+
 1. Create `src/modules/<name>/` with a `CMakeLists.txt` like
    `modules/placeholder/CMakeLists.txt`: a static library appended to
    `SKG_MODULE_TARGETS` and `SKG_TRANSLATED_TARGETS`. Add the directory to
    `src/modules/CMakeLists.txt`.
 2. Subclass `skg::Module` (`src/core/module.h`): `id()`, `title()`,
-   `description()`, `requiredTools()`, `createWidget()`. The widget gets an
-   `AppContext` with the jobs model, the tool registry, the settings, the
-   theme, the study store (`study`; it may hold no open study) and the
-   navigator (`nav`, null in some tests). `section()` says where it sits in
-   the sidebar (Study, Tools, or Footer; Tools by default) and `iconId()`
-   names its icon, by default
+   `description()`, `requiredTools()`, `createWidget()`, and `group()`: the
+   group page the module's steps go to (`groups::kCatalog`, `kWaveform`,
+   `kMl`, `kHome`), or empty for a page of its own. A module with one step
+   needs nothing more: the step has the module's id, title and widget. A
+   module with several steps, or with steps in several groups, overrides
+   `createSteps(ctx, parent)` and returns `Step`s, each with an `id` of its
+   own (`"<module>.<part>"`), a `group`, `title` and `description`
+   functions (called again on a language change, so they return `tr()` of
+   their text), its `widget` and an `order` within the group. Steps are
+   ordered by `order` (10, 20, … leave room), then by registration. The
+   widgets get an `AppContext` with the jobs model, the tool registry, the
+   settings, the theme, the study store (`study`; it may hold no open
+   study), the navigator (`nav`, null in some tests), the work queue and the
+   active case (`active`). `section()` says, for a page of its own, where it
+   sits in the sidebar (Study: beside Home; Tools, then Footer: under the
+   divider) and `iconId()` names its icon, by default
    `src/core/resources/icons/<id>.svg` (a 24x24 line drawing with
    `stroke="#000"`, recoloured at run time; a plain square when missing).
-3. Register it in `src/app/main.cpp` with `modules.emplace<YourModule>()`.
-   Pages appear in registration order within their section. The pages of
-   the Study section are numbered as steps (1 · Cases, 2 · Data, 3 · Runs,
-   4 · Compare), and the main window draws the New/Open bar on them while no
-   study is open, so a page need not.
+3. Register it in `src/app/appmodules.cpp` (`registerModules()`, used by
+   `main()` and by `tst_app_steps`) with `modules.emplace<YourModule>()`.
+   The window (`app/mainwindow.cpp`) builds Home, the Study pages of their
+   own, the three groups, groups it does not know (a page named after their
+   first module), then the Tools and Footer pages. Each step's widget sits
+   in a scroll area on its page, so a step taller or wider than a small
+   window scrolls instead of making the window grow. A step may scroll
+   down, but must fit across a 1280 × 800 window in English and in Turkish
+   (about 970 px): `tst_app_steps` names any step that scrolls across, with
+   the chain of widgets that makes it wide. `FlowLayout`
+   (`core/flowlayout.h`) lets a row of chips or of control groups wrap;
+   labels that can grow long (a recipe's name, a Turkish sentence) should
+   word-wrap.
+
+**The active case and the context bar.** The three module pages show a
+context bar (`studyui/contextbar.h`) over their steps: the study's active
+case (a choice), its time and span, its station (a choice) and a status.
+The case and station are one for the whole application
+(`study::ActiveCase`, `study/activecase.h`, `ctx.active`): a choice made in
+any bar, or in a tool page's study bar, is every page's. A step finds the
+bar over it with `ContextBar::forWidget(this)` from `showEvent()` or later
+and says its own status with `setStatus(text, Pill::Kind)` (and
+`setStationVisible(false)` when it works on the whole case); the page
+clears both when another step is chosen, so a step that says nothing shows
+nothing. A tool step that also works without a study keeps its
+`StudyInputsBar` for the tick *Use the inputs of the study* (the "without a
+study" switch) and *Save as study recipe…*, and hides the bar's own pickers
+with `setPickersVisible(false)`.
+
+**Widgets of the look** (`src/core`): `Card` (a titled card with an icon
+and a coloured stripe), `StepStrip` (the "Current step" strip at the top of
+a step: caption, title, hint and the step's buttons), `Pill` (a state:
+ok, missing, stale, failed, running, with its mark), `StatTile` (a number
+with a caption, as on Home), `FlowLayout` (a wrapping row).
 
 The look lives in `src/core`: `theme.{h,cpp}` holds the light and dark colour
 tokens and builds the palette and the style sheet from
@@ -461,17 +519,30 @@ page. `tst_help` builds every page and dialog and fails, listing them, when
 a spin box, combo box, check box, radio button or editable text field has no
 tooltip or its label has none.
 
-**Navigation.** A page sends the user to another page with
-`ctx.nav->show("<module id>", args)` (`Navigator` in `core/module.h`). The
-main window switches the page; a page that takes arguments connects to
-`Navigator::requested` itself and looks for its own id. In use:
+**Navigation.** A page sends the user elsewhere with
+`ctx.nav->show(id, args)` (`Navigator` in `core/module.h`). `id` is a step
+id, a module id (its first step: `analysis`, `features`, `compare`,
+`classification` still work), a group id (the page as it was left) or a
+page's id. The main window brings the page forward with that step current;
+a step that takes arguments connects to `Navigator::requested` itself and
+looks for its own id. With `{kNavShow, false}` in the args the window stays
+where it is and the target still receives the request: every "Run for this
+case", "Run for every case" and "Run missing" button of a step sends its
+recipe to the Runs page this way, so the user is not taken away from the
+step (the status strip shows the runs). `Navigator::steps(group)` lists a
+group's steps as the window has them (Home's module cards use it). In use:
 
 | target | args |
 |---|---|
-| `tdvms` (the Data page) | `stations` (QStringList), `start`, `end` (ISO UTC; whole UTC days are fetched), optional `network`, `case` (name shown), `lat`, `lon`, `zone_km` (drawn on the map; absent for several cases), `cases` (QStringList of names) and `requests`: a list of `{case, stations, start, end}`, one entry per case, from which each station gets the days of the spans of the cases that tick it. With a study open the page shows the panel of `CaseDownloads`; without one, the bar |
-| `cases` | `case` (id) and `station` (code), sent by the Runs page and the Data page: the Cases page selects them, clearing a filter that hides the case |
-| `runs`, `compare` | no arguments |
+| `tdvms` (the Data step) | `stations` (QStringList), `start`, `end` (ISO UTC; whole UTC days are fetched), optional `network`, `case` (name shown), `lat`, `lon`, `zone_km` (drawn on the map; absent for several cases), `cases` (QStringList of names) and `requests`: a list of `{case, stations, start, end}`, one entry per case, from which each station gets the days of the spans of the cases that tick it. With a study open the page shows the panel of `CaseDownloads`; without one, the bar |
+| `cases` | `case` (id) and `station` (code), sent by the Runs page and the Data step: the Cases step selects them, clearing a filter that hides the case; `addEvents` (a list of earthquakes, from the Map) offers them as new cases |
+| `runs` | `runRecipe` (a recipe id), optional `case` (id) and `station` (code): queues what "Run missing and stale" would run of that recipe, on every row, the case's rows or one row (`RunsPage::runRecipe`); sent with `{kNavShow, false}` by the steps' Run buttons. Without `runRecipe`: just the page |
+| `compare`, `compare.series` | `scores` (true) or `scoreRecipe` (an id): goes on to `classification.results` with that recipe's scores; otherwise the series |
+| `map` | `area`: `[latMin, latMax, lonMin, lonMax]`, drawn as the selected area |
+| `analysis.catalog` | `area` as above: the catalog step keeps the events in it |
+| `indicators` | the catalog step's selection (`catalog`, `zone`, `zoneFile`, `strands`, `bufferKm`, `lat`, `lon`, `radiusKm`, …), or a region's catalog (`regionCatalog`, `regionName`) from Sub-regions |
 | `kNavJobsPanel` (`"@jobs"`) | opens the jobs panel instead of a page; `job` is the row to select |
+| `kNavNewStudy`, `kNavOpenStudy` | File → New study… / Open study… |
 
 **Shared defaults.** A starting value more than one page offers lives in
 `core/defaults.h` (`skg::defaults`: station radius, zone radius, fault
@@ -496,10 +567,11 @@ with `cbi::shippedFaultsLabel()` and credited with `shippedFaultsCredit()`;
 it is a hazard model's fault sources and must not be called an active fault
 map.
 
-To look at every page without touching your own settings:
-`sismokaos-gui --settings /tmp/try.ini --screenshots /tmp/shots` (set
-`ui/theme=dark` or `ui/language=tr` in the INI; `QT_QPA_PLATFORM=offscreen`
-works).
+To look at every step without touching your own settings:
+`sismokaos-gui --settings /tmp/try.ini --screenshots /tmp/shots --size 1280x800`
+saves one PNG per step, named by the step's id (`home.png`, `runs.png`,
+`analysis.catalog.png`, …), and exits (set `ui/theme=dark` or
+`ui/language=tr` in the INI; `QT_QPA_PLATFORM=offscreen` works).
 
 User-visible strings go through `tr()`; widgets re-read them in
 `changeEvent(QEvent::LanguageChange)`. Labels built in a loop can keep their
@@ -511,7 +583,8 @@ What the main window provides, so that a page does not build its own:
 
 - **`skg_shell`** is the library of `src/app` without `main()`
   (`MainWindow`, `UpdateCheck`, `JobNotifier`, the diagnostics), so tests
-  can link it (`tst_shell`, `tst_update`).
+  can link it (`tst_shell`, `tst_update`); `skg_appmodules` adds the
+  application's modules, so `tst_app_steps` builds the whole window.
 - **The work queue.** `ctx.queue` (`WorkQueue` in `core/module.h`) counts
   what waits outside the jobs table: `set(owner, waiting)`, `waiting()`,
   `changed()`. The status strip, the end-of-work notification and the quit
@@ -549,9 +622,9 @@ What the main window provides, so that a page does not build its own:
   `core/appsettings.h`.
 - **The window itself**: `MainWindow::openDropped()` opens a dropped study
   folder (a page that accepts drops must let a study folder pass),
-  `confirmQuit` is the hook tests use for the quit question, and the first
-  steps card and the no-study bar are drawn by the window on the Study
-  pages.
+  `confirmQuit` is the hook tests use for the quit question, and the
+  no-study bar is drawn by the window over the steps of the study workflow
+  (Home's *First time here?* card is Home's own).
 
 ## Paths, dates and text: three rules
 
@@ -618,6 +691,12 @@ Then fill the `unfinished` entries in `translations/sismokaos-gui_tr.ts`
 `:/i18n/`. Library code with no QObject declares a context with
 `Q_DECLARE_TR_FUNCTIONS` (as `RunText` in `study/runs.cpp`). Keep the terms
 the Turkish file already uses for the study pages ("Vaka", "Tarif", "Süre").
+A string that moves to another class (a page split into steps) changes its
+context: `lupdate` keeps the old entry as `vanished` and adds the new one
+unfinished, filling only some from the same text. Copy the vanished
+translation into each unfinished entry with the same source, then drop the
+vanished entries, so nothing translated before is lost; compare the count of
+finished entries before and after.
 `lupdate` rewrites the whole file, so two branches that both run it conflict:
 see "Working in parallel branches".
 
@@ -665,12 +744,14 @@ them serially and raise the limit:
 **Screenshots.** `SKG_SHOTS=<dir>` (and `SKG_SHOTS_THEME=dark`) makes
 `tst_study_pages`, `tst_study_setup`, `tst_maps`, `tst_help` and
 `tst_analysis_regions` save a picture of what they build;
-`sismokaos-gui --settings <ini> --screenshots <dir>` saves every page of the
-real application. A screenshot must not show a mailbox address or a personal
-folder. The Data page shows the mailbox it reads from the tdvms config
-folder, whatever `--settings` says, so crop its pictures to the area you
-mean or mask the address before a picture leaves your machine, and never
-commit one that shows either.
+`sismokaos-gui --settings <ini> --screenshots <dir> [--size WxH]` saves every
+step of the real application, one file per step id. A screenshot must not
+show a mailbox address or a personal folder. The Data step shows the
+mailbox it reads from the tdvms config folder, whatever `--settings` says:
+run with `XDG_CONFIG_HOME` (and `HOME`) pointing at an empty folder and the
+`TDVMS_IMAP_*` variables unset, or crop its pictures to the area you mean or
+mask the address before a picture leaves your machine, and never commit one
+that shows either.
 
 ## Data files
 

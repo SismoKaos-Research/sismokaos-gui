@@ -111,6 +111,42 @@ translations).
 | declustering | artçıları ayıklama | ? |
 | configuration | yapılandırma | |
 | default | varsayılan | |
+| kept events (of a catalog) | tutulan olaylar | |
+| sub-regions | alt bölgeler | |
+| self-organising map (SOM) | özörgütlenmeli harita; "YSA ile alt bölge kümeleme (SOM)" as the step's title | YSA: yapay sinir ağı |
+| filter and window (preprocessing) | süzgeç ve pencere; ön işleme | |
+| chaos features | kaos öznitelikleri | |
+| dataset and classes | veri seti ve sınıflar | |
+| tuning | ayarlama | ? "hiperparametre ayarı" is more exact but long |
+| candidate (a parameter setting to train) | aday | |
+| fold (of cross-validation) | kat | |
+| parameter grid / scatter list | parametre ızgarası / saçılım listesi | ? "saçılım" |
+| neural network / multilayer perceptron | sinir ağı / çok katmanlı algılayıcı | |
+| random forest / gradient boosting | rastgele orman / gradyan artırma | |
+
+## The window and its pages
+
+| English | Turkish | |
+|---|---|---|
+| Home / Overview | Ana Sayfa / Genel bakış | |
+| 1. Catalog / 1. Earthquake catalog | 1. Katalog / 1. Deprem Kataloğu | the sidebar's and the page's names |
+| 2. Waveforms / 2. Seismic signals | 2. Dalga Formu / 2. Sismik Sinyaller | |
+| 3. Machine learning | 3. Makine Öğrenmesi | |
+| Map | Harita | |
+| step (of a module) / module | adım / modül | |
+| Current step / Next step: | Geçerli adım / Sıradaki adım: | |
+| Go to the module → | Modüle git → | |
+| active case | aktif vaka | |
+| Time · span | Zaman · süre | |
+| Pick one by one / Draw an area | Tek tek seç / Alan çiz | |
+| Add as cases → | Vaka olarak ekle → | |
+| Use as catalog filter → | Katalog filtresi yap → | |
+| time bar / Shown / Speed | zaman çubuğu / Gösterilen / Hız | |
+| last year / last 5 years / since the beginning | son 1 yıl / son 5 yıl / başından beri | |
+| operating dates (of a station) | çalışma tarihleri | |
+| Run for this case / Run for every case | Bu vakada çalıştır / Tüm vakalarda çalıştır | |
+| Comparison (step) | Karşılaştırma | |
+| %n station(s) without waveforms (a pill on Home) | %n istasyon eksik | short, to fit the card |
 
 ## Interface
 

@@ -21,17 +21,18 @@ For building from source, the code layout and how to add a page, see
 3. [First study in ten minutes](#first-study-in-ten-minutes)
 4. [Studies: the same analysis on several earthquakes](#studies-the-same-analysis-on-several-earthquakes)
 5. [What the numbers mean and what changed](#what-the-numbers-mean-and-what-changed)
-6. [Data page: TDVMS campaigns and FDSN pulls](#data-page-tdvms-campaigns-and-fdsn-pulls)
-7. [Features page: preprocessing and feature extraction](#features-page-preprocessing-and-feature-extraction)
-8. [Classification page: models and experiments](#classification-page-models-and-experiments)
-9. [Analysis page: earthquakes, faults, labels, figures and regions](#analysis-page-earthquakes-faults-labels-figures-and-regions)
-10. [Indicators page: catalog-based seismicity indicators](#indicators-page-catalog-based-seismicity-indicators)
-11. [Early warning page: ayzek](#early-warning-page-ayzek)
-12. [Settings page](#settings-page)
-13. [Where files live](#where-files-live)
-14. [Known limits](#known-limits)
-15. [Troubleshooting](#troubleshooting)
-16. [Licence](#licence)
+6. [The map](#the-map)
+7. [Data: TDVMS campaigns and FDSN pulls](#data-tdvms-campaigns-and-fdsn-pulls)
+8. [Filter and window, Chaos features: feature extraction](#filter-and-window-chaos-features-feature-extraction)
+9. [Machine learning: models and experiments](#machine-learning-models-and-experiments)
+10. [Catalog, Sub-regions and Figures: earthquakes, faults, labels, figures and regions](#catalog-sub-regions-and-figures-earthquakes-faults-labels-figures-and-regions)
+11. [Indicators: catalog-based seismicity indicators](#indicators-catalog-based-seismicity-indicators)
+12. [Early warning page: ayzek](#early-warning-page-ayzek)
+13. [Settings page](#settings-page)
+14. [Where files live](#where-files-live)
+15. [Known limits](#known-limits)
+16. [Troubleshooting](#troubleshooting)
+17. [Licence](#licence)
 
 ## Install and update
 
@@ -108,18 +109,55 @@ has the AppImage, the Windows zip (unpack anywhere, run
 
 ## The window
 
-The **sidebar** on the left lists the pages. Under *Study* are the four
-steps of a study, numbered in the order they are done: **1 · Cases**,
-**2 · Data**, **3 · Runs**, **4 · Compare**. Under *Tools* are **Features**,
-**Classification**, **Analysis**, **Indicators** and **Early warning**, which
-also work on their own; **Settings** is at the bottom. Alt+1 … Alt+9 jump to
-a page, and so do Ctrl+1 … from the *View* menu. The header above each page
-gives its name and one line on what it is for, and holds the **study
-selector** and the language switch. The window's title names the open study.
+The **sidebar** on the left holds the **study card** (the open study's name;
+a click opens the study menu: new, open, recent, close) and the pages:
 
-While no study is open, the study pages show a bar with *New study…* and
-*Open study…*, and, until you press *Got it*, a card *First time here?* with
-the three first steps and a link to this manual.
+| page | what it holds |
+|---|---|
+| **Home** | *Overview*: the next step, the study at a glance, a card per module with its steps and their state; *Runs*: which recipe has been run on which case ([Runs](#runs)) |
+| **Map** | the earthquakes and the stations together; pick earthquakes or draw an area, follow them in time ([The map](#the-map)) |
+| **1. Catalog** | 1 Catalog and area · 2 Sub-regions (SOM) · 3 Indicators |
+| **2. Waveforms** | 1 Cases · 2 Data · 3 Filter and window · 4 Chaos features · 5 Figures · 6 Comparison |
+| **3. Machine learning** | 1 Dataset and classes · 2 Models · 3 Tuning · 4 Results and comparison |
+| **Early warning** | the ayzek pipeline |
+| **Settings** | language, look, tools, notifications |
+
+Each of the three module pages is a row of numbered **steps**, done from
+left to right; rest the pointer on a step's tab to read what it is for. The
+header above the page gives its name and one line on what it is for, and a
+green **Next: … →** button that goes to the next step (on the last step, to
+the next module). Alt+1 … Alt+7 jump to a page, and so do Ctrl+1 … from the
+*View* menu. The window's title names the open study.
+
+**The context bar and the active case.** Over the steps of the three module
+pages is a bar with the study's **active case** (a choice), its time and
+span, its **station** (a choice; hidden on steps that work on the whole
+case) and a **status** that the step fills in: how many events the catalog
+keeps, how many of the case's stations have waveforms, whether this case's
+run of the step's recipe is done, stale, failed or waiting. The active case
+is one for the whole application: choosing a case or a station in any bar
+(or on the Cases step) chooses it on every page.
+
+**Each step's strip.** Under the bar, a strip names the current step (and
+the recipe it edits, with its revision), says in a line what to do there and
+holds the step's buttons: *Run for this case*, *Run for every case* or
+*Run missing and stale (n)* hand the recipe to the Runs tab, which queues
+what is missing, stale or failed, **and leave you on the step**: the strip
+at the bottom of the window shows the runs. A *Next: … →* button there
+leads on within the module.
+
+**With or without a study.** The steps of a tool (Catalog and area,
+Sub-regions, Indicators, Filter and window, Chaos features, Figures, the
+machine-learning steps) also work with no study: their fields are then their
+own. With a study open, the tick *Use the inputs of the study* at the top of
+such a step takes the catalog, the case, the station and its waveforms from
+the study; untick it to work on files of your own ([Tool steps and the open
+study](#tool-steps-and-the-open-study)).
+
+While no study is open, the steps of the study workflow show a bar with
+*New study…* and *Open study…*, and Home shows, until you press *Got it*, a
+card *First time here?* with the three first steps and a link to this
+manual.
 
 **Menus.**
 
@@ -196,8 +234,8 @@ again next time; finished runs are kept.
 This is the shortest path from nothing to a comparison. Each step is
 described in full in the next section.
 
-1. **New study.** *File → New study…* (or the bar on a study page, or the
-   study selector in the header). Choose an empty folder and give the study
+1. **New study.** *File → New study…* (or *New study…* on Home, or the
+   study card in the sidebar). Choose an empty folder and give the study
    a name. All results of the study are written under this folder.
 2. **Set up the study.** The dialog that follows has two parts, and both can
    be left for later (*Not now*):
@@ -208,12 +246,15 @@ described in full in the next section.
    - *Waveform folders*: *Add folders…* and pick the folder or folders that
      hold the miniSEED you already have. A folder of station folders, such
      as `stations/ELZG/…`, is added once, as `stations`. Skip this if you
-     will download the data with the Data page.
+     will download the data with the Data step.
 
-   *Done* lands on **1 · Cases**. Folders you added are scanned in the
+   *Done* lands on **2. Waveforms → 1 · Cases**. Folders you added are
+   scanned in the
    background: a quick pass first, which tells the page which stations they
    hold, then an exact one.
-3. **Add the cases.** *Add from catalog…* lists the earthquakes, largest
+3. **Add the cases.** On the **Map**, click the earthquakes you want (or
+   draw an area and tick them in the list) and press *Add as cases →*; or,
+   on the Cases step, *Add from catalog…* lists the earthquakes, largest
    first, with a map beside them. Pick one earthquake, or several with Ctrl
    or Shift, and each becomes a case with the stations nearest to it that
    have data. Or start from your data: *Stations I have data for* limits the
@@ -226,14 +267,16 @@ described in full in the next section.
    stations have data in the span, and the station table of the selected
    case says how many days. If some are missing, either add the folder that
    holds them (*Waveforms…*) or press *Next: get waveforms →*: it opens
-   **2 · Data** on a panel that lists the case's stations, what the study
+   the **Data** step on a panel that lists the case's stations, what the study
    has and what is missing. *Download the missing data* asks for all of it
    and files it in the study. Stations of AFAD's portal are requested there,
    which needs a mailbox set up once (the panel explains it and offers
    *Set up the mailbox…*); the others come from an FDSN service and need
    nothing.
-5. **Runs.** On **3 · Runs**, *New recipe* saves one tool's settings under a
-   name: Indicators, Features or Classification. The matrix then has a row
+5. **Runs.** On **Home → Runs**, *New recipe* saves one tool's settings
+   under a name: Indicators, Features or Classification (or press *Save as
+   study recipe…* on the Indicators, Filter and window, or Dataset and
+   classes step, with the settings you set there). The matrix then has a row
    per case and station and a column per recipe. *Run missing and stale*
    queues everything that can run; two run at a time and the others show
    *Queued* with their place. A running cell has one progress bar over its
@@ -241,12 +284,19 @@ described in full in the next section.
    where it is put right. *Stop* ends everything; *Stop this run* ends the
    selected one. Select a cell and *Show log* to follow what its run writes.
    The *Activity* tab lists what ran, when, for how long and how it ended.
-6. **Compare.** **4 · Compare** lists the scores of a classification recipe
-   for every case, with a baseline beside each, draws any indicator or
+   You can also stay on a step: its *Run for this case* or *Run for every
+   case* queues the same cells on the Runs tab and leaves you where you
+   are.
+6. **Compare.** **2. Waveforms → 6 · Comparison** draws any indicator or
    feature of all cases on one axis of days before the event (point at the
-   plot to read the values on a day), and shows the cases on a map. Results
-   made under a warning (a sparse catalog, little data in the span) carry a
-   ⚠ here too.
+   plot to read the values on a day) and shows the cases on a map;
+   **3. Machine learning → 4 · Results and comparison** lists the scores of
+   a classification recipe for every case, with a baseline beside each.
+   Results made under a warning (a sparse catalog, little data in the span)
+   carry a ⚠ there too.
+
+Home's *Overview* follows all of this: the next thing to do, with a button
+to it, and a card per module whose steps say how far they are.
 
 With only the built-in list, the Indicators and Features cells of step 5
 wait for a full catalog, and Classification waits for Features. See
@@ -260,7 +310,7 @@ A **study** runs the same analyses on several earthquakes and puts the
 results side by side. It is a folder: one file, `study.toml`, says what the
 study is, and every result is written under the folder in a fixed place.
 
-The **study selector** in the header starts a new study in a folder you
+The **study card** in the sidebar starts a new study in a folder you
 choose, opens an existing one (the folder holding `study.toml`), lists the
 recent ones and closes the open one. *New study…* on a folder that already
 holds a study offers to open it instead, and warns before using a folder
@@ -269,7 +319,7 @@ cannot be, the window says why.
 
 After *New study…* the **Set up the study** dialog asks for the catalog and
 the waveform folders. The same dialog is reached later with *Study inputs…*
-on the Cases page.
+on the Cases step.
 
 ### The earthquake catalog
 
@@ -279,14 +329,14 @@ different catalogs.
 **Picking the earthquakes** works from the start, with no file: the
 application ships a **built-in list** of the earthquakes of magnitude 5 and
 above since 1990 around Türkiye (from USGS). The *Study inputs* row of the
-Cases page says which list is in use and to what date. *Update…* brings the
+Cases step says which list is in use and to what date. *Update…* brings the
 built-in lists up to date over the network (the station list from the TDVMS
 portal, the earthquakes from USGS) and keeps the newer copies in your
 configuration folder.
 
 **The Indicators and the Features calibration** count small earthquakes, so
 the built-in list is far too sparse for them. While the study has no catalog
-of its own, their cells on the Runs page wait and say so. Give the study a
+of its own, their cells on the Runs tab wait and say so. Give the study a
 full catalog in one of two ways:
 
 - *Use my own file…*: an AFAD export as CSV, plain or `.gz`, with the choice
@@ -326,7 +376,7 @@ as sparse, and the tools say what that means for them:
   numbers are worth is yours to judge.
 
 A warning stays with the results: the cell shows ⚠ and says it on hover,
-and on Compare the scores made under it carry the same mark.
+and in the scores (Results and comparison) those made under it carry the same mark.
 
 **Place names.** Catalog files are read as UTF-8, or as the Turkish code
 page (Windows-1254) when they are not UTF-8, so an AFAD export saved by a
@@ -353,7 +403,7 @@ catalog…* is disabled with the reason.
 The Features recipes read continuous waveforms. A study gets them in two
 ways, and both can be used together.
 
-**Importing what you have.** *Waveforms…* on the Cases page (or the setup
+**Importing what you have.** *Waveforms…* on the Cases step (or the setup
 dialog) lists the study's waveform folders. *Add folders…* picks one or
 several folders at once (hold Ctrl or Shift); folders can also be dropped
 onto the list from the file manager.
@@ -383,7 +433,7 @@ onto the list from the file manager.
     use, and shows in the Jobs panel how many gigabytes are done, the speed
     and the time left.
 - **You do not have to wait for the exact pass.** Until a file has been read,
-  its estimate stands in: the Cases page says *about N of M days in span —
+  its estimate stands in: the Cases step says *about N of M days in span —
   exact scan running*, and the Waveforms dialog marks the last day and the
   day count with ≈. The figures become exact by themselves as the scan gets
   to the files. An estimate knows nothing of gaps, and a name can be wrong
@@ -403,7 +453,7 @@ onto the list from the file manager.
   first record is listed.
 - A folder that is already listed, or lies inside a listed one, is not added
   twice. Adding a parent of a listed folder replaces the listed one.
-- New files in a listed folder are picked up when the Cases page is next
+- New files in a listed folder are picked up when the Cases step is next
   shown; *Scan again* looks at once. A file rewritten in place under the
   same name is only noticed by *Scan again*.
 - **A drive that is not connected.** A listed folder that is there but holds
@@ -421,8 +471,8 @@ onto the list from the file manager.
 - *Find earthquakes near these…* opens the add-case dialog limited to the
   selected stations; *Station coverage…* shows them on a map (below).
 
-**Pulling with the Data page.** *Next: get waveforms →* on the Cases page
-opens the Data page on a panel that lists the case's stations, what the
+**Pulling with the Data step.** *Next: get waveforms →* on the Cases step
+opens the Data step on a panel that lists the case's stations, what the
 study has for the span and what is missing, and downloads the rest into
 `<study>/downloads/` in one step (see
 [Getting the waveforms of a case](#getting-the-waveforms-of-a-case)). A
@@ -441,7 +491,7 @@ folders have not been scanned for a station, the run falls back to a
 sub-folder named by the station code and to the dates in the file names: a
 name that carries a period is taken by it, with a day of margin, and a file
 whose name carries no date is always taken. For one station of one case,
-*Choose folder…* on the Cases page names a folder outright; *Use the study's
+*Choose folder…* on the Cases step names a folder outright; *Use the study's
 folders* drops that choice.
 
 A span is counted in the UTC days it touches, on the Cases, Data and Runs
@@ -453,8 +503,16 @@ A **case** is one earthquake and the place it is studied from, or a
 **reference date**: a date with no earthquake, studied the same way so it
 can be read beside the earthquakes.
 
-The page has the study's inputs at the top, the table of cases with the
-**map** beside it, and the selected case below.
+**Cases** is the first step of **2. Waveforms**. It has the buttons to add
+cases at the top, the table of cases with the **map** (*Where*) under it,
+and the selected case beside them, with the stations near its epicentre.
+The selected case is the active case of the context bar above.
+
+**Adding from the map.** *Add from the map* opens the [Map](#the-map):
+earthquakes picked there, or ticked inside a drawn area, come back here with
+*Add as cases →*, in a dialog that lists them with their names, spans and
+the stations near each that were operating that day, to check before they
+are added.
 
 **Adding from the catalog.** *Add from catalog…* lists the earthquakes of
 the study's catalog (or of the built-in list), largest first, with a map.
@@ -528,7 +586,7 @@ order the stations; *Tick nearest with data* and *Untick all* do what they
 say. A station that has data, but none of it in this case's span (it started
 recording after the earthquake, say), reads "⚠ data, but none in the span
 (it has 2020-06-27 to 2021-03-01)": a Features run on it could only fail, so
-its cell on the Runs page waits, and a new case never starts with such a
+its cell on the Runs tab waits, and a new case never starts with such a
 station ticked. A station with data on less than a tenth of the span's days
 is marked "⚠ little of the span" and runs with that warning.
 
@@ -547,12 +605,13 @@ stations covers (see [Maps and fault lines](#maps-and-fault-lines)).
 
 ### Runs
 
-A **recipe** is one tool's saved settings under a name. The same recipe on
+The **Runs** tab is Home's second tab. A **recipe** is one tool's saved
+settings under a name. The same recipe on
 every case is the same analysis. *New recipe* makes one for:
 
 - **Indicators** (one run per case): the catalog events of the case's zone,
   from one window before the span up to, but not including, the earthquake;
-  then the indicator table and figures of the Indicators page. The
+  then the indicator table and figures of the Indicators step. The
   earthquake is looked up in the catalog, so it stays out of its own span
   even when the catalog's times are offset. With the completeness magnitude
   set to be estimated, it is estimated for each case (maximum curvature) and
@@ -560,12 +619,12 @@ every case is the same analysis. *New recipe* makes one for:
 - **Features** (one run per station): the feature extraction of the Features
   page on the station's waveform files of the case's span, with the chaos
   parameters calibrated for that station on the study's catalog. The
-  settings come from a `config.json` saved on the Features page; empty uses
+  settings come from a `config.json` saved on the Features steps; empty uses
   the defaults. Only the records of the span are read, up to the
   earthquake, and only one sensor of the station: the recipe's *Channels*
   setting names it, and left empty the run takes the only one there is, or
   the one with most data in the span and says so in a warning. If such a configuration names a calibration catalog of its
-  own, the dialog asks which to use and the Runs page shows the override.
+  own, the dialog asks which to use and the Runs tab shows the override.
 - **Classification** (one run per station): the models of the Classification
   page on the feature table of a Features recipe, chosen from a list. The
   classes are ranges of days before the event, such as `1-30, 31-90`; each
@@ -573,8 +632,8 @@ every case is the same analysis. *New recipe* makes one for:
   fits every case, reference dates included. Creating a Classification
   recipe when the study has no Features recipe offers to add one first.
 
-Recipes can also be saved from the tool pages: see
-[Tool pages and the open study](#tool-pages-and-the-open-study).
+Recipes can also be saved from the tool steps: see
+[Tool steps and the open study](#tool-steps-and-the-open-study).
 
 The table under the matrix lists the selected recipe's settings by readable
 name (the key used in `study.toml` is in the tooltip) and says for each
@@ -657,7 +716,7 @@ are not started and the line says both figures; when it would take most of
 what is free, it asks first. A queued cell is checked again when its turn
 comes.
 
-**Study on disk…** (above the matrix, and under *More* on the Cases page)
+**Study on disk…** (above the matrix, and under *More* on the Cases step)
 measures the study's folder: one line per result folder with its size, and
 what is in use by a run, what is a result, what is a kept calibration and
 what is a **leftover**: the working folder of a run that did not end, the
@@ -702,7 +761,7 @@ says what changed ("Calibration redone: the catalog changed"). *Recalibrate*
 beside *Run the selected cell* makes it anew whatever is kept. A calibration
 is never shared with another case, station or recipe; the latest two are
 kept. The finished run's record says which calibration it used and whether
-it was reused, and the values are under *Fitted per case* on Compare as
+it was reused, and the values are under *Fitted per case* on the Comparison step as
 before. The unpacked archives are not kept between runs: a restarted run
 unpacks again.
 
@@ -750,11 +809,16 @@ the Menu key opens the cell's menu, and a double-click opens its folder.
 
 ### Compare
 
-**Scores** (top): for a classification recipe, one row per case and station
+The comparison is in two places, over one read of the runs: the **series**
+are the last step of the waveforms (**2. Waveforms → 6 · Comparison**), the
+**scores** the last step of machine learning (**3. Machine learning → 4 ·
+Results and comparison**, above the experiments).
+
+**Scores**: for a classification recipe, one row per case and station
 with the magnitude, the station's distance, the **best model** (the one with
 the highest F1 on the validation days), and its **F1 and AUC on the test
 days**. Beside each is the same number for the **baseline**: the best of the
-Classification page's baseline step (logistic regression and the SVMs),
+machine-learning baseline step (logistic regression and the SVMs),
 chosen on the validation days the same way; and the difference. The upper
 bar is the model, the lower the baseline. Click a column heading to sort. A
 row whose run is missing, stale or failed says so and shows no number. A
@@ -763,7 +827,7 @@ baseline and the warnings in full. *Export table…* writes the rows as CSV
 (with a `warnings` column), and *Copy table* puts them on the clipboard,
 separated by tabs, ready to paste into a spreadsheet.
 
-**Series** (bottom left): choose an indicators or a features recipe and a
+**Series** (the Comparison step): choose an indicators or a features recipe and a
 column. Every case is drawn on one axis of **days before its event**, the
 event at zero on the right; reference dates are dashed. An indicator window
 is placed at its end; a feature column is the median of each day. The legend
@@ -776,10 +840,10 @@ selected, Left and Right move the guide point by point and Escape removes
 it. A click on a name in the legend hides or shows that series. *Export
 figure…* writes a PNG or an SVG, always on a white background.
 
-**Where** (right): a map of the cases, each in the colour of its series. The
+**Where** (beside the series): a map of the cases, each in the colour of its series. The
 panel folds away and stays folded.
 
-**Fitted per case** (right): what each case fitted for itself in the chosen
+**Fitted per case** (under *Where*): what each case fitted for itself in the chosen
 series recipe (the estimated completeness magnitude, the number of events in
 the zone, the calibrated chaos parameters), so differences in setup are in
 view next to the results.
@@ -799,11 +863,12 @@ double-click opens the row's run folder.
 
 | where | what it shows |
 |---|---|
-| Cases page | every case; the selected one in colour with its catalog zone and labelled stations, the others dimmed. A row and its marker select each other. *All cases* and *This case* set the view. A ticked station outside the zone is marked "!" |
+| **Map** page | the catalog's earthquakes (built-in list or the study's), the AFAD stations as they were operating on the date of the time bar, faults and countries; see [The map](#the-map) |
+| Cases step | every case; the selected one in colour with its catalog zone and labelled stations, the others dimmed. A row and its marker select each other. *All cases* and *This case* set the view. A ticked station outside the zone is marked "!" |
 | *Add from catalog…* | before a choice, the listed earthquakes (click one to select it); with the station filter on, the area those stations cover; after a choice, the epicentre, the zone and the candidate stations with distances (click one to tick it) |
-| Compare, *Where* | the cases in their series colours |
-| *Station coverage…* (Cases page, Waveforms dialog) | the area within a distance of a set of stations, and which earthquakes of at least a magnitude fall inside it, with the count in a sentence. The stations are those with waveforms in the study's folders, those ticked in the cases, or those selected in the Waveforms dialog |
-| Data page, *Map* tab | every station the TDVMS portal lists as a dot, the ones chosen for download as labelled triangles, and, when the page was opened from a case, its epicentre and zone. Click a station to choose it or take it out |
+| Comparison step, *Where* | the cases in their series colours |
+| *Station coverage…* (Cases step, Waveforms dialog) | the area within a distance of a set of stations, and which earthquakes of at least a magnitude fall inside it, with the count in a sentence. The stations are those with waveforms in the study's folders, those ticked in the cases, or those selected in the Waveforms dialog |
+| Data step, *Map* tab | every station the TDVMS portal lists as a dot, the ones chosen for download as labelled triangles, and, when the page was opened from a case, its epicentre and zone. Click a station to choose it or take it out |
 
 Stations are told apart by shape as well as colour: filled (in use), hollow
 (a candidate), hollow with a core (a candidate with waveforms), struck
@@ -815,25 +880,30 @@ sources of the European Fault-Source Model 2020 (EFSM20), a simplified set
 of sources made for seismic hazard models; the maps label them *Seismogenic
 fault sources, EFSM20 (hazard model)*. They carry no fault names and are
 sparse in places (the central Anatolian interior, for one). For detail, load
-your own fault shapefile on the Analysis page; the maps of that page then
+your own fault shapefile on the Figures step; its maps then
 draw it. The MTA active fault map is not
 shipped: MTA reserves all rights to it and sells the data. Country outlines
 are from Natural Earth and do not necessarily depict accepted national
 boundaries.
 
-### Tool pages and the open study
+### Tool steps and the open study
 
-Features, Indicators, Classification and Analysis keep their own inputs, so
-they can be used with no study. When a study is open, a bar at the top of
-each offers *Use the inputs of the study*: ticked, the page takes the
-earthquake catalog and its time offset from the study and, for the case and
-station chosen in the bar, the place, the station and its waveform folder.
-The fields are filled again when the study changes or another one is opened.
+The tool steps (Catalog and area, Sub-regions, Indicators, Filter and
+window, Chaos features, Figures and the four machine-learning steps) keep
+their own inputs, so they can be used with no study. When a study is open,
+the tick *Use the inputs of the study* at the top of each is the switch
+between the two: ticked, the step takes the earthquake catalog and its time
+offset from the study and, for the active case and station of the context
+bar, the place, the station and its waveform folder; unticked, the step
+works on the files you give it. The fields are filled again when the study
+changes, another case or station is chosen in the bar, or another study is
+opened.
 
-*Save as study recipe…* on Features, Indicators and Classification saves the
-page's current settings under a name as a recipe of the study, to be run on
-every case from the Runs page. The Early warning page does not follow the
-study.
+*Save as study recipe…* on the Indicators, Filter and window and Dataset and
+classes steps saves the current settings under a name as a recipe of the
+study, to be run on every case from the Runs tab; their *Run for this case*
+and *Run for every case* do that without leaving the step. The Early warning
+page does not follow the study.
 
 ### Moving a study
 
@@ -852,18 +922,18 @@ again.
 <study>/study.toml
 <study>/waveforms.index.json                      what the waveform folders hold
 <study>/catalog/                                  catalogs downloaded with "Get the catalog…", each with a .provenance.json
-<study>/exports/                                  tables and figures exported from Compare
+<study>/exports/                                  tables and figures exported from the Comparison and Results steps
 <study>/<case>/_case/indicators/<recipe>/         catalog.csv, Deprem_Analiz_Grafikleri_*/, run.json, run.log
-<study>/<case>/<STATION>/features/<recipe>/       the Features page's outputs, run.json, run.log
+<study>/<case>/<STATION>/features/<recipe>/       the Features steps' outputs, run.json, run.log
 <study>/<case>/<STATION>/classification/<recipe>/ results/…/models/experiments.csv, run.json, run.log
 ```
 
-Also there: `<study>/downloads/` (what the Data page fetched for the study)
+Also there: `<study>/downloads/` (what the Data step fetched for the study)
 and `.study.lock` while the study is open.
 
 A run folder may have a `.tmp` (a run at work), a `.failed` (the last failed
 attempt) or, for Features, a `.calibration` (the kept calibrations) beside
-it. *Study on disk…* on the Runs page shows what all of it takes. The tools'
+it. *Study on disk…* on the Runs tab shows what all of it takes. The tools'
 own files are unchanged. `run.json`
 records the recipe revision and settings, what of the case the run depended
 on, the inputs with their SHA-256, the application version, start and end
@@ -901,7 +971,7 @@ warning.
   the span's start to the earthquake. The **calibration** of the chaos
   parameters therefore sees only what came before the earthquake, never the
   aftershocks. Earlier versions read whole files, and with three-week
-  archives that included up to three weeks after it. On the Features page
+  archives that included up to three weeks after it. On the Features steps
   itself the whole folder is read unless you give *Read from (UTC)* and
   *Read up to (UTC)*. The span is half-open: data at the span's start is
   read, data at the earthquake's time is not.
@@ -939,7 +1009,7 @@ Run them again; do not set old and new numbers side by side.
 **A sparse catalog limits what can be said.** The built-in list (magnitude 5
 and above) is for picking earthquakes only. A catalog downloaded from USGS
 usually starts near magnitude 4 in this region: the row under the catalog on
-the Cases page says from about which magnitude a file really goes. With such
+the Cases step says from about which magnitude a file really goes. With such
 a catalog the Features calibration avoids only the earthquakes it lists, so
 smaller local ones sit unseen inside its "quiet" windows (the run carries a
 warning), and so do the Indicators when the recipe counts from a
@@ -951,7 +1021,7 @@ AFAD's website by hand; cite AFAD as the source when you use its data.
 **Warnings travel with the results.** A run made under a sparse catalog,
 with little data in the span, with a sensor chosen for you or with the span
 cut at a large event shows ⚠ on its cell, in its log and record, and on the
-Compare page beside every score that rests on it.
+scores table (3. Machine learning → Results and comparison) beside every score that rests on it.
 
 **Coverage figures** ("340 of 366 days in span") count the UTC days of the
 span on which the station has any data, out of the UTC days the span
@@ -969,17 +1039,42 @@ place near the earthquake fits.
 Indicators is defined by other traces (GEM), unchanged from earlier
 versions.
 
-**Scores** on the Compare page are the test-day F1 and AUC of the model that
+**Scores** (3. Machine learning → Results and comparison) are the test-day F1 and AUC of the model that
 did best on the validation days, beside the same for the best of the
 baseline step. A class with only one or two days gets no test day, and its
 scores can then be missing.
 
-## Data page: TDVMS campaigns and FDSN pulls
+## The map
 
-This page is the AFAD/TDVMS download tool (the former `tdvms` command line)
-with the same files, so a campaign started on the command line can be
-continued here and the other way round, as long as the two do not run at the
-same time. It is step 2 of a study, but works without one.
+The **Map** page shows the earthquakes and the stations together: the
+earthquakes of the study's catalog (or of the built-in list while the study
+has none, or no study is open), the AFAD stations, the fault sources and the
+country outlines; each layer has a chip to switch it off, and *M ≥* hides the
+smaller earthquakes.
+
+- **Pick one by one**: click an earthquake to select it (again to let it
+  go). The selected earthquakes are listed under the map; *Add as cases →*
+  makes each a case of the study on the Cases step, where the stations near
+  it that were operating that day are offered.
+- **Draw an area**: drag a rectangle. Its bounds and the earthquakes in it
+  are listed under the map; tick some to add them as cases, or *Use as catalog filter →* to keep only the events
+  of the area on the Catalog and area step (and so in the Indicators).
+- **The time bar** under the map plays the catalog: the histogram counts
+  the earthquakes per year, the slider sets the date, *Shown* how far back
+  from it the earthquakes are drawn (the last three months in orange) and
+  *Speed* how fast it plays. Stations are drawn as they were operating on
+  that date (from AFAD's station page); a hollow triangle is a station whose
+  operating dates are not known.
+
+The map works without a study; *Add as cases →* then offers to start one.
+
+## Data: TDVMS campaigns and FDSN pulls
+
+The **Data** step (**2. Waveforms → 2 · Data**) is the AFAD/TDVMS download
+tool (the former `tdvms` command line) with the same files, so a campaign
+started on the command line can be continued here and the other way round,
+as long as the two do not run at the same time. It is the second step of a
+study's waveforms, but works without a study.
 
 **For a study, start at
 [Getting the waveforms of a case](#getting-the-waveforms-of-a-case):** one
@@ -1068,7 +1163,7 @@ study's folders hold stays the measure of that. A station with no dates
 (those AFAD's page does not list, most of them of the TK and KO networks)
 is never held back.
 
-*Station dates…* on the Data page fetches the dates again, for the stations
+*Station dates…* on the Data step fetches the dates again, for the stations
 that have none or for all. AFAD's page answers one station per request, and
 the application waits a second and a half between them, so a full refresh
 takes about half an hour; it can be stopped in the Jobs panel and keeps
@@ -1118,13 +1213,13 @@ and *Fetch*. Each day is a row in its own ledger (`fdsn.jsonl` in the
 campaign) with the same states; days already on disk are adopted, failed
 days can be put back with *put this station's failed days back first*, and
 *only add the days, do not fetch* plans without downloading. Files are named
-like TDVMS archive members so the Features page reads them the same way.
+like TDVMS archive members so the Features steps reads them the same way.
 While the station is empty or the period ends before it starts, *Fetch* is
 disabled and a line under the form says why.
 
 ### Getting the waveforms of a case
 
-With a study open, *Next: get waveforms →* on the Cases page (or *Get
+With a study open, *Next: get waveforms →* on the Cases step (or *Get
 waveforms for the N selected case(s)…* under *More*) opens this page on a
 panel, **Get waveforms for** the case, and folds everything else on the page
 under *All downloads (advanced)*. You do not need to know what a campaign
@@ -1134,7 +1229,7 @@ The table has one row per station:
 
 | column | what it says |
 |---|---|
-| *In the study* | how many days of the span the study's waveform folders hold for the station, counted as on the Cases and Runs pages ("about" or "at least" while the exact scan has not read the files) |
+| *In the study* | how many days of the span the study's waveform folders hold for the station, counted as on the Cases step and the Runs tab ("about" or "at least" while the exact scan has not read the files) |
 | *Get it from* | where the missing days are asked for: *AFAD portal*, *FDSN service*, or *Do not download* |
 | *Still to get* | the days that are missing and how many new requests that makes |
 | *Download* | how far the requests are, and for a failure the reason |
@@ -1172,7 +1267,7 @@ give them away.
 **When it ends** the panel says how. Failed requests are named per station
 with the reason, and *Retry failed* asks for them again. *Back to Cases*
 returns to the case, whose Waveforms column shows the new files once the
-study has read them; *Next: recipes →* goes on to the Runs page. A study
+study has read them; *Next: recipes →* goes on to the Runs tab. A study
 with requests still open shows *An unfinished download of this study* with
 *Resume the download* when the page is next opened; nothing is asked for
 twice.
@@ -1201,15 +1296,20 @@ the panel, the bar and the FDSN form follow. A station typed in the FDSN
 form or picked in the plan dialog shows as chosen. Codes the portal does not
 list are named under the map.
 
-## Features page: preprocessing and feature extraction
+## Filter and window, Chaos features: feature extraction
 
-This page turns a folder of miniSEED for one station into a table of
-features per time window, the input of the classification. It follows the
+Two steps of **2. Waveforms** over one set of settings: **3 · Filter and
+window** (the station, the period read, the filter, the windows and the
+bands; *Show an hour* draws the first hour of the signal with the settings
+shown) and **4 · Chaos features** (the chaos parameters, their calibration
+on quiet periods, and the run). Together they turn a folder of miniSEED for
+one station into a table of features per time window, the input of the
+classification. It follows the
 design of `sismokaos-cli` (the current chaos parameters) and writes the file
 formats of the Python tool. With a study open, the bar at the top can fill
 the inputs from a case and station of the study, and *Save as study recipe…*
-turns the settings shown into a recipe (see [Tool pages and the open
-study](#tool-pages-and-the-open-study)).
+turns the settings shown into a recipe (see [Tool steps and the open
+study](#tool-steps-and-the-open-study)).
 
 ### Inputs
 
@@ -1320,9 +1420,15 @@ w = np.memmap("ELZG_preprocessed.f32", dtype="<f4", mode="r").reshape(-1, 3)
 Windows that cover a gap carry an `*_INTERP_FRAC` above zero; filter on it
 before trusting a chaos measurement there.
 
-## Classification page: models and experiments
+## Machine learning: models and experiments
 
-This page is the `sfc` tool: it labels the windows of a station by how many
+The four steps of **3. Machine learning** share one set of settings: **1 ·
+Dataset and classes** (where the windows come from, the classes of days
+before the event, the split by day), **2 · Models** (which models are
+trained, how the features are scaled), **3 · Tuning** (how the best
+parameters are chosen, the steps of a run, the parameter grids) and **4 ·
+Results and comparison** (every case's scores beside the baseline, then the
+experiments). Together they are the `sfc` tool: it labels the windows of a station by how many
 days before an earthquake they were recorded, splits them by day, trains and
 tunes several classifiers and keeps every experiment comparable. It reads
 and writes `sfc`'s own files (`project.toml`, `results/.../models/<run>/`,
@@ -1340,7 +1446,7 @@ top can take the feature table of a finished Features run of the study, and
   `results/<station>/<event>/N/` inside it. A new folder starts from the
   defaults; *Save project.toml* writes the settings.
 - **Labelled windows**: either `sfc`'s `<STATION>_N_features_labeled.csv`,
-  or a feature table from the Features page. For the latter the **class
+  or a feature table from the Features steps. For the latter the **class
   table** labels the days: label 0 for the days 1 to 30 before the event,
   every day; label 1 for days 31 to 90, every second day; and so on, with
   the planned days moved to the nearest day that has data when one is
@@ -1392,13 +1498,20 @@ comparison), the reports and the settings snapshot. *HTML report* writes
 one self-contained page with every run's metrics, confusion matrices and
 figures and opens it. *Delete run…* removes a run's folder and rows.
 
-## Analysis page: earthquakes, faults, labels, figures and regions
+## Catalog, Sub-regions and Figures: earthquakes, faults, labels, figures and regions
 
-This page takes a feature table and puts it next to the earthquake catalog
-and the active faults, the way the SCAP platform did: which events happened
-near the station and when, which fault is closest, a label per window, and
-the figures. Its last pane, *Regions*, needs only the catalog: it splits the
-epicentres into seismic regions.
+Three steps share this part of the application. **1. Catalog → 1 · Catalog
+and area** chooses the catalog (the study's, the built-in list or a file)
+and which of its events are kept: dates, magnitude, depth, a fault zone, a
+circle or an area drawn on the map; the kept events are listed with their
+count, Mc estimate and date range, and go on to the Sub-regions or straight
+to the Indicators. **1. Catalog → 2 · Sub-regions (SOM)** splits the kept
+epicentres into seismic regions (*Regions* below); a region chosen in its
+table goes on to the Indicators with its own catalog. **2. Waveforms → 5 ·
+Figures** takes a feature table and puts it next to the earthquake catalog
+and the faults, the way the SCAP platform did: which events happened near
+the station and when, which fault is closest, a label per window, and the
+figures.
 
 ### Inputs (top of the page)
 
@@ -1518,9 +1631,10 @@ tables with the implementation that produced them. Map lines come from
 Natural Earth and do not necessarily depict accepted national boundaries;
 the maps say so.
 
-## Indicators page: catalog-based seismicity indicators
+## Indicators: catalog-based seismicity indicators
 
-This page works on the earthquake catalog alone, the way the
+The **Indicators** step (**1. Catalog → 3 · Indicators**) works on the
+earthquake catalog alone, the way the
 Catalog-Based-Indicators tool did: it slides a time window over the events
 of a region and computes, for every window, the Gutenberg-Richter b- and
 a-value, the magnitude deficit, the square-root energy release rate, η (the
@@ -1671,7 +1785,7 @@ working directory of the run.
 
 **Interface** chooses the language and the theme.
 
-**Study runs** has *Runs at the same time*: how many cells of the Runs page
+**Study runs** has *Runs at the same time*: how many cells of the Runs tab
 run at once (default 2); the others wait in the queue. A feature extraction
 uses several processor cores and unpacks its waveform files, so more at
 once is not always faster.
@@ -1759,7 +1873,7 @@ Stated plainly, so that nobody finds them the hard way:
   still winding down; after ten seconds it offers *Quit now*, which ends
   the application without waiting for them.
 - **A replaced waveform file of the same name and size** is not noticed by
-  the Runs page until *Scan again*, or a run, has read it; file dates are
+  the Runs tab until *Scan again*, or a run, has read it; file dates are
   deliberately not used to tell files apart.
 - **The bar of a Features run** divides its phases by fixed shares, a guess
   from one real session; the time left is that of the current phase only.
@@ -1784,7 +1898,7 @@ Stated plainly, so that nobody finds them the hard way:
 
 ## Troubleshooting
 
-- **A cell on the Runs page waits.** Select it: the line under the matrix
+- **A cell on the Runs tab waits.** Select it: the line under the matrix
   says what is missing and the button beside it goes there. The usual causes
   are a study with only the built-in earthquake list (Indicators and
   Features need a full catalog), a case with no ticked station, and a
@@ -1858,7 +1972,7 @@ Stated plainly, so that nobody finds them the hard way:
   personal paths and no addresses) to paste into it. Add the job's log
   (*Copy log* in the Jobs panel, or *Copy* in a run's log window). Before
   attaching a log or a screenshot, check that it shows no mailbox address or
-  personal folder: the Data page masks addresses, but check all the same.
+  personal folder: the Data step masks addresses, but check all the same.
 
 ## Licence
 
