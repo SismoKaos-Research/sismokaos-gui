@@ -286,6 +286,7 @@ void IndicatorsResultsPane::showIndicator(int index) {
       variant_->addItem(f.label, f.path);
   }
   variant_->setEnabled(variant_->count() > 1);
+  variant_->setVisible(variant_->count() > 0);
   showFigure(variant_->count() > 0 ? variant_->itemData(0).toString()
                                    : QString());
 }

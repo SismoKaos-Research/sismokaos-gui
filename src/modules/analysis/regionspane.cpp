@@ -214,7 +214,15 @@ RegionsPane::RegionsPane(AnalysisShared *shared, QWidget *parent)
   scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   scroll->setMinimumWidth(400);
   scroll->setMaximumWidth(480);
-  scroll->setWidget(settingsCard_);
+  {
+    // A holder between the scroll area and the card: the style sheet makes
+    // a scroll area's own widget transparent.
+    auto *holder = new QWidget(scroll);
+    auto *hl = new QVBoxLayout(holder);
+    hl->setContentsMargins(0, 0, 0, 0);
+    hl->addWidget(settingsCard_);
+    scroll->setWidget(holder);
+  }
 
   // --- results --------------------------------------------------------------
   table_ = new QTableWidget(this);
@@ -231,6 +239,7 @@ RegionsPane::RegionsPane(AnalysisShared *shared, QWidget *parent)
   table_->setObjectName(QStringLiteral("regionsTable"));
   table_->setSelectionMode(QAbstractItemView::SingleSelection);
   resultsCard_->addAction(mapChoice_);
+  mapChoice_->setVisible(false); // until a run has maps
   auto *right = new QSplitter(Qt::Vertical, resultsCard_);
   right->addWidget(view_);
   right->addWidget(table_);
@@ -390,7 +399,8 @@ void RegionsPane::refresh() {
                          "epicentres of the events it keeps are what is "
                          "split into regions."));
   else if (s.selectionReady && !s.events.empty())
-    catalog_->setText(tr("%1: the %n event(s) the Catalog step keeps (%2).",
+    catalog_->setText(tr("Catalog: %1 · the %n event(s) the Catalog step "
+                         "keeps (%2).",
                          nullptr, int(s.selected.size()))
                           .arg(s.catalogName, s.filter.text()));
   else
@@ -653,6 +663,7 @@ void RegionsPane::showResult() {
                         i);
   mapChoice_->addItem(tr("Study area with faults and boundaries"), -1);
   mapChoice_->addItem(tr("Study area, events only"), -2);
+  mapChoice_->setVisible(true);
   const int at = mapChoice_->findData(keep);
   mapChoice_->setCurrentIndex(at >= 0 ? at : 0);
   showMap();

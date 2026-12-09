@@ -333,3 +333,7 @@ QFrame#warnNote QLabel { color: @warnText; background: transparent; }
 QFrame#infoNote { background: @infoBg; border: 1px solid @infoBg; border-radius: 8px; }
 QFrame#infoNote QLabel { color: @infoText; background: transparent; }
 QLabel#cardText[warning="true"] { color: @dangerText; }
+QFrame#sourceOption QRadioButton::indicator { width: 14px; height: 14px;
+  border: 1px solid @muted; border-radius: 8px; background: @field; }
+QFrame#sourceOption QRadioButton::indicator:checked { border: 5px solid @accent;
+  width: 6px; height: 6px; background: @onAccent; }

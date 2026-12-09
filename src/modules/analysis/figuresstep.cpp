@@ -103,10 +103,10 @@ FiguresStep::FiguresStep(AnalysisShared *shared, QWidget *parent)
   status_->setObjectName(QStringLiteral("cardText"));
   status_->setWordWrap(true);
   form_ = new QFormLayout;
-  form_->addRow(QString(), tableRow_);
-  form_->addRow(QString(), stationsRow_);
-  form_->addRow(QString(), stationRow_);
-  form_->addRow(QString(), faultsRow_);
+  form_->addRow(new QLabel(this), tableRow_);
+  form_->addRow(new QLabel(this), stationsRow_);
+  form_->addRow(new QLabel(this), stationRow_);
+  form_->addRow(new QLabel(this), faultsRow_);
   inputsCard_->body()->addWidget(studyBar_);
   inputsCard_->body()->addWidget(follow_);
   inputsCard_->body()->addLayout(form_);

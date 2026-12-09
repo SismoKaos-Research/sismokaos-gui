@@ -282,17 +282,17 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
 
   form_ = new QFormLayout;
   form_->setRowWrapPolicy(QFormLayout::WrapLongRows);
-  form_->addRow(QString(), tz_);
-  form_->addRow(QString(), from_);
-  form_->addRow(QString(), to_);
-  form_->addRow(QString(), minMag_);
-  form_->addRow(QString(), maxDepth_);
-  form_->addRow(QString(), zone_);
-  form_->addRow(QString(), zoneFileRow_);
-  form_->addRow(QString(), strands_);
-  form_->addRow(QString(), buffer_);
-  form_->addRow(QString(), circleRow_);
-  form_->addRow(QString(), areaRow_);
+  form_->addRow(new QLabel(this), tz_);
+  form_->addRow(new QLabel(this), from_);
+  form_->addRow(new QLabel(this), to_);
+  form_->addRow(new QLabel(this), minMag_);
+  form_->addRow(new QLabel(this), maxDepth_);
+  form_->addRow(new QLabel(this), zone_);
+  form_->addRow(new QLabel(this), zoneFileRow_);
+  form_->addRow(new QLabel(this), strands_);
+  form_->addRow(new QLabel(this), buffer_);
+  form_->addRow(new QLabel(this), circleRow_);
+  form_->addRow(new QLabel(this), areaRow_);
   QVBoxLayout *b = settingsCard_->body();
   b->addWidget(studyBar_);
   b->addWidget(follow_);
@@ -304,7 +304,15 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
   b->addWidget(status_);
   b->addStretch(1);
   auto *settingsScroll = new QScrollArea(this);
-  settingsScroll->setWidget(settingsCard_);
+  {
+    // A holder between the scroll area and the card: the style sheet makes
+    // a scroll area's own widget transparent.
+    auto *holder = new QWidget(settingsScroll);
+    auto *hl = new QVBoxLayout(holder);
+    hl->setContentsMargins(0, 0, 0, 0);
+    hl->addWidget(settingsCard_);
+    settingsScroll->setWidget(holder);
+  }
   settingsScroll->setWidgetResizable(true);
   settingsScroll->setFrameShape(QFrame::NoFrame);
   settingsScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -359,6 +367,22 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
   table_->verticalHeader()->hide();
   table_->verticalHeader()->setDefaultSectionSize(28);
   table_->horizontalHeader()->setStretchLastSection(true);
+  {
+    // Widths from the text they hold: measuring a hundred thousand rows
+    // would stall the page.
+    const QFontMetrics fm(table_->font());
+    const int pad = 30;
+    table_->setColumnWidth(CatalogEventsModel::Time,
+                           fm.horizontalAdvance(QStringLiteral(
+                               "0000-00-00 00:00")) + pad);
+    for (int c : {int(CatalogEventsModel::Lat), int(CatalogEventsModel::Lon),
+                  int(CatalogEventsModel::Depth)})
+      table_->setColumnWidth(
+          c, fm.horizontalAdvance(QStringLiteral("Longitude (km)")) + pad);
+    table_->setColumnWidth(CatalogEventsModel::Mag,
+                           fm.horizontalAdvance(QStringLiteral("M 0.0")) +
+                               pad + 10);
+  }
   table_->setSelectionBehavior(QAbstractItemView::SelectRows);
   table_->setMinimumHeight(220);
   note_ = new QLabel(resultsCard_);
