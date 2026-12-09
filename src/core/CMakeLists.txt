@@ -7,6 +7,10 @@ qt_add_library(skg_core STATIC
   ui.cpp ui.h
   keepawake.cpp keepawake.h
   appsettings.h
+  card.cpp card.h
+  pill.cpp pill.h
+  stepstrip.cpp stepstrip.h
+  stattile.cpp stattile.h
 )
 # The style sheet and the icons, at :/theme/.
 file(GLOB SKG_THEME_ICONS CONFIGURE_DEPENDS resources/icons/*.svg)

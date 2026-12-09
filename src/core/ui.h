@@ -19,6 +19,15 @@ namespace skg::ui {
 
 // The page's main action (Run, Start): the only filled button.
 void setPrimary(QAbstractButton *button, bool on = true);
+// The other kinds of button (theme.qss, "Buttons"): Dark for "Next: …" and
+// "Go to module", Success for the header's "Next" step, Outline for a
+// secondary action given some weight, Hero and HeroOutline on Home's study
+// band. Plain is the ordinary outlined button; Primary is setPrimary().
+enum class Look { Plain, Primary, Dark, Success, Outline, Hero, HeroOutline };
+void setLook(QAbstractButton *button, Look look);
+// A caption in capitals, as the interface language writes them (a Turkish
+// "i" becomes "İ"): style sheets cannot change the case of text.
+QString caps(const QString &text);
 // A narrow button for "…" next to a path field.
 void setCompact(QAbstractButton *button, bool on = true);
 

@@ -33,10 +33,17 @@ public:
   // Sets the style, palette and style sheet of the application.
   void apply();
 
-  // A colour token: bg, surface, surface2, border, text, muted, accent,
-  // accentHover, onAccent, side, sideText, sideMuted, sideActive, field,
-  // disabledBg, grid.
+  // A colour token (core/theme.cpp lists them with what each is for): bg,
+  // surface, surface2, border, fieldBorder, text, strong, muted, accent,
+  // accentHover, accentText, onAccent, indigo, side…, tab…, the state pairs
+  // okBg/okText, warnBg/warnText, dangerBg/dangerText, infoBg/infoText,
+  // neutralBg/neutralText, and Home's banner… and hero… colours. The style
+  // sheet names them with an at-sign (@accent).
   QColor color(const QString &token) const;
+  // Every token's name, and a token of the given scheme whatever the mode
+  // (for the contrast test).
+  QStringList tokenNames() const;
+  static QColor schemeColor(bool dark, const QString &token);
   // An icon from resources/icons drawn in one colour, or in two (unchecked
   // and checked) for the sidebar buttons.
   QIcon icon(const QString &id, const QColor &color) const;

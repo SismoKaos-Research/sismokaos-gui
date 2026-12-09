@@ -1,72 +1,182 @@
 /* The application style sheet. Names that start with an at-sign are tokens:
    core/theme.cpp replaces each with its light or dark value, and the "mode"
-   token with "light" or "dark" (it picks the arrow and check icons). */
+   token with "light" or "dark" (it picks the arrow and check icons).
+
+   The look follows the lab's reference pages: a dark sidebar with rounded
+   entries, a white page header, grey step tabs with the current one joined
+   to the page, white cards with a header row. Widgets that carry it:
+   core/card.h, core/stepstrip.h, core/pill.h, core/stattile.h,
+   studyui/contextbar.h, app/grouppage.h. Style sheets cannot animate, so
+   nothing moves on hover. */
 
 QWidget#shell, QWidget#content, QStackedWidget#pages { background: @bg; }
 QStackedWidget#pages > QWidget { background: @bg; }
+QWidget#groupPage, QStackedWidget#steps, QStackedWidget#steps > QWidget {
+  background: @bg; }
 /* Hover help. Dark on the light theme, raised and outlined on the dark one,
    so it stands off the page in both. Text set with ui::setHelp() is rich
    text and wraps. */
 QToolTip { background: @tip; color: @tipText; border: 1px solid @tipBorder;
   padding: 6px 8px; }
 
-/* Sidebar */
+/* ---- Sidebar ---- */
 QFrame#sidebar { background: @side; }
-QLabel#brand { color: #FFFFFF; font-size: 16px; font-weight: 700; }
-QLabel#brandSub { color: @sideMuted; font-size: 11px; }
-QLabel#navSection { color: @sideMuted; font-size: 10px; font-weight: 700;
-  padding: 14px 14px 4px 14px; }
+QFrame#brandBlock { background: transparent; border: none;
+  border-bottom: 1px solid @sideLine; }
+QLabel#brand { color: #ffffff; font-size: 22px; font-weight: 800; }
+QLabel#brandSub { color: @sideMuted; font-size: 12px; }
+/* The study card: the open study and its menu (StudySwitcher). */
+QFrame#studyCard { background: @sideCard; border: none; border-radius: 10px; }
+QLabel#studyCardCaption { color: @sideMuted; font-size: 11px;
+  font-weight: 600; background: transparent; }
+QFrame#studyCard QToolButton { background: transparent; border: none;
+  color: #ffffff; font-size: 14px; font-weight: 600; padding: 0px;
+  text-align: left; }
+QFrame#studyCard QToolButton::menu-indicator { image: none; width: 0px; }
 QToolButton#nav { color: @sideText; background: transparent; border: none;
-  border-left: 3px solid transparent; border-radius: 0px;
-  padding: 8px 12px 8px 13px; text-align: left; }
-QToolButton#nav:hover { background: @sideActive; }
-QToolButton#nav:checked { color: #FFFFFF; background: @sideActive;
-  border-left: 3px solid @accentHover; font-weight: 600; }
-QLabel#sideFoot { color: @sideMuted; font-size: 11px; padding: 10px 16px; }
+  border-radius: 10px; padding: 11px 16px; font-size: 14px; font-weight: 500;
+  text-align: left; }
+QToolButton#nav:hover { background: @sideHover; color: #ffffff; }
+QToolButton#nav:checked { background: @accent; color: @onAccent;
+  font-weight: 600; }
+QToolButton#nav[home="true"]:checked { background: @indigo; }
+QFrame#navDivider { background: @sideLine; border: none; min-height: 1px;
+  max-height: 1px; }
+QLabel#sideFoot { color: @sideMuted; font-size: 11px; }
+QFrame#sideFootLine { background: @sideLine; border: none; min-height: 1px;
+  max-height: 1px; }
 
-/* Page header */
-QFrame#header { background: @surface; border-bottom: 1px solid @border; }
-QLabel#pageTitle { font-size: 19px; font-weight: 700; }
-QLabel#pageDesc { color: @muted; font-size: 12px; }
-QPushButton#lang { background: transparent; border: 1px solid @border;
+/* ---- Page header ---- */
+QFrame#header { background: @surface; border: none;
+  border-bottom: 1px solid @border; }
+QLabel#pageTitle { font-size: 22px; font-weight: 700; color: @strong; }
+QLabel#pageDesc { color: @muted; font-size: 13px; }
+QPushButton#lang { background: transparent; border: 1px solid @fieldBorder;
   padding: 3px 10px; color: @muted; border-radius: 0px; min-height: 18px; }
-QPushButton#lang[first="true"] { border-top-left-radius: 6px;
-  border-bottom-left-radius: 6px; border-right: none; }
-QPushButton#lang[last="true"] { border-top-right-radius: 6px;
-  border-bottom-right-radius: 6px; }
+QPushButton#lang[first="true"] { border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px; border-right: none; }
+QPushButton#lang[last="true"] { border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px; }
 QPushButton#lang:checked { background: @accent; border-color: @accent;
   color: @onAccent; font-weight: 600; }
 
-/* Status strip */
+/* ---- Step tabs (app/grouppage.h): grey tabs on a grey strip; the current
+   one takes the page's colour and a 4px accent line on top, so it reads as
+   part of the page below. ---- */
+QFrame#stepTabStrip { background: @tabStrip; border: none;
+  border-bottom: 1px solid @tabStripBorder; }
+QTabBar#stepTabs { background: transparent; }
+QTabBar#stepTabs::tab { background: @tab; color: @tabText; border: none;
+  border-top-left-radius: 10px; border-top-right-radius: 10px;
+  padding: 11px 20px 11px 20px; margin-right: 8px; margin-bottom: 0px;
+  font-size: 14px; font-weight: 600; }
+QTabBar#stepTabs::tab:hover { color: @accentText; }
+QTabBar#stepTabs::tab:selected { background: @bg; color: @accentText;
+  border-top: 4px solid @accent; padding-top: 7px; }
+
+/* ---- The status strip and the bars under the header ---- */
 QFrame#statusStrip { background: @surface; border-top: 1px solid @border; }
-QFrame#studyBar, QFrame#noticeBar, QFrame#firstRunCard { background: @surface;
+QFrame#studyBar, QFrame#noticeBar { background: @surface;
   border-bottom: 1px solid @border; }
-QLabel#firstRunText { color: @text; }
 QLabel#statusText { color: @muted; font-size: 12px; }
-QLabel#statusDot { color: @accent; font-size: 12px; }
-QLabel#statusDot[idle="true"] { color: @border; }
+QLabel#statusDot { color: @accentText; font-size: 12px; }
+QLabel#statusDot[idle="true"] { color: @fieldBorder; }
 QPushButton#jobsToggle { border: none; background: transparent; color: @muted;
   padding: 2px 6px; font-size: 12px; }
-QPushButton#jobsToggle:hover { color: @text; }
+QPushButton#jobsToggle:hover { color: @text; background: transparent; }
 QWidget#jobsArea { background: @bg; }
 
-/* Cards */
+/* ---- Cards ---- */
 QGroupBox { background: @surface; border: 1px solid @border;
-  border-radius: 8px; margin-top: 24px; padding: 10px 8px 8px 8px; }
+  border-radius: 12px; margin-top: 24px; padding: 10px 8px 8px 8px; }
 QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left;
-  left: 2px; top: 3px; color: @muted; font-weight: 700; font-size: 12px; }
+  left: 2px; top: 3px; color: @strong; font-weight: 600; font-size: 13px; }
 QFrame#card { background: @surface; border: 1px solid @border;
-  border-radius: 8px; }
-QLabel#cardTitle { color: @muted; font-size: 12px; font-weight: 700; }
+  border-radius: 12px; }
+QLabel#cardTitle { color: @strong; font-size: 13px; font-weight: 600; }
 QLabel#fieldLabel { color: @muted; font-size: 12px; }
 QLabel#emptyState { color: @muted; background: transparent; }
+/* core/card.h: a header row (icon, title, hint, actions) over a body. */
+skg--Card { background: @surface; border: 1px solid @border;
+  border-radius: 12px; }
+skg--Card[stripe="accent"] { border-top: 4px solid @accent; }
+skg--Card[stripe="orange"] { border-top: 4px solid @orange; }
+skg--Card[stripe="success"] { border-top: 4px solid @success; }
+QFrame#cardHeader { background: @surface2; border: none;
+  border-bottom: 1px solid @border; border-top-left-radius: 11px;
+  border-top-right-radius: 11px; }
+QFrame#cardHeader[plain="true"] { background: transparent;
+  border-bottom: none; }
+QLabel#cardHeading { color: @strong; font-size: 15px; font-weight: 600;
+  background: transparent; }
+QLabel#cardHint { color: @muted; font-size: 12px; background: transparent; }
+QLabel#cardIcon { background: transparent; }
+QWidget#cardBody { background: transparent; }
+QLabel#cardText { color: @muted; font-size: 13px; }
 
-/* Fields */
+/* core/stepstrip.h: "Current step", what it is, and where to go next. */
+QFrame#stepStrip { background: @surface; border: 1px solid @border;
+  border-radius: 10px; }
+QLabel#stepCaption { color: @muted; font-size: 11px; font-weight: 600; }
+QLabel#stepTitle { color: @strong; font-size: 15px; font-weight: 700; }
+QLabel#stepHint { color: @muted; font-size: 13px; }
+
+/* core/pill.h: a state in a word, with its glyph. */
+QLabel#pill { border-radius: 6px; padding: 2px 8px; font-size: 11px;
+  font-weight: 700; background: @neutralBg; color: @neutralText; }
+QLabel#pill[kind="ok"] { background: @okBg; color: @okText; }
+QLabel#pill[kind="stale"] { background: @warnBg; color: @warnText; }
+QLabel#pill[kind="failed"] { background: @dangerBg; color: @dangerText; }
+QLabel#pill[kind="running"] { background: @infoBg; color: @infoText; }
+
+/* core/stattile.h: one number with what it counts. */
+QFrame#statTile { background: @surface; border: 1px solid @border;
+  border-radius: 14px; }
+QLabel#statIcon { border-radius: 12px; background: @infoBg; }
+QLabel#statIcon[tone="ok"] { background: @okBg; }
+QLabel#statIcon[tone="stale"] { background: @warnBg; }
+QLabel#statIcon[tone="failed"] { background: @dangerBg; }
+QLabel#statValue { color: @strong; font-size: 26px; font-weight: 800; }
+QLabel#statCaption { color: @muted; font-size: 11px; font-weight: 600; }
+
+/* studyui/contextbar.h: the active case over a module's steps. */
+QFrame#contextBar { background: @surface; border: 1px solid @border;
+  border-radius: 10px; }
+QLabel#contextCaption { color: @muted; font-size: 11px; font-weight: 600; }
+QLabel#contextValue { color: @strong; font-size: 14px; font-weight: 600; }
+QLabel#contextStatus { color: @text; font-size: 14px; font-weight: 600; }
+QLabel#contextStatus[kind="ok"] { color: @okText; }
+QLabel#contextStatus[kind="stale"] { color: @warnText; }
+QLabel#contextStatus[kind="failed"] { color: @dangerText; }
+QLabel#contextStatus[kind="running"] { color: @infoText; }
+QFrame#contextBar QComboBox { font-weight: 600; color: @strong; }
+
+/* ---- Home (modules/home) ---- */
+QFrame#nextBanner { background: @bannerBg; border: none;
+  border-bottom: 1px solid @bannerBorder; }
+QFrame#nextBanner QLabel { color: @bannerText; background: transparent;
+  font-size: 14px; }
+QFrame#homeHero { border: none; border-radius: 16px;
+  background: qlineargradient(x1: 0, y1: 0, x2: 1, y2: 1, stop: 0 @heroFrom,
+                              stop: 1 @heroTo); }
+QFrame#homeHero QLabel { color: @heroText; background: transparent; }
+QFrame#homeHero QLabel#heroCaption { color: @heroMuted; font-size: 12px;
+  font-weight: 600; }
+QFrame#homeHero QLabel#heroTitle { font-size: 28px; font-weight: 800; }
+QFrame#homeHero QLabel#heroText { color: @heroMuted; font-size: 14px; }
+QLabel#homeStep { color: @text; font-size: 13px; font-weight: 500; }
+QFrame#homeStepLine { background: @border; border: none; min-height: 1px;
+  max-height: 1px; }
+QFrame#firstRunCard { background: @surface; border: 1px solid @border;
+  border-radius: 12px; }
+QLabel#firstRunText { color: @text; font-size: 13px; }
+
+/* ---- Fields ---- */
 QLineEdit, QAbstractSpinBox, QComboBox { background: @field;
-  border: 1px solid @border; border-radius: 6px; padding: 3px 8px;
-  min-height: 20px; selection-background-color: @accent;
+  border: 1px solid @fieldBorder; border-radius: 8px; padding: 4px 9px;
+  min-height: 20px; color: @text; selection-background-color: @accent;
   selection-color: @onAccent; }
-QAbstractSpinBox { padding: 2px 20px 2px 2px; }
+QAbstractSpinBox { padding: 3px 20px 3px 2px; }
 QAbstractSpinBox QLineEdit, QComboBox QLineEdit { border: none;
   padding: 0px 0px 0px 6px; min-height: 0px; background: transparent;
   border-radius: 0px; }
@@ -89,19 +199,40 @@ QComboBox::down-arrow, QDateTimeEdit::down-arrow {
 QComboBox QAbstractItemView { background: @surface; border: 1px solid @border;
   selection-background-color: @accent; selection-color: @onAccent; }
 
-/* Buttons */
-QPushButton { background: @surface; border: 1px solid @border;
-  border-radius: 6px; padding: 4px 14px; min-height: 20px; }
+/* ---- Buttons: outline by default; one filled main action (primary), the
+   dark "next" kind (look="dark"), the green "Next" of the header
+   (look="success"), and two for Home's study band. ---- */
+QPushButton { background: @surface; border: 1px solid @fieldBorder;
+  border-radius: 8px; padding: 5px 14px; min-height: 20px; color: @strong; }
 QPushButton:hover { background: @surface2; border-color: @muted; }
 QPushButton:pressed { background: @disabledBg; }
-QPushButton:disabled { color: @muted; background: @disabledBg; }
+QPushButton:disabled { color: @muted; background: @disabledBg;
+  border-color: @border; }
 QPushButton[compact="true"] { padding: 4px 4px; min-width: 22px; }
 QPushButton[primary="true"] { background: @accent; border: 1px solid @accent;
-  color: @onAccent; font-weight: 700; padding: 4px 22px; }
+  color: @onAccent; font-weight: 600; padding: 5px 20px; }
 QPushButton[primary="true"]:hover { background: @accentHover;
   border-color: @accentHover; }
 QPushButton[primary="true"]:disabled { background: @disabledBg;
   border: 1px solid @border; color: @muted; }
+QPushButton[look="dark"] { background: @inverse; border: 1px solid @inverse;
+  color: @onInverse; font-weight: 600; padding: 5px 18px; }
+QPushButton[look="dark"]:hover { background: @indigo; border-color: @indigo;
+  color: #ffffff; }
+QPushButton[look="success"] { background: @success; border: 1px solid @success;
+  color: #ffffff; font-weight: 600; padding: 6px 18px; }
+QPushButton[look="success"]:hover { background: @accentHover;
+  border-color: @accentHover; }
+QPushButton[look="outline"] { font-weight: 600; }
+QPushButton[look="hero"] { background: #ffffff; border: 1px solid #ffffff;
+  color: @heroFrom; font-weight: 600; padding: 7px 18px; }
+QPushButton[look="hero"]:hover { background: #eef2ff; }
+QPushButton[look="heroOutline"] { background: transparent;
+  border: 1px solid @heroMuted; color: #ffffff; font-weight: 600;
+  padding: 7px 18px; }
+QPushButton[look="heroOutline"]:hover { background: @heroFrom; }
+QPushButton[look="dark"]:disabled, QPushButton[look="success"]:disabled {
+  background: @disabledBg; border: 1px solid @border; color: @muted; }
 QPushButton#chip { border-radius: 13px; padding: 3px 12px; }
 QPushButton#chip:checked { background: @accent; border-color: @accent;
   color: @onAccent; font-weight: 600; }
@@ -113,19 +244,19 @@ QCheckBox::indicator:checked { background: @accent; border-color: @accent;
   image: url(:/theme/icons/check-@mode.svg); }
 QCheckBox::indicator:disabled { border-color: @border; }
 
-/* Inner tabs */
+/* ---- Inner tabs (inside a page) ---- */
 QTabWidget::pane { border: none; border-top: 1px solid @border; }
 QTabBar { background: transparent; }
 QTabBar::tab { background: transparent; border: none;
   border-bottom: 2px solid transparent; padding: 7px 14px; color: @muted;
   margin-right: 2px; }
 QTabBar::tab:hover { color: @text; }
-QTabBar::tab:selected { color: @accent; border-bottom: 2px solid @accent;
+QTabBar::tab:selected { color: @accentText; border-bottom: 2px solid @accent;
   font-weight: 600; }
 
-/* Views */
+/* ---- Views and tables ---- */
 QTableView, QTreeView, QListView, QPlainTextEdit, QTextEdit, QTextBrowser {
-  background: @surface; border: 1px solid @border; border-radius: 8px;
+  background: @surface; border: 1px solid @border; border-radius: 10px;
   alternate-background-color: @surface2; gridline-color: @border;
   selection-background-color: @accent; selection-color: @onAccent; }
 QPlainTextEdit, QTextEdit { padding: 6px; }
@@ -133,30 +264,30 @@ QListView::item { padding: 4px 6px; }
 QTableView::item { padding-left: 6px; padding-right: 6px; }
 QHeaderView { background: transparent; }
 QHeaderView::section { background: @surface2; border: none;
-  border-bottom: 1px solid @border; padding: 6px 8px; color: @muted;
-  font-weight: 700; font-size: 12px; }
+  border-bottom: 1px solid @border; padding: 7px 8px; color: @strong;
+  font-weight: 600; font-size: 12px; }
 QTableCornerButton::section { background: @surface2; border: none; }
 
 QScrollArea { border: none; background: transparent; }
 QScrollArea > QWidget > QWidget { background: transparent; }
 QAbstractScrollArea::corner { background: transparent; border: none; }
 QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
-QScrollBar::handle:vertical { background: @border; border-radius: 3px;
+QScrollBar::handle:vertical { background: @fieldBorder; border-radius: 3px;
   min-height: 30px; }
 QScrollBar:horizontal { background: transparent; height: 10px; margin: 2px; }
-QScrollBar::handle:horizontal { background: @border; border-radius: 3px;
+QScrollBar::handle:horizontal { background: @fieldBorder; border-radius: 3px;
   min-width: 30px; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 QSplitter::handle { background: transparent; }
 
-/* The study selector in the header */
-QToolButton#studySwitch { background: @surface; border: 1px solid @border;
-  border-radius: 6px; padding: 4px 12px; }
+/* The study selector, where a page shows one of its own. */
+QToolButton#studySwitch { background: @surface; border: 1px solid @fieldBorder;
+  border-radius: 8px; padding: 4px 12px; }
 QToolButton#studySwitch:hover { border-color: @muted; }
 QToolButton#studySwitch::menu-indicator { image: none; }
 QLabel#bigHint { color: @muted; font-size: 14px; }
-QLabel#caseTitle { font-size: 17px; font-weight: 700; }
+QLabel#caseTitle { font-size: 17px; font-weight: 700; color: @strong; }
 QTableView::indicator { width: 15px; height: 15px; border: 1px solid @muted;
   border-radius: 4px; background: @field; }
 QTableView::indicator:checked { background: @accent; border-color: @accent;

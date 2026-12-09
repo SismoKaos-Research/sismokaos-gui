@@ -1,6 +1,7 @@
 #include "core/ui.h"
 
 #include "core/appsettings.h"
+#include "core/i18n.h"
 
 #include <QDir>
 #include <QCoreApplication>
@@ -145,6 +146,23 @@ void setPrimary(QAbstractButton *button, bool on) {
 
 void setCompact(QAbstractButton *button, bool on) {
   setFlag(button, "compact", on);
+}
+
+void setLook(QAbstractButton *button, Look look) {
+  static const char *const names[] = {"",        "",     "dark",
+                                      "success", "outline", "hero",
+                                      "heroOutline"};
+  setFlag(button, "primary", look == Look::Primary);
+  const QString name = QLatin1String(names[int(look)]);
+  if (button->property("look").toString() == name)
+    return;
+  button->setProperty("look", name);
+  button->style()->unpolish(button);
+  button->style()->polish(button);
+}
+
+QString caps(const QString &text) {
+  return QLocale(I18n::uiLanguage()).toUpper(text);
 }
 
 EmptyHint::EmptyHint(QAbstractItemView *view, const QString &text)

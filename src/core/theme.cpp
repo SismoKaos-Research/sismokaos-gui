@@ -21,35 +21,84 @@ const QString Theme::kSettingMode = QStringLiteral("ui/theme");
 
 namespace {
 
+// The tokens. Every text colour is at least 4.5:1 on the backgrounds it is
+// drawn on (tests/tst_theme.cpp lists the pairs and checks them).
+//
+//   bg, surface, surface2    the window, a card, a card's header row
+//   border, fieldBorder      lines; the frame of a field or an outline button
+//   text, strong, muted      body text, headings, secondary text
+//   accent, accentHover      filled controls (with onAccent text on them)
+//   accentText               the accent as text or a line on a surface
+//   indigo                   Home's sidebar entry when it is the current one
+//   side, sideHover, sideLine, sideText, sideMuted, sideCard   the sidebar
+//   field, disabledBg, grid, link, tip, tipText, tipBorder
+//   tabStrip, tabStripBorder, tab, tabText    the step tabs of a page
+//   okBg/okText, warnBg/warnText, dangerBg/dangerText, infoBg/infoText,
+//   neutralBg/neutralText    pills, banners and tiles of each state
+//   success                  the "Next" button's fill (white text)
+//   bannerBg, bannerText, bannerBorder        Home's next-step line
+//   heroFrom, heroTo, heroText, heroMuted     Home's study band
+//   inverse, onInverse       the dark button (light on the dark scheme)
+//   orange                   the stripe of the waveform module on Home
 const QHash<QString, QString> &lightTokens() {
   static const QHash<QString, QString> t = {
-      {"bg", "#F3F5F8"},         {"surface", "#FFFFFF"},
-      {"surface2", "#F7F9FB"},   {"border", "#D9DFE6"},
-      {"text", "#1B2430"},       {"muted", "#667085"},
-      {"accent", "#0F766E"},     {"accentHover", "#0B8A80"},
-      {"onAccent", "#FFFFFF"},   {"side", "#16202B"},
-      {"sideText", "#C3CCD8"},   {"sideMuted", "#7C8A9B"},
-      {"sideActive", "#22303F"}, {"field", "#FFFFFF"},
-      {"disabledBg", "#EEF1F4"}, {"grid", "#E8EBEF"},
-      {"link", "#0F766E"},       {"mode", "light"},
-      {"tip", "#16202B"},        {"tipText", "#F3F5F8"},
-      {"tipBorder", "#16202B"}};
+      {"bg", "#f4f7f9"},           {"surface", "#ffffff"},
+      {"surface2", "#f8fafc"},     {"border", "#e2e8f0"},
+      {"fieldBorder", "#cbd5e1"},  {"text", "#334155"},
+      {"strong", "#0f172a"},       {"muted", "#5e6e82"},
+      {"accent", "#2563eb"},       {"accentHover", "#1d4ed8"},
+      {"accentText", "#2563eb"},   {"onAccent", "#ffffff"},
+      {"indigo", "#4f46e5"},       {"side", "#0f172a"},
+      {"sideHover", "#1e293b"},    {"sideLine", "#1e293b"},
+      {"sideText", "#cbd5e1"},     {"sideMuted", "#94a3b8"},
+      {"sideCard", "#1e293b"},     {"field", "#ffffff"},
+      {"disabledBg", "#f1f5f9"},   {"grid", "#e2e8f0"},
+      {"link", "#2563eb"},         {"mode", "light"},
+      {"tip", "#0f172a"},          {"tipText", "#f8fafc"},
+      {"tipBorder", "#0f172a"},    {"tabStrip", "#e2e8f0"},
+      {"tabStripBorder", "#cbd5e1"}, {"tab", "#cbd5e1"},
+      {"tabText", "#475569"},      {"okBg", "#ecfdf5"},
+      {"okText", "#047857"},       {"warnBg", "#fff7ed"},
+      {"warnText", "#9a3412"},     {"dangerBg", "#fef2f2"},
+      {"dangerText", "#b91c1c"},   {"infoBg", "#eff6ff"},
+      {"infoText", "#1d4ed8"},     {"neutralBg", "#f1f5f9"},
+      {"neutralText", "#475569"},  {"success", "#047857"},
+      {"bannerBg", "#e0e7ff"},     {"bannerText", "#3730a3"},
+      {"bannerBorder", "#c7d2fe"}, {"heroFrom", "#1e3a8a"},
+      {"heroTo", "#4f46e5"},       {"heroText", "#ffffff"},
+      {"heroMuted", "#e0e7ff"},    {"inverse", "#0f172a"},
+      {"onInverse", "#ffffff"},    {"orange", "#ea580c"}};
   return t;
 }
 
 const QHash<QString, QString> &darkTokens() {
   static const QHash<QString, QString> t = {
-      {"bg", "#12161C"},         {"surface", "#1A2029"},
-      {"surface2", "#1F2630"},   {"border", "#2B3440"},
-      {"text", "#E3E8EE"},       {"muted", "#8D98A7"},
-      {"accent", "#2BB3A6"},     {"accentHover", "#3CC7BA"},
-      {"onAccent", "#06211E"},   {"side", "#0C1015"},
-      {"sideText", "#B8C2CE"},   {"sideMuted", "#6B7786"},
-      {"sideActive", "#1B242F"}, {"field", "#141920"},
-      {"disabledBg", "#171C24"}, {"grid", "#2C333D"},
-      {"link", "#3CC7BA"},       {"mode", "dark"},
-      {"tip", "#263140"},        {"tipText", "#E3E8EE"},
-      {"tipBorder", "#3D4A5B"}};
+      {"bg", "#0f172a"},           {"surface", "#162032"},
+      {"surface2", "#1b263a"},     {"border", "#273449"},
+      {"fieldBorder", "#3b4b63"},  {"text", "#cbd5e1"},
+      {"strong", "#f1f5f9"},       {"muted", "#94a3b8"},
+      {"accent", "#2563eb"},       {"accentHover", "#1d4ed8"},
+      {"accentText", "#60a5fa"},   {"onAccent", "#ffffff"},
+      {"indigo", "#4f46e5"},       {"side", "#070b14"},
+      {"sideHover", "#1a2333"},    {"sideLine", "#1a2333"},
+      {"sideText", "#cbd5e1"},     {"sideMuted", "#94a3b8"},
+      {"sideCard", "#1a2333"},     {"field", "#111a2b"},
+      {"disabledBg", "#1a2436"},   {"grid", "#273449"},
+      {"link", "#60a5fa"},         {"mode", "dark"},
+      {"tip", "#1e293b"},          {"tipText", "#e2e8f0"},
+      {"tipBorder", "#3b4b63"},    {"tabStrip", "#111a2b"},
+      {"tabStripBorder", "#273449"}, {"tab", "#1e293b"},
+      {"tabText", "#94a3b8"},      {"okBg", "#052e1f"},
+      {"okText", "#34d399"},       {"warnBg", "#3b1d0a"},
+      {"warnText", "#fdba74"},     {"dangerBg", "#3f1212"},
+      {"dangerText", "#fca5a5"},   {"infoBg", "#172554"},
+      {"infoText", "#93c5fd"},     {"neutralBg", "#1e293b"},
+      {"neutralText", "#cbd5e1"},  {"success", "#047857"},
+      {"bannerBg", "#1e1b4b"},     {"bannerText", "#c7d2fe"},
+      {"bannerBorder", "#312e81"}, {"heroFrom", "#1e3a8a"},
+      {"heroTo", "#3730a3"},       {"heroText", "#ffffff"},
+      {"heroMuted", "#c7d2fe"},    {"inverse", "#e2e8f0"},
+      {"onInverse", "#0f172a"},    {"orange", "#f97316"}};
   return t;
 }
 
@@ -147,6 +196,13 @@ QIcon Theme::navIcon(const QString &id) const {
 
 QColor Theme::lightColor(const QString &token) {
   return QColor(lightTokens().value(token, QStringLiteral("#FF00FF")));
+}
+
+QStringList Theme::tokenNames() const { return tokens().keys(); }
+
+QColor Theme::schemeColor(bool dark, const QString &token) {
+  return QColor((dark ? darkTokens() : lightTokens())
+                    .value(token, QStringLiteral("#FF00FF")));
 }
 
 QList<QColor> Theme::lightSeriesColors() { return seriesPalette(false); }

@@ -7,6 +7,12 @@
 
 namespace skg {
 
+namespace {
+QString g_language = QStringLiteral("en");
+}
+
+QString I18n::uiLanguage() { return g_language; }
+
 I18n::I18n(QSettings *settings, QObject *parent)
     : QObject(parent), settings_(settings) {}
 
@@ -54,6 +60,7 @@ void I18n::setLanguage(const QString &code) {
       QCoreApplication::installTranslator(&qt_);
   }
   current_ = code;
+  g_language = code;
   settings_->setValue(QStringLiteral("ui/language"), code);
   emit languageChanged(code);
 }

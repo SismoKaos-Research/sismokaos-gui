@@ -21,6 +21,9 @@ public:
   // was built with has one (src/core/CMakeLists.txt); the file may not exist.
   static QString qtTranslationResource(const QString &code);
   QString current() const { return current_; }
+  // The language last set by any I18n ("en" before one is), for text that
+  // is cased by language (ui::caps()).
+  static QString uiLanguage();
   // Applies the saved language, or the system one when nothing is saved.
   void applySaved();
   void setLanguage(const QString &code);
