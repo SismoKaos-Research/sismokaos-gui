@@ -227,6 +227,17 @@ QString waveformCell(const study::Study &study, const study::StationRef &s,
     text += QStringLiteral("  ") +
             QCoreApplication::translate("skg::AddFromCatalogDialog",
                                         "⚠ little of the span");
+  // One component, or two: Features cannot run on it (said here, where the
+  // station is ticked, not when a run stops).
+  QStringList channels;
+  if (s.dataDir.isEmpty() &&
+      !study::WaveIndex::shared(study.dir)->hasThreeComponents(s.code,
+                                                               &channels))
+    text += QStringLiteral("  ") +
+            QCoreApplication::translate("skg::AddFromCatalogDialog",
+                                        "⚠ only %1: no features without E, "
+                                        "N and Z")
+                .arg(channels.join(QStringLiteral(", ")));
   return text;
 }
 

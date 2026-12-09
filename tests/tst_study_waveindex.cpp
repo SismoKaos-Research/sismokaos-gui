@@ -101,6 +101,7 @@ class TstStudyWaveIndex : public QObject {
 private slots:
   void initTestCase();
   void identityPassFindsStations();
+  void threeComponentsOfOneSensor();
   void coveragePassCountsDays();
   void unchangedFilesAreNotReadAgain();
   void indexSurvivesAMovedFolder();
@@ -145,6 +146,37 @@ void TstStudyWaveIndex::initTestCase() {
   write(root_ + "/BBB/notes.txt", "station log\n");
   write(root_ + "/_campaigns/ledger.mseed", days("ZZZ", utc(2021, 1, 1), 1));
   write(root_ + "/.cache/x.mseed", days("ZZZ", utc(2021, 1, 1), 1));
+}
+
+// Features need E, N and Z of one sensor: a station whose files hold only
+// N, or E and N of one band and Z of another, cannot run; one the index does
+// not know is not judged.
+void TstStudyWaveIndex::threeComponentsOfOneSensor() {
+  WaveIndex index;
+  const auto file = [](std::initializer_list<const char *> ids) {
+    WaveFile f;
+    for (const char *id : ids)
+      f.channels.insert(QString::fromLatin1(id), WaveChannel{});
+    return f;
+  };
+  index.roots["w1"]["FRT/a.mseed"] = file({"TU.FRT..HHN"});
+  index.roots["w1"]["FRT/b.mseed"] = file({"TU.FRT..HHN"});
+  index.roots["w1"]["MIX/a.mseed"] = file({"TU.MIX..HHE", "TU.MIX..HHN"});
+  index.roots["w1"]["MIX/b.mseed"] = file({"TU.MIX..BHZ"});
+  index.roots["w1"]["OK/a.mseed"] = file({"KO.OK..BHE", "KO.OK..BHN"});
+  index.roots["w1"]["OK/b.mseed"] = file({"KO.OK..BHZ", "KO.OK..HHN"});
+  index.roots["w1"]["LOC/a.mseed"] =
+      file({"TU.LOC.00.HHE", "TU.LOC.00.HHN", "TU.LOC.10.HHZ"});
+  QStringList channels;
+  QVERIFY(!index.hasThreeComponents(QStringLiteral("FRT"), &channels));
+  QCOMPARE(channels, QStringList{QStringLiteral("HHN")});
+  QVERIFY(!index.hasThreeComponents(QStringLiteral("MIX")));
+  QVERIFY(index.hasThreeComponents(QStringLiteral("OK")));
+  QVERIFY(!index.hasThreeComponents(QStringLiteral("LOC"), &channels));
+  QCOMPARE(channels, (QStringList{QStringLiteral("00.HHE"),
+                                  QStringLiteral("00.HHN"),
+                                  QStringLiteral("10.HHZ")}));
+  QVERIFY(index.hasThreeComponents(QStringLiteral("NONE")));
 }
 
 void TstStudyWaveIndex::identityPassFindsStations() {

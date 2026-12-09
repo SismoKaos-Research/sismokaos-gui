@@ -533,6 +533,40 @@ bool WaveIndex::hasStation(const QString &code) const {
   return false;
 }
 
+bool WaveIndex::hasThreeComponents(const QString &code,
+                                   QStringList *channels) const {
+  QSet<QString> seen;                  // "LOC.CHA" or "CHA"
+  QMap<QString, QSet<QChar>> families; // "00.HH" -> {E, N, Z}
+  for (const auto &files : roots)
+    for (const WaveFile &f : files) {
+      if (!f.skipped.isEmpty())
+        continue;
+      for (auto it = f.channels.begin(); it != f.channels.end(); ++it) {
+        if (!sameCode(stationOf(it.key()), code))
+          continue;
+        const QStringList parts = it.key().split(QLatin1Char('.'));
+        if (parts.size() != 4 || parts[3].isEmpty())
+          continue;
+        const QString cha = parts[2].isEmpty()
+                                ? parts[3]
+                                : parts[2] + QLatin1Char('.') + parts[3];
+        seen.insert(cha);
+        families[cha.chopped(1)].insert(cha.back().toUpper());
+      }
+    }
+  if (channels) {
+    *channels = QStringList(seen.begin(), seen.end());
+    channels->sort();
+  }
+  if (families.isEmpty())
+    return true;
+  for (const QSet<QChar> &comps : std::as_const(families))
+    if (comps.contains(QLatin1Char('E')) && comps.contains(QLatin1Char('N')) &&
+        comps.contains(QLatin1Char('Z')))
+      return true;
+  return false;
+}
+
 QList<WaveStation> WaveIndex::stations() const {
   struct Acc {
     WaveStation st;

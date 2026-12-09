@@ -1356,8 +1356,9 @@ Cell cellOf(const Study &s, const Case &c, const QString &station,
       } else {
         // The files a run would read now, to tell a finished run that read
         // other ones.
-        waveChoice = chooseWaveFiles(s, *WaveIndex::shared(s.dir), *st,
-                                     c.spanStart(), c.time);
+        const std::shared_ptr<const WaveIndex> index = WaveIndex::shared(s.dir);
+        waveChoice =
+            chooseWaveFiles(s, *index, *st, c.spanStart(), c.time);
         // (No stamp is computed here: it would read every file, at every
         // refresh. filesChanged() compares without reading.)
         waveNow = waveChoice.files.isEmpty() ? QString()
@@ -1367,8 +1368,19 @@ Cell cellOf(const Study &s, const Case &c, const QString &station,
         // once, so it is not offered. With only estimates in the index the
         // choice above errs on the side of taking a file, so this errs on
         // the side of letting the run start.
+        QStringList channels;
         if (waveChoice.files.isEmpty()) {
           blocked = noSpanData(s, c, *st);
+          fix = Fix::Cases;
+        } else if (!index->hasThreeComponents(st->code, &channels)) {
+          // A run would read the files and then stop at the components:
+          // said before it is started, where the station is chosen.
+          blocked = RunText::tr("the waveform files of %1 hold only %2: "
+                                "Features need the E, N and Z components "
+                                "of one sensor. Choose another station on "
+                                "the Cases page, or add its other "
+                                "components")
+                        .arg(st->code, channels.join(QStringLiteral(", ")));
           fix = Fix::Cases;
         }
       }

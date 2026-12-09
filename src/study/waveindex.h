@@ -112,6 +112,12 @@ public:
   QList<WaveStation> stations() const;
   QList<SkippedFile> skipped() const;
   bool hasStation(const QString &code) const;
+  // Whether some sensor of the station (one location and band: "HH",
+  // "00.BH") has all of E, N and Z in the indexed files, as Features need.
+  // `channels` gets what the files hold ("HHN", "00.BHN", ...). True when
+  // the index does not know the station: nothing is known against it.
+  bool hasThreeComponents(const QString &code,
+                          QStringList *channels = nullptr) const;
 
   // Days in [from, to) on which the station has data. `approximate` is set
   // when some of its files have only been through the quick pass: those
