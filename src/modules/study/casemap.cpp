@@ -12,6 +12,7 @@
 #include <cmath>
 #include <exception>
 
+#include "core/card.h"
 #include "core/theme.h"
 #include "core/ui.h"
 
@@ -260,9 +261,22 @@ void CaseMap::changeEvent(QEvent *e) {
   QWidget::changeEvent(e);
 }
 
+void CaseMap::embedIn(Card *card) {
+  card_ = card;
+  title_->hide();
+  hint_->hide();
+  ui::setLook(fitAll_, ui::Look::Outline);
+  ui::setLook(fitCase_, ui::Look::Outline);
+  card->addAction(fitAll_);
+  card->addAction(fitCase_);
+  retranslate();
+}
+
 void CaseMap::retranslate() {
   title_->setText(tr("WHERE"));
   hint_->setText(tr("Selected case in colour · click a marker to select it"));
+  if (card_)
+    card_->setHint(hint_->text());
   fitAll_->setText(tr("All cases"));
   fitAll_->setToolTip(ui::helpText(tr("Show every case of the study.")));
   fitCase_->setText(tr("This case"));

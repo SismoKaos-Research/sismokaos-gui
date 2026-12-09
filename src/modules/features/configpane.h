@@ -1,7 +1,15 @@
-// The editor of a feature-extraction Config: general, chaos and calibration
-// settings and the band table. setConfig() fills the widgets, config() reads
-// them back on top of the last config set (fields the editor does not show,
-// such as the calibrated SampEn tolerances, pass through unchanged).
+// The editor of a feature-extraction Config: the filter and window
+// settings, the chaos settings, the calibration on quiet periods and the
+// band table, each on a card of its own. setConfig() fills the widgets,
+// config() reads them back on top of the last config set (fields the editor
+// does not show, such as the calibrated SampEn tolerances, pass through
+// unchanged).
+//
+// The pane lays nothing out itself: the Features steps put its cards where
+// they belong (the filter and the bands on "Filter and window", the chaos
+// and calibration cards on "Chaos features"), so the two steps edit the one
+// configuration. The pane stays as an invisible child of the page that
+// holds it and keeps the cards' texts in the interface language.
 #pragma once
 
 #include <QList>
@@ -16,11 +24,12 @@ class QCheckBox;
 class QPushButton;
 class QTableView;
 class QLabel;
-class QGroupBox;
+class QGridLayout;
 
 namespace skg {
 
 class BandsModel;
+class Card;
 
 class ConfigPane : public QWidget {
   Q_OBJECT
@@ -30,6 +39,18 @@ public:
   void setConfig(const fx::Config &cfg);
   fx::Config config() const;
 
+  // The cards, to be put in a layout by the caller.
+  Card *filterCard() const { return filterCard_; }
+  Card *chaosCard() const { return chaosCard_; }
+  Card *calibrationCard() const { return calibrationCard_; }
+  Card *bandsCard() const { return bandsCard_; }
+  // Held to a study's case: the station and the period read are the case's
+  // and are not typed here.
+  void setHeld(bool held);
+  // The number of days the period read spans, for the window count under
+  // the filter card (0: not known, the period is open).
+  int periodDays() const;
+
 signals:
   void edited();
 
@@ -38,6 +59,7 @@ protected:
 
 private:
   void retranslate();
+  void updateWindowCount();
   QDoubleSpinBox *dspin(double lo, double hi, int decimals, double step);
   QSpinBox *ispin(int lo, int hi);
   void browseFile(QLineEdit *target, const QString &filter);
@@ -48,7 +70,8 @@ private:
     const char *source;
   };
   QList<Row> rows_;
-  QGroupBox *general_, *chaos_, *calibration_, *bandsBox_;
+  Card *filterCard_, *chaosCard_, *calibrationCard_, *bandsCard_;
+  QLabel *windowCount_;
 
   QLineEdit *station_;
   // Optional: the period read (ISO dates, UTC) and the sensor read.
@@ -71,6 +94,7 @@ private:
   BandsModel *bands_;
   QTableView *bandsView_;
   QPushButton *addBand_, *removeBand_;
+  QLabel *bandsNote_;
 };
 
 } // namespace skg

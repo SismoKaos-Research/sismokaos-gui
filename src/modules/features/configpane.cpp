@@ -17,8 +17,12 @@
 #include <QTableView>
 #include <QVBoxLayout>
 
+#include "core/card.h"
 #include "modules/features/bandsmodel.h"
 #include <QDir>
+#include <QGridLayout>
+#include <QLocale>
+#include <cmath>
 #include <QFileInfo>
 #include <QSignalBlocker>
 #include <QTimeZone>
@@ -28,10 +32,33 @@
 namespace skg {
 
 ConfigPane::ConfigPane(QWidget *parent) : QWidget(parent) {
-  auto addRow = [this](QFormLayout *form, const char *source, QWidget *field) {
+  // Fields two to a row, each with its label above it (the label is the
+  // field's buddy, so its help reaches both).
+  struct Grid {
+    QGridLayout *layout;
+    int at = 0; // the next cell, counted across both columns
+  };
+  auto place = [this](Grid &g, const char *source, QWidget *field,
+                      bool wide = false) {
     auto *label = new QLabel(this);
-    form->addRow(label, field);
+    label->setObjectName(QStringLiteral("fieldLabel"));
+    label->setBuddy(field);
     rows_.append({label, source});
+    if (wide && g.at % 2 == 1)
+      ++g.at; // a wide field starts a row of its own
+    const int row = (g.at / 2) * 2, column = g.at % 2;
+    g.layout->addWidget(label, row, column, 1, wide ? 2 : 1);
+    g.layout->addWidget(field, row + 1, column, 1, wide ? 2 : 1);
+    g.at += wide ? 2 : 1;
+  };
+  auto grid = [](Card *card) {
+    auto *l = new QGridLayout;
+    l->setHorizontalSpacing(16);
+    l->setVerticalSpacing(4);
+    l->setColumnStretch(0, 1);
+    l->setColumnStretch(1, 1);
+    card->body()->addLayout(l);
+    return Grid{l};
   };
   auto pair = [this](QWidget *a, QWidget *b) {
     auto *w = new QWidget(this);
@@ -41,11 +68,19 @@ ConfigPane::ConfigPane(QWidget *parent) : QWidget(parent) {
     l->addWidget(b);
     return w;
   };
+  auto card = [this](const char *name, const QString &icon) {
+    auto *c = new Card(this);
+    c->setObjectName(QLatin1String(name));
+    c->setIcon(icon);
+    c->setBodyMargins(18);
+    return c;
+  };
 
-  // --- general ------------------------------------------------------------
-  general_ = new QGroupBox(this);
-  auto *g = new QFormLayout(general_);
+  // --- filter and window --------------------------------------------------
+  filterCard_ = card("filterCard", QStringLiteral("features"));
+  Grid g = grid(filterCard_);
   station_ = new QLineEdit(this);
+  station_->setObjectName(QStringLiteral("station"));
   from_ = new QLineEdit(this);
   to_ = new QLineEdit(this);
   channels_ = new QLineEdit(this);
@@ -61,23 +96,28 @@ ConfigPane::ConfigPane(QWidget *parent) : QWidget(parent) {
   freqmax_ = dspin(0.0, 10000, 3, 0.1);
   splitHz_ = dspin(0.0, 10000, 3, 0.1);
   chaosOnly_ = new QCheckBox(this);
-  addRow(g, QT_TR_NOOP("Station"), station_);
-  addRow(g, QT_TR_NOOP("Channels"), channels_);
-  addRow(g, QT_TR_NOOP("Read from (UTC)"), from_);
-  addRow(g, QT_TR_NOOP("Read up to (UTC)"), to_);
-  addRow(g, QT_TR_NOOP("Sampling rate after decimation (Hz)"), fs_);
-  addRow(g, QT_TR_NOOP("Window (s)"), winSec_);
-  addRow(g, QT_TR_NOOP("Step (s)"), stepSec_);
-  addRow(g, QT_TR_NOOP("STA (s)"), staSec_);
-  addRow(g, QT_TR_NOOP("LTA (s)"), ltaSec_);
-  addRow(g, QT_TR_NOOP("Bandpass low (Hz)"), freqmin_);
-  addRow(g, QT_TR_NOOP("Bandpass high (Hz)"), freqmax_);
-  addRow(g, QT_TR_NOOP("Spectral split (Hz)"), splitHz_);
-  g->addRow(QString(), chaosOnly_);
+  place(g, QT_TR_NOOP("Station"), station_);
+  place(g, QT_TR_NOOP("Channels"), channels_);
+  place(g, QT_TR_NOOP("Read from (UTC)"), from_);
+  place(g, QT_TR_NOOP("Read up to (UTC)"), to_);
+  place(g, QT_TR_NOOP("Bandpass low (Hz)"), freqmin_);
+  place(g, QT_TR_NOOP("Bandpass high (Hz)"), freqmax_);
+  place(g, QT_TR_NOOP("Sampling rate after decimation (Hz)"), fs_);
+  place(g, QT_TR_NOOP("Spectral split (Hz)"), splitHz_);
+  place(g, QT_TR_NOOP("Window (s)"), winSec_);
+  place(g, QT_TR_NOOP("Step (s)"), stepSec_);
+  place(g, QT_TR_NOOP("STA (s)"), staSec_);
+  place(g, QT_TR_NOOP("LTA (s)"), ltaSec_);
+  windowCount_ = new QLabel(this);
+  windowCount_->setObjectName(QStringLiteral("windowCount"));
+  windowCount_->setProperty("role", QStringLiteral("hint"));
+  windowCount_->setWordWrap(true);
+  filterCard_->body()->addWidget(windowCount_);
+  filterCard_->body()->addStretch(1);
 
   // --- chaos --------------------------------------------------------------
-  chaos_ = new QGroupBox(this);
-  auto *c = new QFormLayout(chaos_);
+  chaosCard_ = card("chaosCard", QStringLiteral("features"));
+  g = grid(chaosCard_);
   tau_ = ispin(1, 10000);
   dim_ = ispin(1, 50);
   evolve_ = ispin(1, 10000);
@@ -90,21 +130,23 @@ ConfigPane::ConfigPane(QWidget *parent) : QWidget(parent) {
   sampentR_ = dspin(0.001, 10, 3, 0.05);
   sampentTol_ = new QLabel(this);
   sampentTol_->setWordWrap(true);
-  addRow(c, QT_TR_NOOP("Embedding delay tau (samples)"), tau_);
-  addRow(c, QT_TR_NOOP("Embedding dimension"), dim_);
-  addRow(c, QT_TR_NOOP("Wolf evolve steps"), evolve_);
-  addRow(c, QT_TR_NOOP("Minimum samples"), minSamples_);
-  addRow(c, QT_TR_NOOP("Mean period (s)"), meanPeriod_);
-  addRow(c, QT_TR_NOOP("Rosenstein rise from"), riseLo_);
-  addRow(c, QT_TR_NOOP("Rosenstein rise to"), riseHi_);
-  addRow(c, QT_TR_NOOP("Rosenstein horizon (mean periods)"), horizon_);
-  addRow(c, QT_TR_NOOP("SampEn m"), sampentM_);
-  addRow(c, QT_TR_NOOP("SampEn r"), sampentR_);
-  addRow(c, QT_TR_NOOP("SampEn tolerance"), sampentTol_);
+  place(g, QT_TR_NOOP("Embedding delay tau (samples)"), tau_);
+  place(g, QT_TR_NOOP("Embedding dimension"), dim_);
+  place(g, QT_TR_NOOP("Wolf evolve steps"), evolve_);
+  place(g, QT_TR_NOOP("Minimum samples"), minSamples_);
+  place(g, QT_TR_NOOP("Mean period (s)"), meanPeriod_);
+  place(g, QT_TR_NOOP("Rosenstein horizon (mean periods)"), horizon_);
+  place(g, QT_TR_NOOP("Rosenstein rise from"), riseLo_);
+  place(g, QT_TR_NOOP("Rosenstein rise to"), riseHi_);
+  place(g, QT_TR_NOOP("SampEn m"), sampentM_);
+  place(g, QT_TR_NOOP("SampEn r"), sampentR_);
+  place(g, QT_TR_NOOP("SampEn tolerance"), sampentTol_, true);
+  chaosCard_->body()->addWidget(chaosOnly_);
+  chaosCard_->body()->addStretch(1);
 
   // --- calibration --------------------------------------------------------
-  calibration_ = new QGroupBox(this);
-  auto *k = new QFormLayout(calibration_);
+  calibrationCard_ = card("calibrationCard", QStringLiteral("analysis"));
+  g = grid(calibrationCard_);
   catalog_ = new QLineEdit(this);
   catalogBrowse_ = new QPushButton(QStringLiteral("…"), this);
   catalogBrowse_->setFixedWidth(32);
@@ -124,53 +166,59 @@ ConfigPane::ConfigPane(QWidget *parent) : QWidget(parent) {
   seed_ = ispin(0, 2147483647);
   maxTau_ = ispin(1, 10000);
   maxDim_ = ispin(1, 50);
-  addRow(k, QT_TR_NOOP("Earthquake catalog (CSV, .gz)"),
-         pair(catalog_, catalogBrowse_));
-  addRow(k, QT_TR_NOOP("Station list (CSV)"),
-         pair(stationCoords_, stationCoordsBrowse_));
-  k->addRow(QString(), useCoords_);
-  addRow(k, QT_TR_NOOP("Latitude"), lat_);
-  addRow(k, QT_TR_NOOP("Longitude"), lon_);
-  addRow(k, QT_TR_NOOP("Minimum magnitude"), minMag_);
-  addRow(k, QT_TR_NOOP("Maximum distance (km)"), maxDist_);
-  addRow(k, QT_TR_NOOP("Seconds before an event"), preSec_);
-  addRow(k, QT_TR_NOOP("Minimum seconds after"), minPost_);
-  addRow(k, QT_TR_NOOP("Coda factor"), coda_);
-  addRow(k, QT_TR_NOOP("Quiet windows sampled"), maxWindows_);
-  addRow(k, QT_TR_NOOP("Loudness factor"), loud_);
-  addRow(k, QT_TR_NOOP("Seed"), seed_);
-  addRow(k, QT_TR_NOOP("Maximum tau"), maxTau_);
-  addRow(k, QT_TR_NOOP("Maximum dimension"), maxDim_);
+  place(g, QT_TR_NOOP("Earthquake catalog (CSV, .gz)"),
+        pair(catalog_, catalogBrowse_), true);
+  // The label's buddy is the field, not the row around it.
+  rows_.last().label->setBuddy(catalog_);
+  place(g, QT_TR_NOOP("Station list (CSV)"),
+        pair(stationCoords_, stationCoordsBrowse_), true);
+  rows_.last().label->setBuddy(stationCoords_);
+  g.layout->addWidget(useCoords_, (g.at / 2) * 2, 0, 1, 2);
+  g.at += 2;
+  place(g, QT_TR_NOOP("Latitude"), lat_);
+  place(g, QT_TR_NOOP("Longitude"), lon_);
+  place(g, QT_TR_NOOP("Maximum distance (km)"), maxDist_);
+  place(g, QT_TR_NOOP("Minimum magnitude"), minMag_);
+  place(g, QT_TR_NOOP("Seconds before an event"), preSec_);
+  place(g, QT_TR_NOOP("Minimum seconds after"), minPost_);
+  place(g, QT_TR_NOOP("Coda factor"), coda_);
+  place(g, QT_TR_NOOP("Loudness factor"), loud_);
+  place(g, QT_TR_NOOP("Quiet windows sampled"), maxWindows_);
+  place(g, QT_TR_NOOP("Seed"), seed_);
+  place(g, QT_TR_NOOP("Maximum tau"), maxTau_);
+  place(g, QT_TR_NOOP("Maximum dimension"), maxDim_);
 
   // --- bands --------------------------------------------------------------
-  bandsBox_ = new QGroupBox(this);
+  bandsCard_ = card("bandsCard", QStringLiteral("analysis"));
+  bandsCard_->setBodyMargins(0);
   bands_ = new BandsModel(this);
   bandsView_ = new QTableView(this);
+  bandsView_->setObjectName(QStringLiteral("bandsTable"));
   bandsView_->setModel(bands_);
+  bandsView_->setFrameShape(QFrame::NoFrame);
   bandsView_->verticalHeader()->hide();
   bandsView_->horizontalHeader()->setSectionResizeMode(
       QHeaderView::ResizeToContents);
   bandsView_->horizontalHeader()->setSectionResizeMode(BandsModel::Name,
                                                        QHeaderView::Stretch);
   bandsView_->setSelectionBehavior(QAbstractItemView::SelectRows);
-  bandsView_->setMinimumHeight(120);
+  bandsView_->setMinimumHeight(110);
   addBand_ = new QPushButton(this);
+  addBand_->setObjectName(QStringLiteral("addBand"));
+  ui::setLook(addBand_, ui::Look::Outline);
   removeBand_ = new QPushButton(this);
-  auto *bandButtons = new QHBoxLayout;
-  bandButtons->addWidget(addBand_);
-  bandButtons->addWidget(removeBand_);
-  bandButtons->addStretch(1);
-  auto *bl = new QVBoxLayout(bandsBox_);
-  bl->addWidget(bandsView_);
-  bl->addLayout(bandButtons);
+  removeBand_->setObjectName(QStringLiteral("removeBand"));
+  bandsCard_->addAction(removeBand_);
+  bandsCard_->addAction(addBand_);
+  bandsNote_ = new QLabel(this);
+  bandsNote_->setProperty("role", QStringLiteral("hint"));
+  bandsNote_->setWordWrap(true);
+  bandsNote_->setContentsMargins(18, 10, 18, 12);
+  bandsCard_->body()->addWidget(bandsView_, 1);
+  bandsCard_->body()->addWidget(bandsNote_);
 
-  auto *layout = new QVBoxLayout(this);
-  layout->setContentsMargins(0, 0, 0, 0);
-  layout->addWidget(general_);
-  layout->addWidget(chaos_);
-  layout->addWidget(calibration_);
-  layout->addWidget(bandsBox_);
-  layout->addStretch(1);
+  // Nothing of its own to show: the cards are placed by the page.
+  hide();
 
   // --- behaviour ----------------------------------------------------------
   connect(useCoords_, &QCheckBox::toggled, this, [this](bool on) {
@@ -215,9 +263,43 @@ ConfigPane::ConfigPane(QWidget *parent) : QWidget(parent) {
     connect(w, &QLineEdit::textEdited, this, [this] { emit edited(); });
   for (auto *w : {chaosOnly_, useCoords_})
     connect(w, &QCheckBox::toggled, this, [this] { emit edited(); });
+  // The window count follows the window, the step and the period.
+  for (auto *w : {winSec_, stepSec_})
+    connect(w, &QSpinBox::valueChanged, this, &ConfigPane::updateWindowCount);
+  for (auto *w : {from_, to_})
+    connect(w, &QLineEdit::textChanged, this, &ConfigPane::updateWindowCount);
 
   retranslate();
   setConfig(fx::Config());
+}
+
+void ConfigPane::setHeld(bool held) {
+  for (QLineEdit *e : {station_, from_, to_})
+    e->setReadOnly(held);
+}
+
+int ConfigPane::periodDays() const {
+  const std::optional<double> a = fx::parseIsoUtc(from_->text());
+  const std::optional<double> b = fx::parseIsoUtc(to_->text());
+  if (!a || !b || *b <= *a)
+    return 0;
+  return int(std::ceil((*b - *a) / 86400.0));
+}
+
+void ConfigPane::updateWindowCount() {
+  // As fx::windowStarts counts them in a day without gaps.
+  const int win = winSec_->value(), step = stepSec_->value();
+  const int perDay = win > 86400 || step <= 0 ? 0 : (86400 - win) / step + 1;
+  const int days = periodDays();
+  QString text =
+      tr("%1 s windows every %2 s: %n window(s) a day", nullptr, perDay)
+          .arg(win)
+          .arg(step);
+  if (days > 0)
+    text += QStringLiteral(", ") +
+            tr("about %1 over the %n day(s) read", nullptr, days)
+                .arg(QLocale().toString(qint64(perDay) * days));
+  windowCount_->setText(text + QLatin1Char('.'));
 }
 
 QDoubleSpinBox *ConfigPane::dspin(double lo, double hi, int decimals,
@@ -366,13 +448,17 @@ void ConfigPane::changeEvent(QEvent *e) {
 }
 
 void ConfigPane::retranslate() {
-  general_->setTitle(tr("Run"));
-  chaos_->setTitle(tr("Chaos features"));
-  calibration_->setTitle(tr("Calibration on quiet periods"));
-  bandsBox_->setTitle(tr("Bands (each is a run of its own; empty = one run "
-                         "with the settings above)"));
+  filterCard_->setTitle(tr("Filter and window"));
+  chaosCard_->setTitle(tr("Chaos features"));
+  calibrationCard_->setTitle(tr("Calibration on quiet periods"));
+  bandsCard_->setTitle(tr("Bands"));
+  bandsNote_->setText(tr("Each band is a run of its own, written to a "
+                         "folder named after it."));
+  ui::setEmptyHint(bandsView_, tr("No band: one run with the filter and "
+                                  "window settings."));
   for (const Row &r : rows_)
     r.label->setText(tr(r.source));
+  updateWindowCount();
   chaosOnly_->setText(tr("chaos features only"));
   useCoords_->setText(tr("set the station position directly"));
   addBand_->setText(tr("Add band"));

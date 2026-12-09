@@ -32,9 +32,17 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <QScrollArea>
+#include <QShowEvent>
+
+#include "core/card.h"
+#include "core/pill.h"
 #include "jobs/jobmodel.h"
 #include "jobs/taskjob.h"
 #include "modules/tdvms/casedownloads.h"
+#include "study/activecase.h"
+#include "study/waveindex.h"
+#include "studyui/contextbar.h"
 #include "modules/tdvms/coveragepane.h"
 #include "modules/tdvms/fdsnpane.h"
 #include "modules/tdvms/ledgermodel.h"
@@ -217,16 +225,40 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
   split->setStretchFactor(0, 1);
   split->setStretchFactor(1, 3);
   ui::persistSplitter(split, ctx_.settings, QStringLiteral("tdvms/split"));
+  split_ = split;
+  // The whole of the expert view on a card of its own: under the guided
+  // panel it opens with "All downloads (advanced)"; without a study it is
+  // the page.
+  advancedCard_ = new Card(this);
+  advancedCard_->setObjectName(QStringLiteral("dataAdvancedCard"));
+  advancedCard_->setBodyMargins(14);
   auto *advancedRow = new QHBoxLayout;
   advancedRow->addWidget(advanced_);
   advancedRow->addStretch(1);
+  auto *card = advancedCard_->body();
+  card->addLayout(advancedRow);
+  card->addWidget(wantedBar_);
+  card->addWidget(topBar_);
+  card->addWidget(why_);
+  card->addWidget(split, 1);
+  auto *content = new QWidget(this);
+  content->setObjectName(QStringLiteral("dataContent"));
+  pageLayout_ = new QVBoxLayout(content);
+  pageLayout_->setContentsMargins(0, 0, 0, 0);
+  pageLayout_->setSpacing(14);
+  pageLayout_->addWidget(guide_);
+  pageLayout_->addWidget(advancedCard_, 1);
+  pageLayout_->addStretch(0);
+  // In a short window the page scrolls instead of squeezing the tables.
+  auto *scroll = new QScrollArea(this);
+  scroll->setObjectName(QStringLiteral("dataScroll"));
+  scroll->setWidget(content);
+  scroll->setWidgetResizable(true);
+  scroll->setFrameShape(QFrame::NoFrame);
+  scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   auto *layout = new QVBoxLayout(this);
-  layout->addWidget(guide_);
-  layout->addLayout(advancedRow);
-  layout->addWidget(wantedBar_);
-  layout->addWidget(topBar_);
-  layout->addWidget(why_);
-  layout->addWidget(split, 1);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->addWidget(scroll);
   address_->installEventFilter(this);
   try {
     guide_->setPortalStations(tdvms::loadStations());
@@ -306,9 +338,25 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
     connect(ctx_.nav, &Navigator::requested, this,
             [this](const QString &id, const QVariantMap &args) {
               if (id == QLatin1String("tdvms") &&
-                  args.contains(QStringLiteral("stations")))
+                  args.contains(QStringLiteral("stations"))) {
+                followPending_ = false; // what was asked for wins
                 setWanted(args);
+              }
             });
+  // With a study open, the guided panel follows the active case of the
+  // context bar (as the page is shown, not while it is away).
+  if (study::ActiveCase *a = active())
+    connect(a, &study::ActiveCase::changed, this, [this] {
+      followPending_ = true;
+      if (isVisible())
+        followActive();
+      updateStatus();
+    });
+  connect(guide_, &CaseDownloads::runningChanged, this,
+          &TdvmsWidget::updateStatus);
+  if (ctx_.study)
+    connect(ctx_.study, &study::StudyStore::changed, this,
+            &TdvmsWidget::updateStatus);
   connect(ingest_, &QPushButton::clicked, this, &TdvmsWidget::ingest);
   connect(refresh_, &QPushButton::clicked, this,
           &TdvmsWidget::refreshCampaigns);
@@ -438,9 +486,109 @@ void TdvmsWidget::updateMode() {
     tabs_->setTabVisible(i, expert || tabs_->widget(i) == stationMap_);
   if (!expert)
     tabs_->setCurrentWidget(stationMap_);
+  // Folded under the guided panel, only the map of the stations stays (a
+  // click there adds a station or takes it out).
+  split_->setMinimumHeight(expert ? 440 : 300);
   wantedBar_->setVisible(!guided && !wantedStations_.isEmpty());
   advanced_->setText(advanced_->isChecked() ? tr("▾ All downloads (advanced)")
                                             : tr("▸ All downloads (advanced)"));
+  updateStatus();
+}
+
+// The open study's active case, when the application keeps one.
+study::ActiveCase *TdvmsWidget::active() const {
+  return ctx_.active ? ctx_.active : study::ActiveCase::of(ctx_.study);
+}
+
+QVariantMap TdvmsWidget::requestFor(const study::Study &s,
+                                    const study::Case &c) {
+  // What the Cases page sends for one case (see DEVELOPING).
+  QStringList codes;
+  for (const study::StationRef &st : c.stations)
+    codes << st.code;
+  const QString start = c.spanStart().toUTC().toString(Qt::ISODate);
+  const QString end = c.time.toUTC().toString(Qt::ISODate);
+  QVariantMap args{{QStringLiteral("stations"), codes},
+                   {QStringLiteral("start"), start},
+                   {QStringLiteral("end"), end},
+                   {QStringLiteral("case"), c.name},
+                   {QStringLiteral("cases"), QStringList{c.name}},
+                   {QStringLiteral("lat"), c.lat},
+                   {QStringLiteral("lon"), c.lon},
+                   {QStringLiteral("zone_km"),
+                    c.zone.kind == study::Zone::Kind::Circle ? c.zone.radiusKm
+                                                             : 0.0}};
+  args.insert(QStringLiteral("requests"),
+              QVariantList{QVariantMap{{QStringLiteral("case"), c.name},
+                                       {QStringLiteral("stations"), codes},
+                                       {QStringLiteral("start"), start},
+                                       {QStringLiteral("end"), end}}});
+  for (const study::WaveStation &w : study::WaveIndex::shared(s.dir)->stations())
+    if (codes.contains(w.code) && !w.network.isEmpty()) {
+      args.insert(QStringLiteral("network"), w.network);
+      break;
+    }
+  return args;
+}
+
+void TdvmsWidget::followActive() {
+  followPending_ = false;
+  const study::ActiveCase *a = active();
+  const study::Case *c = a ? a->currentCase() : nullptr;
+  if (!c || !ctx_.study || !ctx_.study->isOpen() || c->stations.isEmpty())
+    return;
+  // A download going on keeps its case in view.
+  if (guide_->running())
+    return;
+  setWanted(requestFor(ctx_.study->study(), *c));
+}
+
+void TdvmsWidget::showEvent(QShowEvent *e) {
+  QWidget::showEvent(e);
+  // The active case changed while the page was away, or nothing is asked
+  // for yet (an unfinished download is offered first, though).
+  const study::ActiveCase *a = active();
+  if (followPending_ ||
+      (a && guide_->mode() == CaseDownloads::Mode::Idle && a->currentCase()))
+    followActive();
+  updateStatus();
+}
+
+void TdvmsWidget::updateStatus() {
+  ContextBar *bar = isVisible() ? ContextBar::forWidget(this) : nullptr;
+  if (!bar)
+    return;
+  const study::ActiveCase *a = active();
+  const study::Case *c = a ? a->currentCase() : nullptr;
+  if (!c || !ctx_.study || !ctx_.study->isOpen()) {
+    bar->setStatus(QString());
+    return;
+  }
+  if (guide_->running()) {
+    bar->setStatus(tr("downloading"), Pill::Kind::Running);
+    return;
+  }
+  if (c->stations.isEmpty()) {
+    bar->setStatus(tr("no station ticked"), Pill::Kind::Missing);
+    return;
+  }
+  // What a Features run of the case would find: the Cases page's Data
+  // column.
+  const study::Study &s = ctx_.study->study();
+  const auto index = study::WaveIndex::shared(s.dir);
+  int with = 0;
+  for (const study::StationRef &st : c->stations)
+    with += study::hasWaveforms(s, st) &&
+                    !study::chooseWaveFiles(s, *index, st, c->spanStart(),
+                                            c->time)
+                         .files.isEmpty()
+                ? 1
+                : 0;
+  const int n = int(c->stations.size());
+  bar->setStatus(tr("waveforms for %1 of %n station(s)", nullptr, n).arg(with),
+                 with == n   ? Pill::Kind::Ok
+                 : with == 0 ? Pill::Kind::Missing
+                             : Pill::Kind::Stale);
 }
 
 void TdvmsWidget::refreshCampaigns() {

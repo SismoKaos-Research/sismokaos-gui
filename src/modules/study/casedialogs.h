@@ -89,9 +89,13 @@ public:
   // large earthquakes. `nearStations` starts the "near stations" filter with
   // those codes. With `settings`, the filters, the span, the station rule
   // and the dialog's size are remembered per study.
+  // With `events`, the list is exactly those earthquakes (chosen elsewhere,
+  // on the map), all of them chosen to start with, and the filters are not
+  // offered; the study's catalog is not read.
   AddFromCatalogDialog(const study::Study &study, QWidget *parent = nullptr,
                        const QStringList &nearStations = {},
-                       QSettings *settings = nullptr);
+                       QSettings *settings = nullptr,
+                       const std::vector<analysis::Event> *events = nullptr);
   // The cases to add, in the order of the list. One whose `id` is set
   // replaces the case of that id (the earthquake was already in the study
   // and "Replace" was chosen); the others are new.
@@ -134,6 +138,7 @@ private:
   QSettings *settings_;
   QString key_; // settings prefix of this study
   bool builtIn_; // the events are the built-in list, not the study's catalog
+  bool given_ = false; // the events were handed over (see the constructor)
   QStringList haveData_; // stations found in the study's waveform folders
   std::vector<analysis::Station> haveStations_; // the same, with places
   QHash<QString, QPair<QDate, QDate>> haveRange_; // their data, first to last

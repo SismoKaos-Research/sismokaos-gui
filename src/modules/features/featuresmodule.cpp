@@ -1,8 +1,14 @@
 #include "studyui/studyinputs.h"
 #include "study/store.h"
 #include "study/runs.h"
+#include "study/runinfo.h"
+#include "study/activecase.h"
+#include "studyui/contextbar.h"
 #include "modules/features/featuresmodule.h"
 
+#include "core/card.h"
+#include "core/pill.h"
+#include "core/stepstrip.h"
 #include "core/ui.h"
 
 #include <QCheckBox>
@@ -11,7 +17,6 @@
 #include <QFileDialog>
 #include <QFontDatabase>
 #include <QFormLayout>
-#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -20,6 +25,7 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QShowEvent>
 #include <QSplitter>
 #include <QTabWidget>
 #include <QVBoxLayout>
@@ -27,6 +33,7 @@
 #include <stdexcept>
 
 #include "fx/engine.h"
+#include "fx/features.h"
 #include "jobs/jobmodel.h"
 #include "jobs/taskjob.h"
 #include "modules/features/configpane.h"
@@ -43,15 +50,92 @@ const QString kSettingsData = QStringLiteral("features/dataDir");
 const QString kSettingsOut = QStringLiteral("features/outDir");
 const QString kSettingsConfig = QStringLiteral("features/configPath");
 const QString kSettingsCalibration = QStringLiteral("features/calibrationFile");
+
+// A column of cards that scrolls when the window is short.
+QScrollArea *scrolling(QWidget *inner, QWidget *parent) {
+  auto *scroll = new QScrollArea(parent);
+  scroll->setWidget(inner);
+  scroll->setWidgetResizable(true);
+  scroll->setFrameShape(QFrame::NoFrame);
+  scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  return scroll;
+}
+
+QWidget *column(QWidget *parent, std::initializer_list<QWidget *> cards,
+                bool stretch = true) {
+  auto *w = new QWidget(parent);
+  auto *l = new QVBoxLayout(w);
+  l->setContentsMargins(0, 0, 0, 0);
+  l->setSpacing(14);
+  for (QWidget *c : cards)
+    l->addWidget(c);
+  if (stretch)
+    l->addStretch(1);
+  return w;
+}
+
+QSplitter *sideBySide(QWidget *parent, QWidget *left, QWidget *right) {
+  auto *split = new QSplitter(Qt::Horizontal, parent);
+  split->addWidget(left);
+  split->addWidget(right);
+  split->setChildrenCollapsible(false);
+  split->setHandleWidth(14);
+  split->setStretchFactor(0, 1);
+  split->setStretchFactor(1, 1);
+  return split;
+}
 } // namespace
 
 QWidget *FeaturesModule::createWidget(AppContext &ctx, QWidget *parent) {
   return new FeaturesWidget(ctx, parent);
 }
 
-FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent)
+QList<Step> FeaturesModule::createSteps(AppContext &ctx, QWidget *parent) {
+  auto *w = new FeaturesWidget(ctx, parent, true);
+  Step pre;
+  pre.id = QStringLiteral("features.preprocess");
+  pre.group = group();
+  pre.title = [] { return tr("Filter and window"); };
+  pre.description = [] {
+    return tr("Preprocessing: the station, the period read, the filter, "
+              "the windows and the bands");
+  };
+  pre.widget = w;
+  pre.order = 30;
+  Step chaos;
+  chaos.id = QStringLiteral("features.chaos");
+  chaos.group = group();
+  chaos.title = [] { return tr("Chaos features"); };
+  chaos.description = [] {
+    return tr("The chaos parameters, calibrated on quiet periods, and the "
+              "feature extraction");
+  };
+  chaos.widget = w->chaosPage();
+  chaos.order = 35;
+  return {pre, chaos};
+}
+
+FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent, bool split)
     : QWidget(parent), ctx_(ctx) {
-  // --- top: where the data, the output and the config are -----------------
+  config_ = new ConfigPane(this);
+  studyBar_ = new StudyInputsBar(ctx_.study, ctx_.settings,
+                                 QStringLiteral("features/useStudy"),
+                                 StudyInputsBar::Needs::CaseAndStation,
+                                 study::kToolFeatures, this);
+
+  // ===== Filter and window ==================================================
+  prepStrip_ = new StepStrip(this);
+  prepStrip_->setObjectName(QStringLiteral("preprocessStrip"));
+  prepPill_ = new Pill(this);
+  prepPill_->hide();
+  prepStrip_->addWidget(prepPill_);
+  preprocess_ = prepStrip_->addButton(QString(), ui::Look::Outline);
+  preprocess_->setObjectName(QStringLiteral("preprocessOnly"));
+  nextChaos_ = prepStrip_->addButton(QString(), ui::Look::Dark);
+  nextChaos_->setObjectName(QStringLiteral("nextChaos"));
+
+  // Where the data, the output and the config are: the data and the
+  // output come from the case while the study's inputs are used.
   dataDir_ = new QLineEdit(this);
   dataBrowse_ = new QPushButton(QStringLiteral("…"), this);
   dataBrowse_->setFixedWidth(32);
@@ -64,7 +148,6 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent)
   dataLabel_ = new QLabel(this);
   outLabel_ = new QLabel(this);
   configLabel_ = new QLabel(this);
-  auto *top = new QFormLayout;
   auto line = [this](QWidget *a, QWidget *b, QWidget *c = nullptr) {
     auto *w = new QWidget(this);
     auto *l = new QHBoxLayout(w);
@@ -75,70 +158,130 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent)
       l->addWidget(c);
     return w;
   };
+  paths_ = new QWidget(this);
+  paths_->setObjectName(QStringLiteral("featuresPaths"));
+  auto *top = new QFormLayout(paths_);
+  top->setContentsMargins(0, 0, 0, 0);
   top->addRow(dataLabel_, line(dataDir_, dataBrowse_));
   top->addRow(outLabel_, line(outDir_, outBrowse_));
   top->addRow(configLabel_, line(configPath_, configLoad_, configSave_));
 
-  // --- left: the config editor in a scroll area ----------------------------
-  config_ = new ConfigPane(this);
-  auto *scroll = new QScrollArea(this);
-  scroll->setWidget(config_);
-  scroll->setWidgetResizable(true);
-  scroll->setFrameShape(QFrame::NoFrame);
+  // The filter on the left; the bands on the right.
+  auto *prepLeft = scrolling(column(this, {config_->filterCard()}), this);
+  auto *prepRight = column(this, {config_->bandsCard()}, false);
+  auto *prepBody = sideBySide(this, prepLeft, prepRight);
+  ui::persistSplitter(prepBody, ctx_.settings,
+                      QStringLiteral("features/preprocessSplit"));
 
-  // --- right: run controls, status, results --------------------------------
-  reuseCalibration_ = new QCheckBox(this);
-  calibrationFile_ = new QLineEdit(this);
-  calibrationBrowse_ = new QPushButton(QStringLiteral("…"), this);
+  // ===== Chaos features =====================================================
+  auto *chaos = new QWidget(split ? nullptr : this);
+  chaos->setObjectName(QStringLiteral("featuresChaos"));
+  chaosPage_ = chaos;
+  chaosStrip_ = new StepStrip(chaos);
+  chaosStrip_->setObjectName(QStringLiteral("chaosStrip"));
+  chaosPill_ = new Pill(chaos);
+  chaosPill_->hide();
+  chaosStrip_->addWidget(chaosPill_);
+  saveRecipe_ = chaosStrip_->addButton(QString(), ui::Look::Outline);
+  saveRecipe_->setObjectName(QStringLiteral("featuresSaveRecipe"));
+  runCase_ = chaosStrip_->addButton(QString(), ui::Look::Outline);
+  runCase_->setObjectName(QStringLiteral("runThisCase"));
+  runMissing_ = chaosStrip_->addButton(QString(), ui::Look::Primary);
+  runMissing_->setObjectName(QStringLiteral("runMissing"));
+  folders_ = new QLabel(chaos);
+  folders_->setObjectName(QStringLiteral("featuresFolders"));
+  folders_->setProperty("role", QStringLiteral("hint"));
+  folders_->setWordWrap(true);
+
+  // The calibration card also holds the reuse of an earlier one.
+  reuseCalibration_ = new QCheckBox(chaos);
+  calibrationFile_ = new QLineEdit(chaos);
+  calibrationBrowse_ = new QPushButton(QStringLiteral("…"), chaos);
   calibrationBrowse_->setFixedWidth(32);
-  bandFilter_ = new QLineEdit(this);
-  bandsLabel_ = new QLabel(this);
-  run_ = new QPushButton(this);
-  preprocess_ = new QPushButton(this);
-  dryRun_ = new QPushButton(this);
-  stop_ = new QPushButton(this);
-  runNote_ = new QLabel(this);
+  config_->calibrationCard()->body()->addWidget(reuseCalibration_);
+  {
+    auto *w = new QWidget(chaos);
+    auto *l = new QHBoxLayout(w);
+    l->setContentsMargins(0, 0, 0, 0);
+    l->addWidget(calibrationFile_, 1);
+    l->addWidget(calibrationBrowse_);
+    config_->calibrationCard()->body()->addWidget(w);
+  }
+
+  // The run: which bands, the buttons, and its log and results.
+  runCard_ = new Card(chaos);
+  runCard_->setObjectName(QStringLiteral("runCard"));
+  runCard_->setIcon(QStringLiteral("runs"));
+  bandFilter_ = new QLineEdit(chaos);
+  bandsLabel_ = new QLabel(chaos);
+  run_ = new QPushButton(chaos);
+  run_->setObjectName(QStringLiteral("featuresRun"));
+  dryRun_ = new QPushButton(chaos);
+  stop_ = new QPushButton(chaos);
+  runNote_ = new QLabel(chaos);
+  runNote_->setProperty("role", QStringLiteral("hint"));
   runNote_->setWordWrap(true);
-  auto *runBox = new QGroupBox(this);
-  auto *form = new QFormLayout(runBox);
-  form->addRow(QString(), reuseCalibration_);
-  form->addRow(QString(), line(calibrationFile_, calibrationBrowse_));
+  auto *form = new QFormLayout;
   form->addRow(bandsLabel_, bandFilter_);
+  runCard_->body()->addLayout(form);
   auto *buttons = new QHBoxLayout;
   buttons->addWidget(run_);
-  buttons->addWidget(preprocess_);
   buttons->addWidget(dryRun_);
   buttons->addStretch(1);
   buttons->addWidget(stop_);
-  form->addRow(buttons);
-  form->addRow(runNote_);
-  status_ = new QPlainTextEdit(this);
+  runCard_->body()->addLayout(buttons);
+  runCard_->body()->addWidget(runNote_);
+  status_ = new QPlainTextEdit(chaos);
   status_->setReadOnly(true);
   status_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-  results_ = new ResultsPane(this);
-  tabs_ = new QTabWidget(this);
+  results_ = new ResultsPane(chaos);
+  tabs_ = new QTabWidget(chaos);
   tabs_->addTab(status_, QString());
   tabs_->addTab(results_, QString());
-  auto *right = new QWidget(this);
-  auto *rl = new QVBoxLayout(right);
-  rl->setContentsMargins(0, 0, 0, 0);
-  rl->addWidget(runBox);
-  rl->addWidget(tabs_, 1);
+  tabs_->setMinimumHeight(260);
+  runCard_->body()->addWidget(tabs_, 1);
 
-  auto *split = new QSplitter(Qt::Horizontal, this);
-  split->addWidget(scroll);
-  split->addWidget(right);
-  split->setStretchFactor(0, 2);
-  split->setStretchFactor(1, 3);
-  ui::persistSplitter(split, ctx_.settings, QStringLiteral("features/split"));
-  studyBar_ = new StudyInputsBar(ctx_.study, ctx_.settings,
-                                 QStringLiteral("features/useStudy"),
-                                 StudyInputsBar::Needs::CaseAndStation,
-                                 study::kToolFeatures, this);
+  // The columns a run writes, from the extraction itself.
+  columnsCard_ = new Card(chaos);
+  columnsCard_->setObjectName(QStringLiteral("columnsCard"));
+  columnsCard_->setIcon(QStringLiteral("analysis"));
+  columns_ = new QLabel(chaos);
+  columns_->setObjectName(QStringLiteral("featureColumns"));
+  columns_->setWordWrap(true);
+  columns_->setTextFormat(Qt::RichText);
+  columnsCard_->body()->addWidget(columns_);
+
+  auto *chaosLeft = scrolling(
+      column(chaos, {config_->chaosCard(), config_->calibrationCard()}),
+      chaos);
+  auto *chaosRight = scrolling(column(chaos, {runCard_, columnsCard_}, false),
+                               chaos);
+  runCard_->setMinimumHeight(420);
+  auto *chaosBody = sideBySide(chaos, chaosLeft, chaosRight);
+  ui::persistSplitter(chaosBody, ctx_.settings,
+                      QStringLiteral("features/chaosSplit"));
+  auto *chaosLayout = new QVBoxLayout(chaos);
+  chaosLayout->setContentsMargins(0, 0, 0, 0);
+  chaosLayout->setSpacing(12);
+  chaosLayout->addWidget(chaosStrip_);
+  chaosLayout->addWidget(folders_);
+  chaosLayout->addWidget(chaosBody, 1);
+  chaos->installEventFilter(this);
+
+  // ===== this page ==========================================================
   auto *layout = new QVBoxLayout(this);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(12);
+  layout->addWidget(prepStrip_);
   layout->addWidget(studyBar_);
-  layout->addLayout(top);
-  layout->addWidget(split, 1);
+  layout->addWidget(paths_);
+  layout->addWidget(prepBody, split ? 1 : 2);
+  if (!split) {
+    // Both steps on one page: the chaos step under the filter.
+    prepBody->setMinimumHeight(420);
+    chaos->setMinimumHeight(560);
+    layout->addWidget(chaos, 3);
+  }
 
   // --- behaviour ------------------------------------------------------------
   connect(dataBrowse_, &QPushButton::clicked, this,
@@ -152,10 +295,12 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent)
           QDir(dataDir_->text()).filePath(QStringLiteral("results")));
       emit outDir_->editingFinished();
     }
+    updateStudyActions();
   });
   connect(outDir_, &QLineEdit::editingFinished, this, [this] {
     ctx_.settings->setValue(kSettingsOut, outDir_->text());
     results_->setDirectory(outDir_->text());
+    updateStudyActions();
   });
   connect(configLoad_, &QPushButton::clicked, this,
           &FeaturesWidget::loadConfig);
@@ -181,6 +326,18 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent)
   connect(dryRun_, &QPushButton::clicked, this,
           [this] { start(Mode::DryRun); });
   connect(stop_, &QPushButton::clicked, this, &FeaturesWidget::stop);
+  connect(nextChaos_, &QPushButton::clicked, this, [this] {
+    if (ctx_.nav)
+      ctx_.nav->show(QStringLiteral("features.chaos"));
+  });
+  connect(runCase_, &QPushButton::clicked, this,
+          [this] { runOnRunsPage(true); });
+  connect(runMissing_, &QPushButton::clicked, this,
+          [this] { runOnRunsPage(false); });
+  connect(saveRecipe_, &QPushButton::clicked, this,
+          [this] { studyBar_->saveRecipe(recipeSettings()); });
+  // The columns written follow "chaos features only".
+  connect(config_, &ConfigPane::edited, this, &FeaturesWidget::updateColumns);
 
   retranslate();
   dataDir_->setText(ctx_.settings->value(kSettingsData).toString());
@@ -195,8 +352,17 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent)
           &FeaturesWidget::applyStudyInputs);
   connect(studyBar_, &StudyInputsBar::recipeRequested, this,
           [this] { studyBar_->saveRecipe(recipeSettings()); });
+  // The recipe, its cells and the active case are the study's: follow it.
+  if (ctx_.study)
+    connect(ctx_.study, &study::StudyStore::changed, this,
+            &FeaturesWidget::updateStudyActions);
+  if (study::ActiveCase *a =
+          ctx_.active ? ctx_.active : study::ActiveCase::of(ctx_.study))
+    connect(a, &study::ActiveCase::changed, this,
+            &FeaturesWidget::updateStudyActions);
   applyStudyInputs();
   updateControls();
+  updateColumns();
 }
 
 void FeaturesWidget::chooseDir(QLineEdit *target) {
@@ -235,6 +401,9 @@ void FeaturesWidget::loadConfig() {
   configPath_->setText(path);
   ctx_.settings->setValue(kSettingsConfig, path);
   say(tr("Loaded %1").arg(path));
+  // What belongs to the case stays the case's.
+  applyStudyInputs();
+  updateColumns();
 }
 
 void FeaturesWidget::saveConfig() {
@@ -257,15 +426,28 @@ void FeaturesWidget::saveConfig() {
   say(tr("Saved %1").arg(path));
 }
 
+bool FeaturesWidget::held() const {
+  return studyBar_->study() && studyBar_->currentStation();
+}
+
 void FeaturesWidget::applyStudyInputs() {
   const study::Study *s = studyBar_->study();
   const study::StationRef *st = studyBar_->currentStation();
-  // Held to the study: the station's folder is not edited here.
-  const bool held = s && st;
-  dataDir_->setReadOnly(held);
-  dataBrowse_->setEnabled(!held);
-  if (!s)
+  // Held to the study: the station's folder, the station and the period
+  // are the case's, not edited here, and the folder fields are put away
+  // (unticking the bar's box brings them back).
+  const bool isHeld = s && st;
+  dataDir_->setReadOnly(isHeld);
+  dataBrowse_->setEnabled(!isHeld);
+  dataLabel_->setVisible(!studyBar_->active());
+  dataDir_->parentWidget()->setVisible(!studyBar_->active());
+  outLabel_->setVisible(!studyBar_->active());
+  outDir_->parentWidget()->setVisible(!studyBar_->active());
+  config_->setHeld(isHeld);
+  if (!s) {
+    updateStudyActions();
     return;
+  }
   fx::Config cfg = config_->config();
   // A study with no catalog of its own leaves the page's catalog alone:
   // the built-in list of large earthquakes cannot calibrate anything.
@@ -281,7 +463,14 @@ void FeaturesWidget::applyStudyInputs() {
       ctx_.settings->setValue(kSettingsData, dir);
     }
   }
+  // The period read is the case's span, as a run of the recipe reads it:
+  // [span start, the event).
+  if (const study::Case *c = studyBar_->currentCase()) {
+    cfg.startEpoch = double(c->spanStart().toSecsSinceEpoch());
+    cfg.endEpoch = double(c->time.toSecsSinceEpoch());
+  }
   config_->setConfig(cfg);
+  updateStudyActions();
 }
 
 QVariantMap FeaturesWidget::recipeSettings() const {
@@ -293,9 +482,185 @@ QVariantMap FeaturesWidget::recipeSettings() const {
   cfg.calibration.stationCoords.clear();
   cfg.calibration.stationLat.reset();
   cfg.calibration.stationLon.reset();
+  // A run reads its case's span.
+  cfg.startEpoch.reset();
+  cfg.endEpoch.reset();
   return {{QStringLiteral("config_json"),
            QString::fromUtf8(
                QJsonDocument(cfg.toJson()).toJson(QJsonDocument::Indented))}};
+}
+
+const study::Recipe *FeaturesWidget::recipe() const {
+  if (!ctx_.study || !ctx_.study->isOpen())
+    return nullptr;
+  for (const study::Recipe &r : ctx_.study->study().recipes)
+    if (r.tool == study::kToolFeatures)
+      return &r;
+  return nullptr;
+}
+
+void FeaturesWidget::runOnRunsPage(bool thisCase) {
+  const study::Recipe *r = recipe();
+  if (!r || !ctx_.nav)
+    return;
+  // The Runs page runs the missing and stale cells of the recipe: all of
+  // them, or the active case's station only.
+  QVariantMap args{{QStringLiteral("runRecipe"), r->id}};
+  if (thisCase) {
+    const study::Case *c = studyBar_->currentCase();
+    const study::StationRef *st = studyBar_->currentStation();
+    if (!c || !st)
+      return;
+    args.insert(QStringLiteral("case"), c->id);
+    args.insert(QStringLiteral("station"), st->code);
+  }
+  ctx_.nav->show(QStringLiteral("runs"), args);
+}
+
+void FeaturesWidget::updateStudyActions() {
+  // The recipe the strips speak of, and what is still to run of it.
+  const study::Recipe *r = studyBar_->active() ? recipe() : nullptr;
+  const bool study = studyBar_->active();
+  QString caption;
+  if (r)
+    caption = tr("Current step · recipe \"%1\" revision %2")
+                  .arg(r->name)
+                  .arg(r->revision);
+  prepStrip_->setCaption(caption);
+  chaosStrip_->setCaption(caption);
+  prepStrip_->setHint(
+      r ? tr("The settings are part of the recipe: changing them and saving "
+             "the recipe again makes the runs made with it stale.")
+        : QString());
+  int toRun = 0;
+  if (r) {
+    const study::Study &s = ctx_.study->study();
+    for (const study::Case &c : s.cases)
+      for (const study::StationRef &st : c.stations) {
+        const study::CellState state = study::cellOf(s, c, st.code, *r).state;
+        toRun += state == study::CellState::Missing ||
+                         state == study::CellState::Stale
+                     ? 1
+                     : 0;
+      }
+  }
+  saveRecipe_->setVisible(study && !r);
+  runCase_->setVisible(study && r);
+  runMissing_->setVisible(study && r);
+  runCase_->setEnabled(ctx_.nav && studyBar_->currentStation());
+  runMissing_->setEnabled(ctx_.nav && toRun > 0);
+  runMissing_->setText(tr("Run missing for every case (%1)").arg(toRun));
+  ui::setLook(saveRecipe_, study && !r ? ui::Look::Primary : ui::Look::Outline);
+  // Where a run of this page reads and writes, when the folders are on the
+  // other step.
+  folders_->setVisible(!study);
+  folders_->setText(
+      tr("Reads %1 and writes into %2; the folders are set on the Filter and "
+         "window step.")
+          .arg(dataDir_->text().isEmpty() ? tr("(no waveform folder yet)")
+                                          : dataDir_->text(),
+               outDir_->text().isEmpty() ? tr("(no output folder yet)")
+                                         : outDir_->text()));
+  updateStatus();
+}
+
+void FeaturesWidget::updateStatus() {
+  // The state of the active cell, as the Runs page shows it; and this
+  // page's own run while it goes on.
+  const bool running = running_ != nullptr;
+  for (Pill *p : {prepPill_, chaosPill_}) {
+    p->setVisible(running);
+    if (running)
+      p->set(Pill::Kind::Running, tr("running: %1").arg(running_->name()));
+  }
+  QWidget *shown = isVisible() ? static_cast<QWidget *>(this)
+                   : chaosPage_ && chaosPage_->isVisible() ? chaosPage_.data()
+                                                           : nullptr;
+  ContextBar *bar = shown ? ContextBar::forWidget(shown) : nullptr;
+  if (!bar)
+    return;
+  const study::Recipe *r = studyBar_->active() ? recipe() : nullptr;
+  const study::Case *c = studyBar_->currentCase();
+  const study::StationRef *st = studyBar_->currentStation();
+  if (!studyBar_->active() || !c) {
+    bar->setStatus(QString());
+    return;
+  }
+  if (!r) {
+    bar->setStatus(tr("no features recipe yet"), Pill::Kind::Missing);
+    return;
+  }
+  if (!st) {
+    bar->setStatus(tr("no station ticked"), Pill::Kind::Missing);
+    return;
+  }
+  const study::Cell cell = study::cellOf(ctx_.study->study(), *c, st->code, *r);
+  if (study::LiveRuns::contains(cell.dir)) {
+    bar->setStatus(tr("features running"), Pill::Kind::Running);
+    return;
+  }
+  switch (cell.state) {
+  case study::CellState::Done:
+    bar->setStatus(tr("features done"), Pill::Kind::Ok);
+    break;
+  case study::CellState::Stale:
+    bar->setStatus(tr("features stale"), Pill::Kind::Stale);
+    break;
+  case study::CellState::Failed:
+    bar->setStatus(tr("features failed"), Pill::Kind::Failed);
+    break;
+  case study::CellState::Blocked:
+    bar->setStatus(tr("features cannot run yet"), Pill::Kind::Missing);
+    break;
+  case study::CellState::NotApplicable:
+    bar->setStatus(QString());
+    break;
+  case study::CellState::Missing:
+    bar->setStatus(tr("features not run yet"), Pill::Kind::Missing);
+    break;
+  }
+}
+
+void FeaturesWidget::updateColumns() {
+  // fx::featureNames() per component, the component taken off: the same
+  // names for E, N and Z.
+  const bool chaosOnly = config_->config().chaosOnly;
+  const QStringList all = fx::featureNames(chaosOnly);
+  QStringList chaos, stats, cross;
+  const QStringList chaosKeys{QStringLiteral("WOLF_LYE"),
+                              QStringLiteral("ROS_SHORT"),
+                              QStringLiteral("ROS_LONG"),
+                              QStringLiteral("SAMP_ENT"),
+                              QStringLiteral("CORR_DIM")};
+  for (const QString &n : all) {
+    if (n.size() > 2 && n.at(1) == QLatin1Char('_') &&
+        QStringLiteral("ENZ").contains(n.at(0))) {
+      const QString key = n.mid(2);
+      QStringList &into = chaosKeys.contains(key) ? chaos : stats;
+      if (!into.contains(key))
+        into << key;
+    } else {
+      cross << n;
+    }
+  }
+  const auto group = [](const QString &caption, const QStringList &names) {
+    return names.isEmpty()
+               ? QString()
+               : QStringLiteral("<p><b>%1</b><br>%2</p>")
+                     .arg(caption.toHtmlEscaped(),
+                          names.join(QStringLiteral(" · ")).toHtmlEscaped());
+  };
+  columns_->setText(
+      group(ui::caps(tr("Chaos, for E, N and Z")), chaos) +
+      group(ui::caps(tr("Statistics and spectrum, for E, N and Z")), stats) +
+      group(ui::caps(tr("Between the components")), cross) +
+      QStringLiteral("<p>%1</p>")
+          .arg(tr("Each column also has a _DEV twin (its first "
+                  "differences), and *_INTERP_FRAC says how much of a "
+                  "window was filled in over gaps. A run writes "
+                  "_features.csv and .npy, _run_metadata.json and "
+                  "_calibration.json.")
+                   .toHtmlEscaped()));
 }
 
 fx::Config FeaturesWidget::assemble() const {
@@ -324,14 +689,25 @@ void FeaturesWidget::start(Mode mode) {
   if (running_)
     return;
   const fx::Config cfg = assemble();
+  // With the study's inputs the folders are put away: running here means
+  // choosing them, without the study; the study runs on the Runs page.
+  const QString withoutStudy =
+      studyBar_->active()
+          ? QLatin1Char(' ') +
+                tr("The folders are set with the study's inputs unticked; "
+                   "with them, \"Run for this case\" runs the study's "
+                   "recipe on the Runs page.")
+          : QString();
   if (cfg.dataDir.isEmpty() || !QDir(cfg.dataDir).exists()) {
     QMessageBox::warning(this, tr("Features"),
-                         tr("Choose the data directory first."));
+                         tr("Choose the data directory first.") +
+                             withoutStudy);
     return;
   }
   if (cfg.outputRoot.isEmpty()) {
     QMessageBox::warning(this, tr("Features"),
-                         tr("Choose the output directory first."));
+                         tr("Choose the output directory first.") +
+                             withoutStudy);
     return;
   }
   QList<fx::Config> runs;
@@ -479,6 +855,7 @@ void FeaturesWidget::updateControls() {
                               "the jobs panel and the Status tab.")
                          : tr("Running. Stop finishes the window in progress "
                               "and writes nothing."));
+  updateStatus();
 }
 
 void FeaturesWidget::changeEvent(QEvent *e) {
@@ -487,7 +864,45 @@ void FeaturesWidget::changeEvent(QEvent *e) {
   QWidget::changeEvent(e);
 }
 
+void FeaturesWidget::showEvent(QShowEvent *e) {
+  QWidget::showEvent(e);
+  // Over a page with a context bar the case and the station are chosen
+  // there; the bar here keeps its tick and the recipe button.
+  if (ContextBar::forWidget(this))
+    studyBar_->setPickersVisible(false);
+  updateStudyActions();
+}
+
+bool FeaturesWidget::eventFilter(QObject *o, QEvent *e) {
+  // The chaos step shown: the context bar over it says how its cell is.
+  if (o == chaosPage_ && e->type() == QEvent::Show) {
+    if (ContextBar::forWidget(chaosPage_))
+      studyBar_->setPickersVisible(false);
+    updateStudyActions();
+  }
+  return QWidget::eventFilter(o, e);
+}
+
 void FeaturesWidget::retranslate() {
+  prepStrip_->setTitle(tr("Signal preprocessing and windowing"));
+  chaosStrip_->setTitle(tr("Chaos features and quiet-period calibration"));
+  nextChaos_->setText(tr("Next: chaos features →"));
+  nextChaos_->setToolTip(ui::helpText(
+      tr("The chaos parameters, their calibration on quiet periods, and "
+         "the run.")));
+  saveRecipe_->setText(tr("Save as recipe…"));
+  saveRecipe_->setToolTip(ui::helpText(
+      tr("The study has no features recipe yet. This saves the settings of "
+         "both steps as one, to run on every case from the Runs page.")));
+  runCase_->setText(tr("Run for this case"));
+  runCase_->setToolTip(ui::helpText(
+      tr("Runs the study's features recipe on the active case and station, "
+         "on the Runs page, where its progress and its log are.")));
+  runMissing_->setToolTip(ui::helpText(
+      tr("Runs the study's features recipe on every case and station where "
+         "it is missing or stale, on the Runs page.")));
+  runCard_->setTitle(tr("Run"));
+  columnsCard_->setTitle(tr("Output columns"));
   dataLabel_->setText(tr("Waveform folder"));
   outLabel_->setText(tr("Output directory"));
   configLabel_->setText(tr("Config"));
@@ -550,6 +965,8 @@ void FeaturesWidget::retranslate() {
       tr("Ends the job after the window in progress. Nothing partial is "
          "written.")));
   updateControls();
+  updateColumns();
+  updateStudyActions();
 }
 
 } // namespace skg

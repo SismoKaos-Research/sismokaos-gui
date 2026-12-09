@@ -26,9 +26,16 @@ class QTabWidget;
 class QLabel;
 class QSortFilterProxyModel;
 class QTimer;
+class QVBoxLayout;
 
 namespace skg {
 
+namespace study {
+class ActiveCase;
+class Study;
+struct Case;
+} // namespace study
+class Card;
 class Job;
 class LedgerModel;
 class CoveragePane;
@@ -73,13 +80,21 @@ public:
   // The address requests are made with, in full; the field shows it masked
   // unless it is being edited.
   QString address() const;
+  // What the Cases page sends for one case (setWanted()'s keys).
+  static QVariantMap requestFor(const study::Study &s, const study::Case &c);
 
 protected:
   void changeEvent(QEvent *e) override;
   bool eventFilter(QObject *o, QEvent *e) override;
+  void showEvent(QShowEvent *e) override;
 
 private:
   void retranslate();
+  // The guided panel takes the active case of the open study.
+  study::ActiveCase *active() const;
+  void followActive();
+  // What the context bar says of the active case's waveforms.
+  void updateStatus();
   void chooseRoot();
   void setRoot(const QString &root, bool remember = true);
   // Guided or expert: which parts of the page show.
@@ -158,6 +173,10 @@ private:
   QString registered_; // the folder last added to the study, for the note
 
   CaseDownloads *guide_;
+  bool followPending_ = false; // the active case changed while away
+  Card *advancedCard_;          // the expert view
+  QWidget *split_;              // its run controls and tabs
+  QVBoxLayout *pageLayout_;
   QPushButton *advanced_; // "All downloads": shows the expert view
   QWidget *topBar_;
   QWidget *left_;

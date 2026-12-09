@@ -22,6 +22,7 @@
 #include <utility>
 
 #include "core/module.h"
+#include "core/stepstrip.h"
 #include "core/theme.h"
 #include "jobs/jobmodel.h"
 #include "modules/tdvms/casedownloads.h"
@@ -436,13 +437,13 @@ void TstDataGuided::aCaseListsStationsAndWhatIsMissing() {
   // expert view as it always was.
   QCOMPARE(int(guide->mode()), int(CaseDownloads::Mode::Idle));
   QVERIFY(!guide->isHidden());
-  QVERIFY(child<QLabel>(page, "guideLead")->text().contains("Cases"));
+  QVERIFY(guide->strip()->findChild<QLabel *>("stepHint")->text().contains("Cases"));
   auto *advanced = child<QPushButton>(page, "dataAdvanced");
   QVERIFY(advanced && advanced->isHidden());
 
   askFor({QStringLiteral("AAA"), QStringLiteral("BBB")});
   QCOMPARE(int(guide->mode()), int(CaseDownloads::Mode::Case));
-  QVERIFY(child<QLabel>(page, "guideTitle")->text().contains("Case A"));
+  QVERIFY(guide->strip()->titleLabel()->text().contains("Case A"));
   auto *table = child<QTableWidget>(page, "guideStations");
   QVERIFY(table);
   QCOMPARE(table->rowCount(), 2);
@@ -875,7 +876,7 @@ void TstDataGuided::anUnfinishedDownloadIsOfferedAgain() {
   guide->setHooks(hooks());
   guide->setPortalStations(portalList());
   QCOMPARE(int(guide->mode()), int(CaseDownloads::Mode::Resume));
-  QVERIFY(child<QLabel>(page, "guideTitle")->text().contains("unfinished"));
+  QVERIFY(guide->strip()->titleLabel()->text().contains("unfinished"));
   auto *table = child<QTableWidget>(page, "guideStations");
   QCOMPARE(table->rowCount(), 2);
   QVERIFY2(cell(table, "AAA", 3).contains("2 request"),

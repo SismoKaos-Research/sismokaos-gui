@@ -38,15 +38,23 @@
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QSplitter>
+#include <QScrollArea>
+#include <QShowEvent>
 #include <QStackedWidget>
 #include <QTableWidget>
+#include <QTimer>
+#include <QTimeZone>
 #include <QVBoxLayout>
 
 #include <cmath>
 #include <exception>
 #include <memory>
 
+#include "core/card.h"
 #include "core/defaults.h"
+#include "core/pill.h"
+#include "study/activecase.h"
+#include "studyui/contextbar.h"
 #include "core/theme.h"
 #include "core/ui.h"
 #include "modules/study/casedialogs.h"
@@ -216,7 +224,12 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
 
   // The study.
   auto *main = new QWidget(this);
-  inputs_ = new QGroupBox(main);
+  inputsCard_ = new Card(main);
+  inputsCard_->setObjectName(QStringLiteral("studyInputsCard"));
+  inputsCard_->setIcon(QStringLiteral("catalog"));
+  inputsCard_->setBodyMargins(14);
+  inputs_ = new QWidget(inputsCard_);
+  inputsCard_->body()->addWidget(inputs_);
   catalogLabel_ = new QLabel(inputs_);
   dataLabel_ = new QLabel(inputs_);
   catalog_ = new QLineEdit(inputs_);
@@ -245,6 +258,7 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
   catalogTime_->addItem(QString(), 3.0);
   catalogTime_->addItem(QString(), QVariant()); // "Other…"
   auto *grid = new QGridLayout(inputs_);
+  grid->setContentsMargins(0, 0, 0, 0);
   grid->addWidget(catalogLabel_, 0, 0);
   catalogFacts_ = new QLabel(inputs_);
   catalogFacts_->setObjectName(QStringLiteral("catalogFacts"));
@@ -283,33 +297,40 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
   lockNote_->setWordWrap(true);
   lockNote_->hide();
 
+  // The toolbar: the ways to add a case, More, and the filter.
+  fromMap_ = new QPushButton(main);
+  fromMap_->setObjectName(QStringLiteral("addFromMap"));
+  ui::setLook(fromMap_, ui::Look::Primary);
   add_ = new QPushButton(main);
-  ui::setPrimary(add_);
+  add_->setObjectName(QStringLiteral("addFromCatalog"));
+  ui::setLook(add_, ui::Look::Outline);
   addRef_ = new QPushButton(main);
+  addRef_->setObjectName(QStringLiteral("addReference"));
+  ui::setLook(addRef_, ui::Look::Outline);
   remove_ = new QPushButton(main);
-  summary_ = new QLabel(main);
-  summary_->setObjectName(QStringLiteral("fieldLabel"));
+  remove_->setObjectName(QStringLiteral("removeCase"));
   auto *bar = new QHBoxLayout;
+  bar->setSpacing(10);
+  bar->addWidget(fromMap_);
   bar->addWidget(add_);
   bar->addWidget(addRef_);
-  bar->addWidget(remove_);
   more_ = new QPushButton(main);
   more_->setObjectName(QStringLiteral("caseMore"));
+  ui::setLook(more_, ui::Look::Outline);
   auto *moreMenu = new QMenu(more_);
   more_->setMenu(moreMenu);
   connect(moreMenu, &QMenu::aboutToShow, this,
           [this, moreMenu] { fillMenu(moreMenu); });
   bar->addWidget(more_);
-  coverageButton_ = new QPushButton(main);
-  coverageButton_->setObjectName(QStringLiteral("stationCoverage"));
-  bar->addWidget(coverageButton_);
+  bar->addStretch(1);
   filter_ = new QLineEdit(main);
   filter_->setObjectName(QStringLiteral("caseFilter"));
   filter_->setClearButtonEnabled(true);
-  filter_->setMaximumWidth(260);
+  filter_->setMinimumWidth(220);
+  filter_->setMaximumWidth(320);
   bar->addWidget(filter_, 1);
-  bar->addStretch(1);
-  bar->addWidget(summary_);
+  coverageButton_ = new QPushButton(main);
+  coverageButton_->setObjectName(QStringLiteral("stationCoverage"));
 
   table_ = new QTableWidget(main);
   table_->setObjectName(QStringLiteral("caseTable"));
@@ -339,8 +360,12 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
   connect(table_->horizontalHeader(), &QHeaderView::sortIndicatorChanged, this,
           [this] { saveTableState(); });
 
-  auto *card = new QFrame(main);
-  card->setObjectName(QStringLiteral("card"));
+  // The selected case: its headline, the stations near it, its catalog zone
+  // and span, what is wrong, and the way on.
+  detailCard_ = new Card(main);
+  detailCard_->setObjectName(QStringLiteral("caseCard"));
+  detailCard_->setIcon(QStringLiteral("cases"));
+  QWidget *card = detailCard_;
   detail_ = card;
   name_ = new QLineEdit(card);
   name_->setObjectName(QStringLiteral("caseTitle"));
@@ -348,7 +373,7 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
   facts_->setObjectName(QStringLiteral("fieldLabel"));
   facts_->setWordWrap(true);
   stationsTitle_ = new QLabel(card);
-  stationsTitle_->setObjectName(QStringLiteral("cardTitle"));
+  stationsTitle_->setObjectName(QStringLiteral("sectionCaption"));
   stationTable_ = new QTableWidget(card);
   stationTable_->setObjectName(QStringLiteral("stationTable"));
   stationTable_->verticalHeader()->hide();
@@ -375,10 +400,13 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
           });
   tickNearest_ = new QPushButton(card);
   tickNearest_->setObjectName(QStringLiteral("tickNearest"));
+  ui::setLook(tickNearest_, ui::Look::Outline);
   untickAll_ = new QPushButton(card);
   untickAll_->setObjectName(QStringLiteral("untickAll"));
+  ui::setLook(untickAll_, ui::Look::Outline);
   stationHint_ = new QLabel(card);
   stationHint_->setObjectName(QStringLiteral("stationHint"));
+  stationHint_->setProperty("role", QStringLiteral("warning"));
   stationHint_->setWordWrap(true);
   folder_ = new QPushButton(card);
   folder_->setObjectName(QStringLiteral("stationFolder"));
@@ -388,13 +416,12 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
   next_ = new QPushButton(card);
   next_->setObjectName(QStringLiteral("nextRecipes"));
   auto *stationButtons = new QHBoxLayout;
+  stationButtons->setSpacing(8);
   stationButtons->addWidget(tickNearest_);
   stationButtons->addWidget(untickAll_);
+  stationButtons->addStretch(1);
   stationButtons->addWidget(folder_);
   stationButtons->addWidget(folderClear_);
-  stationButtons->addStretch(1);
-  stationButtons->addWidget(getWave_);
-  stationButtons->addWidget(next_);
   zoneLabel_ = new QLabel(card);
   zoneLabel_->setObjectName(QStringLiteral("fieldLabel"));
   zone_ = new QComboBox(card);
@@ -409,68 +436,94 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
   span_ = new QSpinBox(card);
   span_->setObjectName(QStringLiteral("caseSpan"));
   span_->setRange(1, 3650);
-  // The detail of the selected case: what it is on the left, its stations on
-  // the right.
-  auto *about = new QVBoxLayout;
-  about->setSpacing(8);
-  about->addWidget(name_);
-  about->addWidget(facts_);
+  auto *detailBody = detailCard_->body();
+  detailBody->setSpacing(8);
+  detailBody->addWidget(name_);
+  detailBody->addWidget(facts_);
+  detailBody->addSpacing(4);
+  detailBody->addWidget(stationsTitle_);
+  detailBody->addWidget(stationTable_, 1);
+  detailBody->addLayout(stationButtons);
   auto *zoneRow = new QHBoxLayout;
   zoneRow->addWidget(zoneLabel_);
   zoneRow->addWidget(zone_, 1);
   zoneRow->addWidget(radius_);
-  about->addLayout(zoneRow);
-  auto *spanRow = new QHBoxLayout;
-  spanRow->addWidget(spanLabel_);
-  spanRow->addWidget(span_, 1);
-  about->addLayout(spanRow);
-  about->addStretch(1);
-  auto *stationsCol = new QVBoxLayout;
-  stationsCol->setSpacing(8);
-  stationsCol->addWidget(stationsTitle_);
-  stationsCol->addWidget(stationTable_, 1);
-  stationsCol->addWidget(stationHint_);
-  stationsCol->addLayout(stationButtons);
-  auto *cardLayout = new QHBoxLayout(card);
-  cardLayout->setContentsMargins(16, 14, 16, 14);
-  cardLayout->setSpacing(20);
-  cardLayout->addLayout(about, 2);
-  cardLayout->addLayout(stationsCol, 3);
+  zoneRow->addSpacing(12);
+  zoneRow->addWidget(spanLabel_);
+  zoneRow->addWidget(span_);
+  detailBody->addLayout(zoneRow);
+  detailBody->addWidget(stationHint_);
+  auto *nextRow = new QHBoxLayout;
+  nextRow->addWidget(getWave_, 1);
+  nextRow->addWidget(next_);
+  detailBody->addLayout(nextRow);
 
-  // The overview: every case on one map, beside the table.
-  auto *mapCard = new QFrame(main);
-  mapCard->setObjectName(QStringLiteral("card"));
-  map_ = new CaseMap(ctx_.theme, mapCard);
-  auto *mapLayout = new QVBoxLayout(mapCard);
-  mapLayout->setContentsMargins(16, 12, 16, 12);
-  mapLayout->addWidget(map_);
+  // The cases, and every case on one map under them.
+  casesCard_ = new Card(main);
+  casesCard_->setObjectName(QStringLiteral("casesCard"));
+  casesCard_->setIcon(QStringLiteral("cases"));
+  casesCard_->setBodyMargins(0);
+  casesCard_->addAction(remove_);
+  casesCard_->body()->addWidget(table_);
+  table_->setFrameShape(QFrame::NoFrame);
+  mapCard_ = new Card(main);
+  mapCard_->setObjectName(QStringLiteral("whereCard"));
+  mapCard_->setIcon(QStringLiteral("map"));
+  mapCard_->setBodyMargins(12);
+  map_ = new CaseMap(ctx_.theme, mapCard_);
+  map_->embedIn(mapCard_);
+  mapCard_->addAction(coverageButton_);
+  mapCard_->body()->addWidget(map_);
 
-  auto *top = new QSplitter(Qt::Horizontal, main);
-  top->addWidget(table_);
-  top->addWidget(mapCard);
-  top->setStretchFactor(0, 1);
-  top->setStretchFactor(1, 1);
-  top->setChildrenCollapsible(false);
-  table_->setMinimumWidth(380);
-  top->setSizes({640, 480});
-  auto *split = new QSplitter(Qt::Vertical, main);
-  split->addWidget(top);
+  auto *left = new QSplitter(Qt::Vertical, main);
+  left->setObjectName(QStringLiteral("casesLeft"));
+  left->addWidget(casesCard_);
+  left->addWidget(mapCard_);
+  left->setStretchFactor(0, 1);
+  left->setStretchFactor(1, 1);
+  left->setChildrenCollapsible(false);
+  left->setHandleWidth(14);
+  casesCard_->setMinimumHeight(170);
+  mapCard_->setMinimumHeight(240);
+  left->setSizes({300, 380});
+  auto *split = new QSplitter(Qt::Horizontal, main);
+  split->setObjectName(QStringLiteral("casesSplit"));
+  split->addWidget(left);
   split->addWidget(card);
   split->setStretchFactor(0, 1);
   split->setStretchFactor(1, 1);
   split->setChildrenCollapsible(false);
-  split->setSizes({390, 350});
+  split->setHandleWidth(14);
+  table_->setMinimumWidth(380);
+  detailCard_->setMinimumWidth(420);
+  split->setSizes({560, 520});
+  ui::persistSplitter(split, ctx_.settings, QStringLiteral("cases/split"));
+  ui::persistSplitter(left, ctx_.settings, QStringLiteral("cases/leftSplit"));
 
-  auto *mainLayout = new QVBoxLayout(main);
+  auto *content = new QWidget(main);
+  content->setObjectName(QStringLiteral("casesContent"));
+  auto *mainLayout = new QVBoxLayout(content);
   mainLayout->setContentsMargins(0, 0, 0, 0);
+  mainLayout->setSpacing(12);
   auto *bannerRow = new QHBoxLayout;
   bannerRow->addWidget(banner_, 1);
   bannerRow->addWidget(reload_, 0, Qt::AlignTop);
   mainLayout->addLayout(bannerRow);
   mainLayout->addWidget(lockNote_);
-  mainLayout->addWidget(inputs_);
   mainLayout->addLayout(bar);
+  mainLayout->addWidget(inputsCard_);
   mainLayout->addWidget(split, 1);
+  // In a short window the page scrolls instead of squeezing the tables.
+  content->setMinimumHeight(640);
+  auto *scroll = new QScrollArea(main);
+  scroll->setObjectName(QStringLiteral("casesScroll"));
+  scroll->setWidget(content);
+  scroll->setWidgetResizable(true);
+  scroll->setFrameShape(QFrame::NoFrame);
+  scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  auto *outer = new QVBoxLayout(main);
+  outer->setContentsMargins(0, 0, 0, 0);
+  outer->addWidget(scroll);
   stack_->addWidget(main);
 
   auto *layout = new QVBoxLayout(this);
@@ -556,19 +609,22 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
             [this](const QString &page, const QVariantMap &args) {
               if (page != QLatin1String("cases"))
                 return;
+              // Earthquakes picked on the map: the add dialog on them, once
+              // the window shows this page (not inside the request).
+              if (args.contains(QStringLiteral("addEvents"))) {
+                const std::vector<analysis::Event> events = eventsFromArgs(
+                    args.value(QStringLiteral("addEvents")).toList());
+                QPointer<CasesPage> self(this);
+                if (!events.empty())
+                  QTimer::singleShot(0, this, [self, events] {
+                    if (self)
+                      self->addEvents(events);
+                  });
+              }
               const QString id = args.value(QStringLiteral("case")).toString();
               const QString code =
                   args.value(QStringLiteral("station")).toString();
-              // A filter must not hide the case the user is sent to.
-              for (int i = 0; !id.isEmpty() && i < table_->rowCount(); ++i)
-                if (table_->item(i, 0)->data(Qt::UserRole).toString() == id &&
-                    table_->isRowHidden(i))
-                  filter_->clear();
-              for (int i = 0; !id.isEmpty() && i < table_->rowCount(); ++i)
-                if (table_->item(i, 0)->data(Qt::UserRole).toString() == id) {
-                  table_->selectRow(i);
-                  table_->scrollToItem(table_->item(i, 0));
-                }
+              selectCase(id);
               for (int i = 0; !code.isEmpty() && i < stationTable_->rowCount();
                    ++i)
                 if (stationTable_->item(i, 1) &&
@@ -577,6 +633,23 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
                   stationTable_->scrollToItem(stationTable_->item(i, 1));
                 }
             });
+  connect(fromMap_, &QPushButton::clicked, this, [this] {
+    if (ctx_.nav)
+      ctx_.nav->show(QStringLiteral("map"));
+  });
+  // The selected case is the active case of every page, both ways.
+  if (study::ActiveCase *a = active())
+    connect(a, &study::ActiveCase::changed, this, &CasesPage::followActive);
+  // A ticked station chosen in the table is the active station.
+  connect(stationTable_, &QTableWidget::itemSelectionChanged, this, [this] {
+    study::ActiveCase *a = active();
+    const QString code = selectedStation();
+    if (updating_ || !a || code.isEmpty() || a->caseId() != currentId())
+      return;
+    choosing_ = true;
+    a->setStation(code); // ignored for a station the case does not tick
+    choosing_ = false;
+  });
   connect(name_, &QLineEdit::editingFinished, this, &CasesPage::saveCase);
   connect(stationTable_, &QTableWidget::itemChanged, this,
           &CasesPage::saveCase);
@@ -621,7 +694,13 @@ void CasesPage::retranslate() {
       tr("A study runs the same analyses on several earthquakes and puts "
          "the results side by side.\nStart a new study in an empty folder, "
          "or open an existing one."));
-  inputs_->setTitle(tr("Study inputs"));
+  inputsCard_->setTitle(tr("Study inputs"));
+  casesCard_->setTitle(tr("Cases"));
+  mapCard_->setTitle(tr("Where"));
+  fromMap_->setText(tr("Add from the map"));
+  fromMap_->setToolTip(ui::helpText(
+      tr("Opens the Map page, where earthquakes are picked on the map and "
+         "added as cases.")));
   catalogLabel_->setText(tr("Earthquake catalog"));
   dataLabel_->setText(tr("Waveforms"));
   catalog_->setPlaceholderText(tr("AFAD catalog export, CSV or .gz"));
@@ -1008,13 +1087,16 @@ void CasesPage::refresh() {
         table_->setCurrentCell(row, 0, QItemSelectionModel::NoUpdate);
       any = true;
     }
-  if (!any && !s.cases.isEmpty())
+  // Nothing kept: the active case, else the first.
+  if (!any && !s.cases.isEmpty()) {
+    const study::ActiveCase *a = active();
+    const QString first = a && s.findCase(a->caseId()) ? a->caseId()
+                                                       : s.cases.first().id;
     for (int row = 0; row < table_->rowCount(); ++row)
-      if (table_->item(row, 0)->data(Qt::UserRole).toString() ==
-          s.cases.first().id)
+      if (table_->item(row, 0)->data(Qt::UserRole).toString() == first)
         table_->selectRow(row);
-  summary_->setText(
-      tr("%1 cases · %2 station rows").arg(s.cases.size()).arg(rows));
+  }
+  setSummary(tr("%1 cases · %2 station rows").arg(s.cases.size()).arg(rows));
   updating_ = false;
   applyFilter();
   showCase();
@@ -1066,6 +1148,7 @@ void CasesPage::updateEditable() {
            addRef_, more_, catalogBrowse_, catalogGet_, catalogUpdate_,
            catalogTime_, setup_, waveButton_})
     w->setEnabled(can);
+  fromMap_->setEnabled(can && ctx_.nav);
   if (!can) {
     add_->setEnabled(false);
     remove_->setEnabled(false);
@@ -1097,17 +1180,92 @@ void CasesPage::applyFilter() {
     shown += match ? 1 : 0;
   }
   if (!needle.isEmpty() && ctx_.study->isOpen())
-    summary_->setText(tr("%1 of %2 cases shown")
-                          .arg(shown)
-                          .arg(ctx_.study->study().cases.size()));
+    setSummary(tr("%1 of %2 cases shown")
+                   .arg(shown)
+                   .arg(ctx_.study->study().cases.size()));
   else if (ctx_.study->isOpen()) {
     int rows = 0;
     for (const Case &c : ctx_.study->study().cases)
       rows += int(c.stations.size());
-    summary_->setText(tr("%1 cases · %2 station rows")
-                          .arg(ctx_.study->study().cases.size())
-                          .arg(rows));
+    setSummary(tr("%1 cases · %2 station rows")
+                   .arg(ctx_.study->study().cases.size())
+                   .arg(rows));
   }
+}
+
+void CasesPage::setSummary(const QString &text) { casesCard_->setHint(text); }
+
+study::ActiveCase *CasesPage::active() const {
+  return ctx_.active ? ctx_.active : study::ActiveCase::of(ctx_.study);
+}
+
+void CasesPage::selectCase(const QString &id) {
+  // A filter must not hide the case asked for.
+  for (int i = 0; !id.isEmpty() && i < table_->rowCount(); ++i)
+    if (table_->item(i, 0)->data(Qt::UserRole).toString() == id &&
+        table_->isRowHidden(i))
+      filter_->clear();
+  for (int i = 0; !id.isEmpty() && i < table_->rowCount(); ++i)
+    if (table_->item(i, 0)->data(Qt::UserRole).toString() == id) {
+      table_->selectRow(i);
+      table_->scrollToItem(table_->item(i, 0));
+    }
+}
+
+void CasesPage::followActive() {
+  // Set from here, or the study changed (refresh() is on its way): nothing
+  // to do.
+  const study::ActiveCase *a = active();
+  if (!a || choosing_ || updating_ || a->following() ||
+      !ctx_.study->isOpen()) {
+    updateStatus();
+    return;
+  }
+  if (!a->caseId().isEmpty() && currentId() != a->caseId())
+    selectCase(a->caseId());
+  // Its station, when the case shows it.
+  if (!a->station().isEmpty() && selectedStation() != a->station())
+    for (int i = 0; i < stationTable_->rowCount(); ++i)
+      if (stationTable_->item(i, 1) &&
+          stationTable_->item(i, 1)->text() == a->station()) {
+        const QSignalBlocker block(stationTable_);
+        stationTable_->selectRow(i);
+        updateStationButtons();
+      }
+  updateStatus();
+}
+
+void CasesPage::showEvent(QShowEvent *e) {
+  QWidget::showEvent(e);
+  updateStatus();
+}
+
+void CasesPage::updateStatus() {
+  ContextBar *bar = isVisible() ? ContextBar::forWidget(this) : nullptr;
+  if (!bar)
+    return;
+  const study::ActiveCase *a = active();
+  const Case *c = a ? a->currentCase() : nullptr;
+  if (!c || !ctx_.study->isOpen()) {
+    bar->setStatus(QString());
+    return;
+  }
+  // What the waveform folders hold of the case's ticked stations in its
+  // span: the Data column of the table.
+  if (c->stations.isEmpty()) {
+    bar->setStatus(tr("no station ticked"), Pill::Kind::Missing);
+    return;
+  }
+  int with = 0;
+  for (const study::StationRef &st : c->stations)
+    with += hasWaveformsIn(ctx_.study->study(), st, c->spanStart(), c->time)
+                ? 1
+                : 0;
+  const int n = int(c->stations.size());
+  bar->setStatus(tr("waveforms for %1 of %n station(s)", nullptr, n).arg(with),
+                 with == n   ? Pill::Kind::Ok
+                 : with == 0 ? Pill::Kind::Missing
+                             : Pill::Kind::Stale);
 }
 
 void CasesPage::showCase() {
@@ -1123,6 +1281,10 @@ void CasesPage::showCase() {
                       "them together",
                       nullptr, chosen)
                  : QString());
+  detailCard_->setTitle(
+      c ? (c->reference ? tr("Reference date: %1").arg(c->name) : c->name)
+      : chosen > 1 ? tr("%n cases selected", nullptr, chosen)
+                   : tr("No case selected"));
   if (!c) {
     updating_ = true;
     name_->clear();
@@ -1130,11 +1292,22 @@ void CasesPage::showCase() {
     map_->setStudy(s, {}); // every case, none selected
     stationTable_->setRowCount(0);
     stationHint_->clear();
+    stationHint_->hide();
     updating_ = false;
     updateStationButtons();
     return;
   }
-  const QString keepStation = selectedStation();
+  // The one case selected is the case of every page.
+  if (study::ActiveCase *a = active(); a && a->caseId() != c->id) {
+    choosing_ = true;
+    a->set(c->id);
+    choosing_ = false;
+    updateStatus();
+  }
+  QString keepStation = selectedStation();
+  if (const study::ActiveCase *a = active();
+      keepStation.isEmpty() && a && a->caseId() == c->id)
+    keepStation = a->station();
   updating_ = true;
   name_->setText(c->name);
   const QString when =
@@ -1243,6 +1416,7 @@ void CasesPage::showCase() {
   updating_ = false;
   updateStationButtons();
   updateEditable();
+  updateStatus();
 }
 
 QString CasesPage::selectedStation() const {
@@ -1280,8 +1454,9 @@ void CasesPage::updateStationButtons() {
                             : tr("Get more waveforms…"));
   next_->setText(lacking || !c ? tr("Go on to recipes →")
                                : tr("Next: recipes →"));
-  ui::setPrimary(getWave_, lacking);
-  ui::setPrimary(next_, c && !lacking);
+  // The next step is the dark button; the other is a plain one.
+  ui::setLook(getWave_, lacking ? ui::Look::Dark : ui::Look::Plain);
+  ui::setLook(next_, c && !lacking ? ui::Look::Dark : ui::Look::Plain);
 }
 
 void CasesPage::rescanIfChanged() {
@@ -1445,29 +1620,87 @@ void CasesPage::saveCase() {
 void CasesPage::addFromCatalog() { addNear({}); }
 
 void CasesPage::addNear(const QStringList &stations) {
+  openAddDialog(stations, nullptr);
+}
+
+std::function<int(QDialog *)> CasesPage::runDialog = [](QDialog *d) {
+  return d->exec();
+};
+
+bool CasesPage::openAddDialog(const QStringList &stations,
+                              const std::vector<analysis::Event> *events) {
+  if (!ctx_.study->isOpen())
+    return false;
   try {
-    // A large catalog takes a moment to read: say so while it does.
-    showBanner(tr("Reading the earthquake catalog…"));
-    QApplication::setOverrideCursor(Qt::WaitCursor);
-    QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
-    struct Restore {
-      ~Restore() { QApplication::restoreOverrideCursor(); }
-    };
-    std::unique_ptr<Restore> busy = std::make_unique<Restore>();
-    AddFromCatalogDialog dialog(ctx_.study->study(), this, stations,
-                                ctx_.settings);
-    busy.reset();
-    showBanner(QString());
+    std::unique_ptr<AddFromCatalogDialog> dialog;
+    if (events) {
+      dialog = std::make_unique<AddFromCatalogDialog>(
+          ctx_.study->study(), this, stations, ctx_.settings, events);
+    } else {
+      // A large catalog takes a moment to read: say so while it does.
+      showBanner(tr("Reading the earthquake catalog…"));
+      QApplication::setOverrideCursor(Qt::WaitCursor);
+      QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+      struct Restore {
+        ~Restore() { QApplication::restoreOverrideCursor(); }
+      };
+      std::unique_ptr<Restore> busy = std::make_unique<Restore>();
+      dialog = std::make_unique<AddFromCatalogDialog>(
+          ctx_.study->study(), this, stations, ctx_.settings);
+      busy.reset();
+      showBanner(QString());
+    }
     // "Add and keep open" adds through the page while the dialog stays.
-    dialog.setAdder(
-        [this](const QList<Case> &cases) { return addCases(cases); });
-    if (dialog.exec() != QDialog::Accepted || dialog.results().isEmpty())
-      return;
-    addCases(dialog.results());
+    bool added = false;
+    dialog->setAdder([this, &added](const QList<Case> &cases) {
+      const bool ok = addCases(cases);
+      added = added || ok;
+      return ok;
+    });
+    if (runDialog(dialog.get()) != QDialog::Accepted ||
+        dialog->results().isEmpty())
+      return added;
+    return addCases(dialog->results()) || added;
   } catch (const std::exception &e) {
     showBanner(tr("⚠ The earthquake catalog could not be read: %1")
                    .arg(QString::fromUtf8(e.what())));
+    return false;
   }
+}
+
+bool CasesPage::addEvents(const std::vector<analysis::Event> &events) {
+  if (events.empty() || !ctx_.study->isOpen())
+    return false;
+  if (!editable()) {
+    showBanner(tr("⚠ Nothing was added: this study cannot be changed from "
+                  "this window."));
+    return false;
+  }
+  return openAddDialog({}, &events);
+}
+
+std::vector<analysis::Event>
+CasesPage::eventsFromArgs(const QVariantList &list) {
+  std::vector<analysis::Event> out;
+  for (const QVariant &v : list) {
+    const QVariantMap m = v.toMap();
+    QDateTime t = m.value(QStringLiteral("time")).toDateTime();
+    if (!t.isValid()) // also an ISO text
+      t = QDateTime::fromString(m.value(QStringLiteral("time")).toString(),
+                                Qt::ISODateWithMs);
+    if (!t.isValid())
+      continue;
+    analysis::Event e;
+    e.epoch = double(t.toUTC().toMSecsSinceEpoch()) / 1000.0;
+    e.lat = m.value(QStringLiteral("lat")).toDouble();
+    e.lon = m.value(QStringLiteral("lon")).toDouble();
+    e.depthKm = m.value(QStringLiteral("depth")).toDouble();
+    e.mag = m.value(QStringLiteral("m")).toDouble();
+    e.place = m.value(QStringLiteral("place")).toString();
+    e.id = m.value(QStringLiteral("id")).toString();
+    out.push_back(e);
+  }
+  return out;
 }
 
 void CasesPage::addReference() {

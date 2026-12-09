@@ -40,7 +40,9 @@ class QTimer;
 
 namespace skg {
 
+class Card;
 class Job;
+class StepStrip;
 
 class CaseDownloads : public QFrame {
   Q_OBJECT
@@ -102,6 +104,10 @@ public:
   tdvms::Campaign download() const;
   // Brings everything up to date with the study, its index and the requests.
   void refresh();
+  // The case asked for (its name), or nothing.
+  QString caseName() const { return case_; }
+  // The strip over the panel: its title says what is wanted.
+  StepStrip *strip() const { return strip_; }
 
   // The pieces of the one-click download, public for tests: write the
   // requests, start the transfers.
@@ -199,8 +205,8 @@ private:
   QPointer<Job> portalJob_, fdsnJob_;
   QTimer *ticker_;
 
-  QLabel *title_;
-  QLabel *lead_;
+  StepStrip *strip_; // the title and the lead, the way back and on
+  Card *card_;       // the stations, what they need, the buttons
   QTableWidget *table_;
   QLabel *summary_;
   QLabel *mailNote_;

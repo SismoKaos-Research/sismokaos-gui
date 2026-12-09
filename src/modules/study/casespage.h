@@ -1,6 +1,19 @@
 // The Cases page: the study's inputs (the catalog and the waveform folders),
 // the list of cases, and the selected case with its map, its stations and
 // what the waveform folders hold of each, its catalog zone and its span.
+//
+// Laid out as cards: a toolbar (add from the map, from the catalog, a
+// reference date, More, the filter), the study's inputs, the cases table
+// and the map of where they are on the left, the selected case on the
+// right. The selected case is the study's active case (study/activecase.h):
+// choosing a row chooses it for every page, and a case chosen in the
+// context bar is selected here.
+//
+// Navigator::show("cases", args) selects args "case" (and "station"); with
+// args "addEvents" (a list of maps with "id", "time" as a UTC QDateTime,
+// "lat", "lon", "depth" in km, "m" and "place": what the Map page hands
+// over) it opens the add-from-catalog dialog on exactly those earthquakes,
+// all chosen, for the user to confirm their names, span and stations.
 #pragma once
 
 #include <QSet>
@@ -14,8 +27,8 @@
 #include "study/study.h"
 
 class QComboBox;
+class QDialog;
 class QDoubleSpinBox;
-class QGroupBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -27,6 +40,10 @@ class QMenu;
 
 namespace skg {
 
+namespace study {
+class ActiveCase;
+}
+class Card;
 class CaseMap;
 class WaveScan;
 
@@ -67,12 +84,23 @@ public:
   QString duplicateCase(const QString &id); // the new case's id
   // Sends the Data page the stations and the period of these cases.
   void getWaveformsFor(const QStringList &ids);
+  // Opens the add-from-catalog dialog on exactly these earthquakes, all
+  // chosen (the "addEvents" request above). Returns whether cases were
+  // added.
+  bool addEvents(const std::vector<analysis::Event> &events);
+  // The "addEvents" list of a request, as events; an item without a valid
+  // time is left out.
+  static std::vector<analysis::Event> eventsFromArgs(const QVariantList &list);
+  // How the add-from-catalog dialog is shown (default: exec()); tests
+  // replace it. Returns the dialog's result.
+  static std::function<int(QDialog *)> runDialog;
   // Files and folders dropped on the page: a catalog (asked first, with
   // what it holds), waveform folders, or a StationXML file.
   void handleDrop(const QStringList &paths);
 
 protected:
   void changeEvent(QEvent *e) override;
+  void showEvent(QShowEvent *e) override;
   bool eventFilter(QObject *o, QEvent *e) override;
   void dragEnterEvent(QDragEnterEvent *e) override;
   void dropEvent(QDropEvent *e) override;
@@ -84,6 +112,17 @@ private:
   void saveCase(); // the detail fields changed
   void addFromCatalog();
   void addNear(const QStringList &stations); // the same, filtered to these
+  // The dialog on `events` as its whole list, or on the study's catalog.
+  bool openAddDialog(const QStringList &stations,
+                     const std::vector<analysis::Event> *events);
+  // The study's active case (null in tests that make none), followed both
+  // ways.
+  study::ActiveCase *active() const;
+  void followActive();
+  void selectCase(const QString &id);
+  // What the context bar says of the active case's waveforms.
+  void updateStatus();
+  void setSummary(const QString &text);
   void getCatalog();
   void updateBuiltIn();
   void openSetup();
@@ -129,14 +168,14 @@ private:
   QLabel *banner_;
   QLabel *lockNote_;   // why nothing can be changed, when nothing can
   QPushButton *reload_; // the study file changed on disk: read it again
-  QGroupBox *inputs_;
+  QWidget *inputs_;
   QLabel *catalogLabel_, *dataLabel_, *waveSummary_;
   QLineEdit *catalog_;
   QLabel *catalogFacts_; // how many events, how far down the magnitudes go
   QPushButton *catalogBrowse_, *waveButton_;
   QPushButton *catalogGet_, *catalogUpdate_, *setup_;
   QComboBox *catalogTime_;
-  QPushButton *add_, *addRef_, *remove_, *coverageButton_;
+  QPushButton *fromMap_, *add_, *addRef_, *remove_, *coverageButton_;
   QPushButton *more_;
   QLineEdit *filter_;
   QPushButton *scanJob_, *tickNearest_, *untickAll_;
@@ -149,7 +188,8 @@ private:
   QString removedFrom_; // the study they belong to
   QString tableStateOf_; // the study whose column widths are applied
   int stationSort_ = 0;  // 0 ticked first then nearest, 2 distance, 4 coverage
-  QLabel *summary_;
+  bool choosing_ = false; // the active case is being set from here
+  Card *inputsCard_, *casesCard_, *mapCard_, *detailCard_;
   QTableWidget *table_;
   QWidget *detail_;
   QLineEdit *name_;

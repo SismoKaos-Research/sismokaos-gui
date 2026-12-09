@@ -334,9 +334,10 @@ QDateEdit *dayEdit(QWidget *parent) {
 AddFromCatalogDialog::AddFromCatalogDialog(const study::Study &study,
                                            QWidget *parent,
                                            const QStringList &nearStations,
-                                           QSettings *settings)
+                                           QSettings *settings,
+                                           const std::vector<analysis::Event> *events)
     : QDialog(parent), study_(study), settings_(settings),
-      builtIn_(study.catalog.isEmpty()) {
+      builtIn_(study.catalog.isEmpty() && !events), given_(events != nullptr) {
   setWindowTitle(tr("Add cases from the catalog"));
   key_ = QStringLiteral("addCase/") +
          QString::fromLatin1(QCryptographicHash::hash(study.dir.toUtf8(),
@@ -346,7 +347,9 @@ AddFromCatalogDialog::AddFromCatalogDialog(const study::Study &study,
          QLatin1Char('/');
   // The study's own catalog, or the built-in list of large earthquakes when
   // it has none: enough to pick the cases from.
-  events_ = study::pickingEvents(study);
+  events_ = given_ ? *events : study::pickingEvents(study);
+  if (given_)
+    limit_ = std::max(limit_, int(events_.size()));
   try {
     stations_ = study.stations();
   } catch (const std::exception &) {
@@ -552,7 +555,12 @@ AddFromCatalogDialog::AddFromCatalogDialog(const study::Study &study,
 
   range_ = new QLabel(this);
   range_->setObjectName(QStringLiteral("fieldLabel"));
-  if (!events_.empty()) {
+  if (given_) {
+    range_->setText(tr("The %n earthquake(s) chosen on the map. Check the "
+                       "names, the span and the stations, then add them.",
+                       nullptr, int(events_.size())));
+    range_->setWordWrap(true);
+  } else if (!events_.empty()) {
     range_->setText(
         builtIn_
             ? tr("Built-in list of large earthquakes: %1 to %2, %3 events of "
@@ -776,7 +784,22 @@ AddFromCatalogDialog::AddFromCatalogDialog(const study::Study &study,
                                        : Qt::Checked);
             }
           });
+  if (given_) {
+    // The list is what was handed over: nothing to filter it by.
+    for (QWidget *w : std::initializer_list<QWidget *>{
+             minMag_, place_, from_, to_, maxDepth_, covered_, nearCodes_,
+             nearKm_, mine_, nearNote_}) {
+      w->hide();
+      if (QLabel *label = ui::helpLabel(w))
+        label->hide();
+    }
+    setWindowTitle(tr("Add cases from the map"));
+  }
   refill();
+  // Every earthquake handed over is chosen; the user confirms or leaves
+  // some out.
+  if (given_)
+    table_->selectAll();
 }
 
 void AddFromCatalogDialog::setAdder(
@@ -892,6 +915,10 @@ void AddFromCatalogDialog::refill() {
                           }))
       filterStations_.push_back(*it);
   }
+  if (given_) {
+    filterStations_.clear(); // a handed-over list is not filtered
+    unknown.clear();
+  }
   const bool byStation = !filterStations_.empty();
   const bool typedOnlyUnknown = !unknown.isEmpty() && !byStation;
   nearKm_->setEnabled(byStation);
@@ -906,6 +933,10 @@ void AddFromCatalogDialog::refill() {
   std::vector<double> nearestKm(events_.size(), 0.0);
   for (int i = 0; i < int(events_.size()); ++i) {
     const analysis::Event &e = events_[static_cast<size_t>(i)];
+    if (given_) {
+      shown_.push_back(i);
+      continue;
+    }
     if (e.mag + 1e-9 < minMag)
       continue;
     if (e.epoch < from || e.epoch >= to)
@@ -1258,8 +1289,9 @@ void AddFromCatalogDialog::updateNotes() {
     if (r.tool == QLatin1String("indicators"))
       months = std::max(
           months, r.settings.value(QStringLiteral("window_months")).toDouble());
-  double first = 0;
-  if (!events_.empty())
+  // Of a handed-over list the catalog's extent is not known: no warning.
+  double first = -std::numeric_limits<double>::infinity();
+  if (!events_.empty() && !given_)
     first = std::min_element(events_.begin(), events_.end(),
                              [](const analysis::Event &a,
                                 const analysis::Event &b) {

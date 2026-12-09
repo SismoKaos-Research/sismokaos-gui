@@ -22,6 +22,8 @@
 #include <algorithm>
 #include <exception>
 
+#include "core/card.h"
+#include "core/stepstrip.h"
 #include "core/ui.h"
 #include "jobs/jobmodel.h"
 #include "study/runs.h"
@@ -65,8 +67,9 @@ int daysIn(const QList<QPair<QString, QString>> &windows) {
 
 CaseDownloads::CaseDownloads(AppContext ctx, QWidget *parent)
     : QFrame(parent), ctx_(ctx) {
-  // Drawn as a card, like the other panels of the study pages.
-  setObjectName(QStringLiteral("card"));
+  // A step strip (what is wanted, the way back and on) over a card with
+  // the stations, what they need, and the buttons that get it.
+  setObjectName(QStringLiteral("caseDownloads"));
   hooks_.http = [] { return makeQtHttp(); };
   hooks_.portalRun = [](const Campaign &c, const RunOptions &o,
                         const Notify &n) { return campaignWork(c, o, n); };
@@ -78,16 +81,14 @@ CaseDownloads::CaseDownloads(AppContext ctx, QWidget *parent)
   fdsnService_ = kKoeri;
   fdsnChannels_ = QStringLiteral("BH?");
 
-  title_ = new QLabel(this);
-  title_->setObjectName(QStringLiteral("guideTitle"));
-  QFont f = title_->font();
-  f.setBold(true);
-  title_->setFont(f);
-  lead_ = new QLabel(this);
-  lead_->setObjectName(QStringLiteral("guideLead"));
-  lead_->setWordWrap(true);
+  strip_ = new StepStrip(this);
+  strip_->setObjectName(QStringLiteral("guideStrip"));
+  card_ = new Card(this);
+  card_->setObjectName(QStringLiteral("guideCard"));
+  card_->setIcon(QStringLiteral("tdvms"));
+  card_->setBodyMargins(0);
 
-  body_ = new QWidget(this);
+  body_ = new QWidget(card_);
   table_ = new QTableWidget(body_);
   table_->setObjectName(QStringLiteral("guideStations"));
   table_->setColumnCount(ColumnCount);
@@ -99,6 +100,7 @@ CaseDownloads::CaseDownloads(AppContext ctx, QWidget *parent)
   table_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft |
                                                   Qt::AlignVCenter);
   table_->setFocusPolicy(Qt::NoFocus);
+  table_->setFrameShape(QFrame::NoFrame);
   summary_ = new QLabel(body_);
   summary_->setObjectName(QStringLiteral("guideSummary"));
   summary_->setWordWrap(true);
@@ -122,37 +124,51 @@ CaseDownloads::CaseDownloads(AppContext ctx, QWidget *parent)
 
   cases_ = new QPushButton(this);
   cases_->setObjectName(QStringLiteral("guideCases"));
+  ui::setLook(cases_, ui::Look::Outline);
   recipes_ = new QPushButton(this);
   recipes_->setObjectName(QStringLiteral("guideRecipes"));
+  ui::setLook(recipes_, ui::Look::Dark);
   dismiss_ = new QPushButton(this);
   dismiss_->setObjectName(QStringLiteral("guideDismiss"));
+  strip_->addWidget(dismiss_);
+  strip_->addWidget(cases_);
+  strip_->addWidget(recipes_);
 
+  // Under the table: what it costs and what is needed (left), the buttons
+  // (right).
+  ui::setLook(retry_, ui::Look::Outline);
+  ui::setLook(stop_, ui::Look::Outline);
   auto *mailRow = new QHBoxLayout;
   mailRow->addWidget(mailNote_, 1);
   mailRow->addWidget(mailButton_);
+  auto *notes = new QVBoxLayout;
+  notes->setSpacing(6);
+  notes->addWidget(summary_);
+  notes->addLayout(mailRow);
+  notes->addWidget(done_);
+  notes->addWidget(why_);
+  auto *buttons = new QHBoxLayout;
+  buttons->setSpacing(8);
+  buttons->addWidget(retry_);
+  buttons->addWidget(stop_);
+  buttons->addWidget(go_);
+  auto *under = new QHBoxLayout;
+  under->setContentsMargins(20, 14, 20, 16);
+  under->setSpacing(20);
+  under->addLayout(notes, 1);
+  under->addLayout(buttons);
   auto *bodyLayout = new QVBoxLayout(body_);
   bodyLayout->setContentsMargins(0, 0, 0, 0);
+  bodyLayout->setSpacing(0);
   bodyLayout->addWidget(table_);
-  bodyLayout->addWidget(summary_);
-  bodyLayout->addLayout(mailRow);
-  bodyLayout->addWidget(done_);
-  bodyLayout->addWidget(why_);
-
-  auto *buttons = new QHBoxLayout;
-  buttons->addWidget(go_);
-  buttons->addWidget(stop_);
-  buttons->addWidget(retry_);
-  buttons->addStretch(1);
-  buttons->addWidget(cases_);
-  buttons->addWidget(recipes_);
-  buttons->addWidget(dismiss_);
+  bodyLayout->addLayout(under);
+  card_->body()->addWidget(body_);
 
   auto *layout = new QVBoxLayout(this);
-  layout->setContentsMargins(12, 10, 12, 10);
-  layout->addWidget(title_);
-  layout->addWidget(lead_);
-  layout->addWidget(body_);
-  layout->addLayout(buttons);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(14);
+  layout->addWidget(strip_);
+  layout->addWidget(card_);
 
   ticker_ = new QTimer(this);
   ticker_->setInterval(2000);
@@ -990,6 +1006,7 @@ void CaseDownloads::sourceChosen(const QString &code, int index) {
 void CaseDownloads::updateTexts() {
   const bool guide = guiding();
   setVisible(mode_ != Mode::Off);
+  card_->setVisible(guide);
   body_->setVisible(guide);
   go_->setVisible(guide);
   stop_->setVisible(guide);
@@ -1001,11 +1018,11 @@ void CaseDownloads::updateTexts() {
   recipes_->setEnabled(ctx_.nav != nullptr);
 
   if (mode_ == Mode::Idle) {
-    title_->setText(tr("Waveforms for a case"));
-    lead_->setText(tr("To download what a case needs, select the case on "
-                      "the Cases page and press \"Next: get waveforms\". "
-                      "This page then lists its stations, what the study "
-                      "already has and what is missing."));
+    strip_->setTitle(tr("Waveforms for a case"));
+    strip_->setHint(tr("To download what a case needs, select the case on "
+                       "the Cases page and press \"Next: get waveforms\". "
+                       "This page then lists its stations, what the study "
+                       "already has and what is missing."));
     cases_->setText(tr("Go to Cases"));
     return;
   }
@@ -1016,21 +1033,22 @@ void CaseDownloads::updateTexts() {
                            .arg(first_.toString(Qt::ISODate),
                                 end_.addDays(-1).toString(Qt::ISODate))
                      : QString();
+  card_->setTitle(tr("Stations and sources"));
   if (mode_ == Mode::Case) {
-    title_->setText(case_.isEmpty()
-                        ? tr("Get waveforms")
-                        : tr("Get waveforms for %1").arg(case_));
-    lead_->setText(tr("%n station(s), %1. The table says what the study's "
-                      "waveform folders hold for these days and what is "
-                      "missing. One button asks for all of it and files it "
-                      "in the study.",
-                      nullptr, int(rows_.size()))
+    strip_->setTitle(case_.isEmpty()
+                         ? tr("Missing waveforms")
+                         : tr("Missing waveforms: %1").arg(case_));
+    strip_->setHint(tr("The table says what the study's waveform folders "
+                       "hold for these days and what is missing. One button "
+                       "asks for all of it and files it in the study."));
+    card_->setHint(tr("%n station(s) · span %1", nullptr, int(rows_.size()))
                        .arg(period));
   } else {
-    title_->setText(tr("An unfinished download of this study"));
-    lead_->setText(tr("Requests made earlier for this study are still "
-                      "open. Resume to go on where it stopped; nothing is "
-                      "asked for twice."));
+    strip_->setTitle(tr("An unfinished download of this study"));
+    strip_->setHint(tr("Requests made earlier for this study are still "
+                       "open. Resume to go on where it stopped; nothing is "
+                       "asked for twice."));
+    card_->setHint(tr("%n station(s)", nullptr, int(rows_.size())));
   }
   table_->setHorizontalHeaderLabels(
       {tr("Station"), tr("In the study"), tr("Get it from"),
@@ -1122,7 +1140,7 @@ void CaseDownloads::updateTexts() {
   done_->setVisible(!finished_.isEmpty() && !isRunning);
   // How the download ended says it already; no second line under it.
   why_->setVisible(!why_->text().isEmpty() && !done_->isVisibleTo(this));
-  cases_->setText(tr("Back to Cases"));
+  cases_->setText(tr("← Back to Cases"));
   recipes_->setText(tr("Next: recipes →"));
   dismiss_->setText(tr("Dismiss"));
 

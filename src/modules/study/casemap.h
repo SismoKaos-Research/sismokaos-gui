@@ -25,6 +25,7 @@ class QPushButton;
 
 namespace skg {
 
+class Card;
 class Theme;
 
 struct CaseMapSpec {
@@ -56,6 +57,9 @@ public:
   void setStudy(const study::Study &s, const CaseMapSpec &spec);
   void clear();
   GeoMap *map() const { return map_; }
+  // Drawn in `card`: the card's header has the title (the caller's), the
+  // hint and the zoom buttons; the map's own heading row goes.
+  void embedIn(Card *card);
 
 signals:
   void caseClicked(const QString &caseId);
@@ -69,6 +73,7 @@ private:
   void updateLegend();
 
   Theme *theme_;
+  Card *card_ = nullptr;
   GeoMap *map_;
   GeoLegend *legend_;
   QLabel *title_, *hint_, *note_;

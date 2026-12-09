@@ -292,3 +292,12 @@ QTableView::indicator { width: 15px; height: 15px; border: 1px solid @muted;
   border-radius: 4px; background: @field; }
 QTableView::indicator:checked { background: @accent; border-color: @accent;
   image: url(:/theme/icons/check-@mode.svg); }
+
+/* stage 2: waveform (cases, data, features) */
+/* A caption over a part of a card: "STATIONS NEAR THE EPICENTRE". */
+QLabel#sectionCaption { color: @muted; font-size: 11px; font-weight: 700; }
+/* A warning inside a card, framed in the colours of a stale state. */
+QLabel[role="warning"] { background: @warnBg; color: @warnText;
+  border-radius: 8px; padding: 8px 12px; }
+/* A quiet line of explanation under a field or a table. */
+QLabel[role="hint"] { color: @muted; font-size: 12px; }
