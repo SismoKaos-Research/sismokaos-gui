@@ -833,11 +833,16 @@ void SeriesPlot::paintPlot(QPainter &p, const QRectF &rect,
                Qt::AlignRight | Qt::AlignVCenter,
                QString::number(v, 'f', decimals));
   }
+  // Days on the x axis; a span of a day or two gets fractions, not a row
+  // of "-1" and "-0".
   const double xstep = niceStep(span_, 6);
-  for (double d = 0; d >= -span_ - 1e-9; d -= xstep) {
+  const int xdecimals =
+      xstep >= 1 ? 0 : std::min(3, int(std::ceil(-std::log10(xstep))));
+  for (int i = 0; i * xstep <= span_ + 1e-9; ++i) {
+    const double d = -i * xstep;
     p.setPen(col("muted"));
     p.drawText(QRectF(X(d) - 30, plot.bottom() + 6, 60, 16), Qt::AlignHCenter,
-               QString::number(d, 'f', 0));
+               i == 0 ? QStringLiteral("0") : QString::number(d, 'f', xdecimals));
   }
   p.drawText(QRectF(plot.left(), plot.bottom() + 24, plot.width(), 16),
              Qt::AlignHCenter, tr("Days before the event"));
@@ -855,6 +860,7 @@ void SeriesPlot::paintPlot(QPainter &p, const QRectF &rect,
              tr("event"));
 
   QList<QPair<double, int>> ends;
+  QList<QPair<QPointF, QColor>> dots; // lone values, drawn last
   p.save();
   p.setClipRect(plot.adjusted(-2, -2, 2, 2));
   for (int i = 0; i < int(series_.size()); ++i) {
@@ -864,6 +870,10 @@ void SeriesPlot::paintPlot(QPainter &p, const QRectF &rect,
     QPainterPath path;
     bool pen = false;
     double lastY = std::numeric_limits<double>::quiet_NaN();
+    // A value with no neighbour on either side (a series of one window, or
+    // one between two gaps) makes no line: it is drawn as a dot, so that it
+    // is seen at all.
+    QList<QPointF> lone;
     for (size_t k = 0; k < s.values.size(); ++k) {
       if (std::isnan(s.values[k])) {
         pen = false; // a gap, not a line through it
@@ -874,6 +884,9 @@ void SeriesPlot::paintPlot(QPainter &p, const QRectF &rect,
         path.lineTo(q);
       else
         path.moveTo(q);
+      const bool next = k + 1 < s.values.size() && !std::isnan(s.values[k + 1]);
+      if (!pen && !next)
+        lone << q;
       pen = true;
       lastY = q.y();
     }
@@ -881,10 +894,18 @@ void SeriesPlot::paintPlot(QPainter &p, const QRectF &rect,
                   Qt::RoundCap, Qt::RoundJoin));
     p.setBrush(Qt::NoBrush);
     p.drawPath(path);
+    for (const QPointF &q : std::as_const(lone))
+      dots << qMakePair(q, colors[i]);
     if (!std::isnan(lastY))
       ends << qMakePair(lastY, i);
   }
   p.restore();
+  // Outside the clip: a value on the span's first day sits on the edge.
+  p.setPen(Qt::NoPen);
+  for (const auto &[q, c] : std::as_const(dots)) {
+    p.setBrush(c);
+    p.drawEllipse(q, 4, 4);
+  }
   if (direct) {
     // Names at the line ends, in ink, nudged apart.
     std::sort(ends.begin(), ends.end());
