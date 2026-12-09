@@ -223,6 +223,14 @@ void IndicatorsResultsPane::refresh() {
   showFolder(state_->result.outDir);
 }
 
+void IndicatorsResultsPane::clear() {
+  dir_.clear();
+  model_->setTable({});
+  figures_.clear();
+  retranslate();
+  showIndicator(std::max(0, chips_->checkedId()));
+}
+
 void IndicatorsResultsPane::showFolder(const QString &dir) {
   dir_ = dir;
   const QDir d(dir);

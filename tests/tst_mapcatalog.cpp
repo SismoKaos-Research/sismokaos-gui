@@ -42,6 +42,7 @@
 #include "modules/analysis/analysismodule.h"
 #include "modules/analysis/catalogstep.h"
 #include "modules/indicators/indicatorsmodule.h"
+#include "modules/indicators/resultspane.h"
 #include "modules/map/mapdata.h"
 #include "modules/map/mappage.h"
 #include "modules/map/quakemap.h"
@@ -153,9 +154,11 @@ private slots:
   void catalogFilterKeepsWhatItSays();
   void afadCsvReadsBack();
   void analysisIsThreeSteps();
+  void figuresFindATableWrittenLater();
   void catalogStepTakesAnArea();
   void indicatorsTakeAnAreaAndARegion();
   void indicatorsRunTheRecipeOfTheStudy();
+  void indicatorsShowTheCasesFinishedRun();
 
 private:
   bool makeStudy(bool recipe);
@@ -700,6 +703,61 @@ void TstMapCatalog::afadCsvReadsBack() {
   QCOMPARE(back[1].depthKm, 7.5);
 }
 
+// A features run that ends after the Figures step was made: the step finds
+// its table when it is shown again, not only when the case or station
+// changes.
+void TstMapCatalog::figuresFindATableWrittenLater() {
+  QVERIFY(makeStudy(false));
+  QVERIFY(store_->update([](study::Study &s) {
+    study::StationRef st;
+    st.code = QStringLiteral("SYN1");
+    st.lat = 38.2;
+    st.lon = 38.6;
+    s.cases[0].stations << st;
+  }));
+  QVERIFY(!StudyInputsBar::addRecipe(store_.get(), study::kToolFeatures,
+                                     QStringLiteral("Features"), {})
+               .isEmpty());
+  AnalysisModule module;
+  QWidget holder;
+  const QList<Step> steps = module.createSteps(ctx_, &holder);
+  QWidget *figures = steps[2].widget;
+  auto *table = figures->findChild<QLineEdit *>(QStringLiteral("featureTable"));
+  QVERIFY(table);
+  holder.show(); // a step is shown on a page that is shown
+  figures->show();
+  QVERIFY(figures->isVisible());
+  QVERIFY(table->text().isEmpty());
+  figures->hide();
+
+  const study::Study &s = store_->study();
+  const study::Case &c = s.cases[0];
+  const study::Recipe &r = s.recipes[0];
+  const study::Cell before = study::cellOf(s, c, QStringLiteral("SYN1"), r);
+  QVERIFY(QDir().mkpath(before.dir));
+  QFile npy(QDir(before.dir).filePath("SYN1_features.npy"));
+  QVERIFY(npy.open(QIODevice::WriteOnly));
+  npy.close();
+  study::RunRecord rec;
+  rec.tool = study::kToolFeatures;
+  rec.recipe = r.id;
+  rec.caseId = c.id;
+  rec.station = QStringLiteral("SYN1");
+  rec.revision = r.revision;
+  rec.caseSignature =
+      study::runSignature(s, c, QStringLiteral("SYN1"), study::kToolFeatures);
+  rec.ok = true;
+  rec.started = rec.finished = QDateTime::currentDateTimeUtc();
+  rec.outputs.insert(QStringLiteral("features"),
+                     QStringLiteral("SYN1_features.npy"));
+  QVERIFY(rec.write(before.dir));
+  QCOMPARE(study::cellOf(s, c, QStringLiteral("SYN1"), r).state,
+           study::CellState::Done);
+
+  figures->show();
+  QCOMPARE(table->text(), QDir(before.dir).filePath("SYN1_features.npy"));
+}
+
 void TstMapCatalog::analysisIsThreeSteps() {
   AnalysisModule module;
   QWidget holder;
@@ -858,6 +916,27 @@ void TstMapCatalog::indicatorsRunTheRecipeOfTheStudy() {
            (QVariantMap{{QStringLiteral("runRecipe"), recipe},
                         {QStringLiteral("case"), QStringLiteral("a")},
                         {kNavShow, false}}));
+}
+
+// With the study's inputs used, the results show the active case's finished
+// run of the recipe, not "No run yet".
+void TstMapCatalog::indicatorsShowTheCasesFinishedRun() {
+  QVERIFY(makeStudy(true));
+  const study::Study &s = store_->study();
+  QVERIFY(study::runCell(s, s.cases[0], QString(), s.recipes[0],
+                         QStringLiteral("test"), {}));
+  QCOMPARE(study::cellOf(s, s.cases[0], QString(), s.recipes[0]).state,
+           study::CellState::Done);
+  QWidget holder;
+  auto *page = new IndicatorsWidget(ctx_, &holder);
+  auto *results = page->findChild<IndicatorsResultsPane *>();
+  QVERIFY(results);
+  QVERIFY(results->shownFolder().isEmpty());
+  holder.show();
+  QVERIFY(page->isVisible());
+  QVERIFY(!results->shownFolder().isEmpty());
+  QVERIFY(results->shownFolder().startsWith(
+      study::runDir(s, s.cases[0], QString(), s.recipes[0])));
 }
 
 QTEST_MAIN(TstMapCatalog)

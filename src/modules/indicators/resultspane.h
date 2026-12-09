@@ -47,6 +47,10 @@ public:
   void refresh();
   // Shows an output folder: its *_pencereler.csv and PNGs.
   void showFolder(const QString &dir);
+  // Shows nothing: no table, no figure, "No run yet".
+  void clear();
+  // The folder shown, or empty.
+  QString shownFolder() const { return dir_; }
   // The indicator buttons' keys, in order: the start of the figure names
   // each one shows ("" for the rest).
   static QStringList indicatorKeys();

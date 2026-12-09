@@ -90,6 +90,9 @@ public:
   // The recipe "Run for this case" and "Run for every case" use: the
   // chosen one of the study's indicators recipes, or empty.
   QString recipeId() const;
+  // With the study's inputs used and nothing run on the page: the active
+  // case's finished run of the study's recipe, in the results.
+  void showCaseRun();
 
 protected:
   void changeEvent(QEvent *e) override;
@@ -117,6 +120,7 @@ private:
   StudyInputsBar *studyBar_;
   std::shared_ptr<IndicatorsState> state_;
   Job *running_ = nullptr;
+  QString caseRunDir_; // the study run the results show, if any
 
   QLineEdit *catalog_, *zoneFile_, *strands_, *conversion_, *ma_, *outRoot_;
   QPushButton *catalogBrowse_, *zoneBrowse_, *conversionBrowse_, *outBrowse_,

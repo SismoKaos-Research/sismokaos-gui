@@ -545,7 +545,39 @@ void IndicatorsWidget::showStatus() {
 
 void IndicatorsWidget::showEvent(QShowEvent *e) {
   QWidget::showEvent(e);
+  showCaseRun();
   showStatus();
+}
+
+void IndicatorsWidget::showCaseRun() {
+  // A run made on the page, or one opened by hand, stays where it is.
+  if (state_->hasResult || running_ ||
+      (!results_->shownFolder().isEmpty() &&
+       results_->shownFolder() != caseRunDir_))
+    return;
+  QString dir;
+  const bool open = ctx_.study && ctx_.study->isOpen();
+  const study::Recipe *r =
+      open && studyBar_->active()
+          ? ctx_.study->study().findRecipe(recipeId())
+          : nullptr;
+  if (const study::Case *c = r ? studyBar_->currentCase() : nullptr) {
+    const study::Cell cell =
+        study::cellOf(ctx_.study->study(), *c, QString(), *r);
+    if (cell.state == study::CellState::Done && cell.record) {
+      const QString rel =
+          cell.record->outputs.value(QStringLiteral("folder")).toString();
+      if (!rel.isEmpty())
+        dir = QDir(cell.dir).filePath(rel);
+    }
+  }
+  if (dir == caseRunDir_)
+    return;
+  caseRunDir_ = dir;
+  if (dir.isEmpty())
+    results_->clear();
+  else
+    results_->showFolder(dir);
 }
 
 void IndicatorsWidget::applyStudyInputs() {
@@ -576,6 +608,8 @@ void IndicatorsWidget::applyStudyInputs() {
     }
   }
   updateControls();
+  if (isVisible())
+    showCaseRun();
 }
 
 QVariantMap IndicatorsWidget::recipeSettings(QString *error) const {

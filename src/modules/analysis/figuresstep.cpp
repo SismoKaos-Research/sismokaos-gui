@@ -211,6 +211,10 @@ FiguresStep::FiguresStep(AnalysisShared *shared, QWidget *parent)
 
 void FiguresStep::showEvent(QShowEvent *e) {
   QWidget::showEvent(e);
+  // A features run may have ended since the case or station was chosen:
+  // the table it wrote is looked up again whenever the step comes up.
+  if (studyBar_->active())
+    applyStudyInputs();
   showStatus();
   if (shownOnce_)
     return;
