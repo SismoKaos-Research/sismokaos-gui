@@ -18,4 +18,18 @@ QWidget *CompareModule::createWidget(AppContext &ctx, QWidget *parent) {
   return new ComparePage(ctx, parent);
 }
 
+QList<Step> CompareModule::createSteps(AppContext &ctx, QWidget *parent) {
+  Step s;
+  s.id = QStringLiteral("compare.series");
+  s.group = groups::kWaveform;
+  s.order = 50;
+  s.title = [] { return tr("Comparison"); };
+  s.description = [] {
+    return tr("One recipe across every case: series aligned on the days "
+              "before each event, where the cases are, what each fitted");
+  };
+  s.widget = new CompareSeriesStep(ctx, parent);
+  return {s};
+}
+
 } // namespace skg
