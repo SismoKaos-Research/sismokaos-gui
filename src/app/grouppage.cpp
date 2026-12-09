@@ -4,6 +4,7 @@
 #include <QFrame>
 #include <QSignalBlocker>
 #include <QHBoxLayout>
+#include <QScrollArea>
 #include <QStackedWidget>
 #include <QTabBar>
 #include <QVBoxLayout>
@@ -53,6 +54,13 @@ GroupPage::GroupPage(const QString &id, const AppContext &ctx, bool numbered,
   stack_->setObjectName(QStringLiteral("steps"));
   layout->addWidget(stack_, 1);
   connect(tabs_, &QTabBar::currentChanged, this, [this](int i) {
+    // The bar is the group's, the status the step's: what the step before
+    // said is not left standing over the next one, which says its own when
+    // shown (or nothing).
+    if (contextBar_) {
+      contextBar_->setStatus(QString());
+      contextBar_->setStationVisible(true);
+    }
     if (i >= 0 && i < stack_->count())
       stack_->setCurrentIndex(i);
     emit currentChanged(i);
@@ -61,8 +69,16 @@ GroupPage::GroupPage(const QString &id, const AppContext &ctx, bool numbered,
 
 void GroupPage::addStep(const Step &step) {
   steps_ << step;
-  // The step, with a margin around its widget.
-  auto *holder = new QWidget(stack_);
+  // The step, with a margin around its widget, in a scroll area: a step
+  // that needs more room than the window has scrolls, and does not hold
+  // the window bigger than a small screen. A step at least its minimum
+  // size fills the area, as it did without one.
+  auto *scroll = new QScrollArea(stack_);
+  scroll->setObjectName(QStringLiteral("stepScroll"));
+  scroll->setWidgetResizable(true);
+  scroll->setFrameShape(QFrame::NoFrame);
+  auto *holder = new QWidget(scroll);
+  holder->setObjectName(QStringLiteral("stepHolder"));
   auto *hl = new QVBoxLayout(holder);
   hl->setContentsMargins(14, 10, 14, 10);
   if (step.widget) {
@@ -70,7 +86,8 @@ void GroupPage::addStep(const Step &step) {
     hl->addWidget(step.widget);
     ui::polishPage(step.widget);
   }
-  stack_->addWidget(holder);
+  scroll->setWidget(holder);
+  stack_->addWidget(scroll);
   {
     const QSignalBlocker block(tabs_);
     tabs_->addTab(QString());
@@ -160,14 +177,17 @@ QString GroupPage::description(const QString &group) {
   if (group == groups::kHome)
     return tr("Where the open study stands, and what to do next");
   if (group == groups::kCatalog)
-    return tr("Events and faults around a station, labelled windows and "
-              "figures, and seismicity indicators from the catalog");
+    return tr("The earthquake catalog and the events kept from it, "
+              "sub-regions from a self-organising map, and the seismicity "
+              "indicators of each case");
   if (group == groups::kWaveform)
-    return tr("Choose the cases, get the waveforms of the stations near "
-              "them, extract the features and compare across cases");
+    return tr("The cases and their stations, their waveforms, filtering and "
+              "windowing, chaos features, a station's figures and the "
+              "comparison across cases");
   if (group == groups::kMl)
-    return tr("Classifying the windows by the days left to the event, from "
-              "the feature tables");
+    return tr("Classifying the windows by the days left to the event: the "
+              "dataset and its classes, the models, their tuning and the "
+              "scores");
   return {};
 }
 

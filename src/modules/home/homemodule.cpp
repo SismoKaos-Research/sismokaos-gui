@@ -37,6 +37,8 @@ Summary summarize(const study::Study *s) {
     return out;
   out.open = true;
   out.name = s->name;
+  out.catalog = s->catalog.isEmpty() ? QString()
+                                     : QFileInfo(s->catalog).fileName();
   out.cases = int(s->cases.size());
   out.recipes = int(s->recipes.size());
   // The index as last saved: nothing is scanned here.
@@ -541,6 +543,21 @@ bool toolPill(const home::Summary &s, const QString &tool, Pill::Kind *kind,
   return true;
 }
 
+// The tool whose cells a step's pill counts: the step that shows the
+// tool's results (the chaos features of the features recipe, the scores of
+// the classification), or the module's only step.
+QString toolOfStep(const QString &stepId) {
+  if (stepId == study::kToolIndicators)
+    return study::kToolIndicators;
+  if (stepId == study::kToolFeatures ||
+      stepId == QLatin1String("features.chaos"))
+    return study::kToolFeatures;
+  if (stepId == study::kToolClassification ||
+      stepId == QLatin1String("classification.results"))
+    return study::kToolClassification;
+  return {};
+}
+
 } // namespace
 
 void HomePage::fillCard(int index) {
@@ -584,10 +601,13 @@ void HomePage::fillCard(int index) {
         text = lacking > 0
                    ? tr("%n station(s) without waveforms", nullptr, lacking)
                    : tr("every station");
-      } else if (st.id == study::kToolIndicators ||
-                 st.id == study::kToolFeatures ||
-                 st.id == study::kToolClassification) {
-        shown = toolPill(s, st.id, &kind, &text);
+      } else if (st.id == QLatin1String("analysis.catalog") &&
+                 !s.catalog.isEmpty()) {
+        shown = true;
+        kind = Pill::Kind::Ok;
+        text = s.catalog;
+      } else if (const QString tool = toolOfStep(st.id); !tool.isEmpty()) {
+        shown = toolPill(s, tool, &kind, &text);
       }
     }
     if (shown) {
@@ -611,12 +631,15 @@ void HomePage::retranslate() {
                             tr("2. Seismic signals"),
                             tr("3. Machine learning")};
   const QString texts[] = {
-      tr("Events and faults around a station, labelled windows and "
-         "figures, and the seismicity indicators of each case."),
-      tr("Choose the cases, get the waveforms of the stations near them, "
-         "extract the features and compare across cases."),
-      tr("Classify the windows by the days left to the event, from the "
-         "feature tables; scores beside a baseline.")};
+      tr("The study's earthquake catalog and the events kept from it, the "
+         "sub-regions a self-organising map finds in them, and the "
+         "seismicity indicators of each case."),
+      tr("The earthquakes to study and their stations, their waveforms, "
+         "filtered and windowed into chaos features; a station's figures "
+         "and the comparison across cases."),
+      tr("The windows of the feature tables in classes of days before the "
+         "event, the models and their tuning, and the scores beside a "
+         "baseline.")};
   for (int i = 0; i < int(cards_.size()) && i < 3; ++i) {
     cards_[i].card->setTitle(titles[i]);
     cards_[i].text->setText(texts[i]);

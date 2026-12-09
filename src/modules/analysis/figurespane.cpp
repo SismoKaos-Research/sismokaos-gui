@@ -1,5 +1,6 @@
 #include "modules/analysis/figurespane.h"
 
+#include "core/flowlayout.h"
 #include "core/ui.h"
 
 #include <QCheckBox>
@@ -67,17 +68,25 @@ FiguresPane::FiguresPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
   note_->setWordWrap(true);
   view_ = new FigureView(this);
 
-  auto *bar = new QHBoxLayout;
-  bar->addWidget(column_);
-  bar->addWidget(channel_);
-  bar->addWidget(mode_);
-  bar->addWidget(day_);
-  bar->addWidget(windowDays_);
-  bar->addSpacing(12);
-  bar->addWidget(autoRange_);
-  bar->addWidget(yMin_);
-  bar->addWidget(yMax_);
-  bar->addStretch(1);
+  // What is drawn, then its range; the range goes under it when the page
+  // is narrow.
+  auto *bar = new FlowLayout(nullptr, 12, 6);
+  auto *what = new QWidget(this);
+  auto *wl = new QHBoxLayout(what);
+  wl->setContentsMargins(0, 0, 0, 0);
+  wl->addWidget(column_);
+  wl->addWidget(channel_);
+  wl->addWidget(mode_);
+  wl->addWidget(day_);
+  wl->addWidget(windowDays_);
+  bar->addWidget(what);
+  auto *range = new QWidget(this);
+  auto *rl = new QHBoxLayout(range);
+  rl->setContentsMargins(0, 0, 0, 0);
+  rl->addWidget(autoRange_);
+  rl->addWidget(yMin_);
+  rl->addWidget(yMax_);
+  bar->addWidget(range);
   auto *exportBar = new QHBoxLayout;
   exportBar->addWidget(ui::buddyLabel(tr("PNG dpi"), dpi_, this));
   exportBar->addWidget(dpi_);

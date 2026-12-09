@@ -217,16 +217,16 @@ public:
   //   Navigator::show("runs", {{"runRecipe", id}})            every row
   //   … plus {"case", caseId}                                  that case's rows
   //   … plus {"case", caseId}, {"station", code}               that row
-  //   … plus {"show", true}                                    and show the tab
+  //   … plus {kNavShow, false}                    and the window stays put
   //
   // queues the recipe's cells there that "Run missing and stale" would run
   // (missing, stale, failed; not those that wait for something, run or are
   // queued already), with the same questions as "Run this recipe on every
   // row" (several cells) or "Run the selected cell" (one). All rows of the
-  // study count, whatever the filter shows. Without "show" the window goes
-  // back to the page and step it was on: a step's Run button does not take
-  // the user away; the status strip shows the runs. Returns how many cells
-  // were queued or started.
+  // study count, whatever the filter shows. A step's Run button sends
+  // {kNavShow, false} (core/module.h): the window stays on the step and the
+  // status strip shows the runs; without it the window brings this tab
+  // forward. Returns how many cells were queued or started.
   int runRecipe(const QString &recipeId, const QString &caseId = QString(),
                 const QString &station = QString());
   ~RunsPage() override;

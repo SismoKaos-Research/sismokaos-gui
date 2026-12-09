@@ -33,7 +33,10 @@
 // Navigation: Navigator::show(id) with a step id, a module id (its first
 // step), a group id or a page's id brings that page forward with that step
 // current; the step's widget still receives `requested` with its args, as a
-// page did before there were groups.
+// page did before there were groups. With {kNavShow: false} in the args the
+// window stays on the page and step it is on and the target still receives
+// the request: a step's "Run for this case" hands its work to the Runs page
+// this way without taking the user away (see kNavShow below).
 #pragma once
 
 #include <QList>
@@ -101,6 +104,18 @@ signals:
 private:
   std::function<QList<StepInfo>(const QString &)> directory_;
 };
+
+// An argument of Navigator::show() that the window reads. False: the window
+// does not change page for the request (the page and step on screen stay),
+// and the target still receives `requested` with all of its args. Absent or
+// true: the target is brought forward. Every "Run for this case", "Run for
+// every case" and "Run missing" button of a step sends
+// Navigator::show("runs", {{"runRecipe", id}, …, {kNavShow, false}}).
+inline const QString kNavShow = QStringLiteral("show");
+// Whether a request with these args brings its target forward.
+inline bool navShows(const QVariantMap &args) {
+  return args.value(kNavShow, true).toBool();
+}
 
 // Navigator::show() with this id opens the jobs panel instead of a page;
 // args "job" may hold the job's row in the JobModel to select it.

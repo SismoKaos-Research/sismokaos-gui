@@ -17,6 +17,8 @@ StepStrip::StepStrip(QWidget *parent) : QFrame(parent) {
   texts->setSpacing(3);
   caption_ = new QLabel(this);
   caption_->setObjectName(QStringLiteral("stepCaption"));
+  // A recipe's name can make it long: it wraps rather than widen the page.
+  caption_->setWordWrap(true);
   title_ = new QLabel(this);
   title_->setObjectName(QStringLiteral("stepTitle"));
   title_->setWordWrap(true);

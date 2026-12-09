@@ -41,6 +41,9 @@ namespace home {
 struct Summary {
   bool open = false;
   QString name;
+  // The file name of the study's own earthquake catalog; empty when the
+  // study has none (the built-in list is used).
+  QString catalog;
   int cases = 0, earthquakes = 0, references = 0;
   // Ticked stations over all cases ("rows", as on the Runs page), and how
   // many of them have waveforms in their case's span (or a folder of their

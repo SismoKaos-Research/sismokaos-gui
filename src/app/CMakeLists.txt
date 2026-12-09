@@ -15,11 +15,18 @@ target_compile_definitions(skg_shell PRIVATE SKG_BUILD_TYPE="${CMAKE_BUILD_TYPE}
 list(APPEND SKG_TRANSLATED_TARGETS skg_shell)
 set(SKG_TRANSLATED_TARGETS ${SKG_TRANSLATED_TARGETS} PARENT_SCOPE)
 
+# The modules in their order (appmodules.h), as a library of their own so
+# that a test can build the whole window (tests/tst_app_steps.cpp).
+qt_add_library(skg_appmodules STATIC appmodules.cpp appmodules.h)
+target_include_directories(skg_appmodules PUBLIC ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(skg_appmodules PUBLIC skg_core ${SKG_MODULE_TARGETS} Qt6::Widgets
+                                     PRIVATE skg_warnings)
+
 qt_add_executable(sismokaos-gui
   main.cpp
   app.qrc
 )
-target_link_libraries(sismokaos-gui PRIVATE skg_shell skg_core ${SKG_MODULE_TARGETS} Qt6::Network skg_warnings)
+target_link_libraries(sismokaos-gui PRIVATE skg_shell skg_appmodules skg_core ${SKG_MODULE_TARGETS} Qt6::Network skg_warnings)
 target_compile_definitions(sismokaos-gui PRIVATE SKG_VERSION="${PROJECT_VERSION}${SKG_VERSION_SUFFIX}")
 set_target_properties(sismokaos-gui PROPERTIES
   WIN32_EXECUTABLE ON

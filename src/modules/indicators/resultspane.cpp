@@ -1,5 +1,6 @@
 #include "modules/indicators/resultspane.h"
 
+#include "core/flowlayout.h"
 #include "core/ui.h"
 
 #include <QDesktopServices>
@@ -112,8 +113,8 @@ IndicatorsResultsPane::IndicatorsResultsPane(
   table_->setVisible(false);
   chips_ = new QButtonGroup(this);
   chips_->setExclusive(true);
-  auto *chipRow = new QHBoxLayout;
-  chipRow->setSpacing(8);
+  // Wraps when the page is narrow.
+  auto *chipRow = new FlowLayout(nullptr, 8, 8);
   for (int i = 0; i < indicatorKeys().size(); ++i) {
     auto *b = new QPushButton(this);
     b->setObjectName(QStringLiteral("layerChip"));
@@ -122,7 +123,6 @@ IndicatorsResultsPane::IndicatorsResultsPane(
     chipButtons_ << b;
     chipRow->addWidget(b);
   }
-  chipRow->addStretch(1);
   chipButtons_.first()->setChecked(true);
   variant_ = new QComboBox(this);
   variant_->setObjectName(QStringLiteral("figureVariant"));
@@ -140,11 +140,10 @@ IndicatorsResultsPane::IndicatorsResultsPane(
   auto *variantRow = new QHBoxLayout;
   variantRow->addWidget(variant_);
   variantRow->addWidget(info_, 1);
-  auto *buttons = new QHBoxLayout;
+  auto *buttons = new FlowLayout(nullptr, 8, 8);
   buttons->addWidget(tableToggle_);
   buttons->addWidget(export_);
   buttons->addWidget(open_);
-  buttons->addStretch(1);
   buttons->addWidget(choose_);
   auto *split = new QSplitter(Qt::Vertical, this);
   split->addWidget(view_);

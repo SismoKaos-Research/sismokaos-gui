@@ -263,7 +263,8 @@ void ClassificationController::runRecipe(bool oneCell) {
   const QString id = recipeId();
   if (!ctx_.nav || id.isEmpty())
     return;
-  QVariantMap args{{QStringLiteral("runRecipe"), id}};
+  // The Runs page queues the cells; the user stays on the step.
+  QVariantMap args{{QStringLiteral("runRecipe"), id}, {kNavShow, false}};
   if (oneCell) {
     study::ActiveCase *a =
         ctx_.active ? ctx_.active : study::ActiveCase::of(ctx_.study);

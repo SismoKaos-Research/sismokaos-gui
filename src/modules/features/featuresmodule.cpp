@@ -527,8 +527,8 @@ void FeaturesWidget::runOnRunsPage(bool thisCase) {
   if (!r || !ctx_.nav)
     return;
   // The Runs page runs the missing and stale cells of the recipe: all of
-  // them, or the active case's station only.
-  QVariantMap args{{QStringLiteral("runRecipe"), r->id}};
+  // them, or the active case's station only; the user stays on the step.
+  QVariantMap args{{QStringLiteral("runRecipe"), r->id}, {kNavShow, false}};
   if (thisCase) {
     const study::Case *c = studyBar_->currentCase();
     const study::StationRef *st = studyBar_->currentStation();

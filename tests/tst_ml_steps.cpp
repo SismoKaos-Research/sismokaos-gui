@@ -474,80 +474,58 @@ void TstMlSteps::runRecipeQueuesWhatRunMissingWould() {
   store.close();
 }
 
-// Without "show", the window goes back to where the user asked from; with
-// it, the Runs tab stays in front. The window is stood in for by its named
-// parts: the sidebar's page buttons, the page stack and the step tabs.
+// A step's Run buttons hand the recipe to the Runs page and ask the window
+// to stay where it is ({kNavShow: false}, core/module.h); the Runs page
+// still runs what it is asked. (The window's side of the rule is tested in
+// tst_app_steps.)
 void TstMlSteps::runRecipeLeavesTheUserWhereTheyWere() {
   StudyStore store(settings_.get());
   makeStudy(store, QStringLiteral("stay"));
+  auto *active = new ActiveCase(&store);
   Navigator nav;
   AppContext ctx = ctx_;
   ctx.study = &store;
   ctx.nav = &nav;
-  QWidget window;
-  auto *pages = new QStackedWidget(&window);
-  pages->setObjectName(QStringLiteral("pages"));
-  QList<QToolButton *> buttons;
-  QList<QTabBar *> tabs;
-  for (const char *id : {"home", "ml"}) {
-    auto *b = new QToolButton(&window);
-    b->setObjectName(QStringLiteral("nav"));
-    b->setProperty("page", QLatin1String(id));
-    b->setCheckable(true);
-    b->setAutoExclusive(true);
-    buttons << b;
-    auto *p = new QWidget(pages);
-    auto *t = new QTabBar(p);
-    t->setObjectName(QStringLiteral("stepTabs"));
-    t->addTab(QStringLiteral("one"));
-    t->addTab(QStringLiteral("two"));
-    tabs << t;
-    pages->addWidget(p);
-  }
-  auto *runs = new RunsPage(ctx, pages->widget(0));
-  runs->confirm = [](const QString &, const QString &) { return false; };
-  // The window's own handling, connected after the page's as in the app.
-  const auto showPage = [&](const QString &id) {
-    const int i = id == QLatin1String("runs") || id == QLatin1String("home")
-                      ? 0
-                      : 1;
-    buttons[i]->setChecked(true);
-    pages->setCurrentIndex(i);
-    if (id == QLatin1String("runs"))
-      tabs[0]->setCurrentIndex(1);
+  ctx.active = active;
+  QWidget holder;
+  const QList<Step> st = steps(&holder, ctx);
+  ClassificationController *c =
+      qobject_cast<MlStep *>(st[0].widget)->controller();
+  QVERIFY(c);
+  RunsPage runs(ctx);
+  QStringList asked;
+  runs.confirm = [&](const QString &, const QString &text) {
+    asked << text;
+    return false;
   };
-  connect(&nav, &Navigator::requested, &window,
-          [&](const QString &id, const QVariantMap &) { showPage(id); });
-  auto *layout = new QVBoxLayout(&window);
-  for (QToolButton *b : buttons)
-    layout->addWidget(b);
-  layout->addWidget(pages);
-  window.show();
-  QVERIFY(QTest::qWaitForWindowExposed(&window));
-  // On the second step of the machine-learning page; Home on its first tab.
-  showPage(QStringLiteral("ml"));
-  tabs[1]->setCurrentIndex(1);
-  tabs[0]->setCurrentIndex(0);
+  QSignalSpy went(&nav, &Navigator::requested);
+  const QString cls = store.study().recipes[2].id;
+  QCOMPARE(c->recipeId(), cls);
+  // Every row of the recipe.
+  c->runRecipe(false);
+  QCOMPARE(went.size(), 1);
+  QCOMPARE(went[0][0].toString(), QStringLiteral("runs"));
+  QCOMPARE(went[0][1].toMap(),
+           (QVariantMap{{QStringLiteral("runRecipe"), cls}, {kNavShow, false}}));
+  QVERIFY(!navShows(went[0][1].toMap()));
+  // The active case's station.
+  active->set(store.study().cases[1].id, QStringLiteral("SYN2"));
+  c->runRecipe(true);
+  QCOMPARE(went.size(), 2);
+  QCOMPARE(went[1][1].toMap(),
+           (QVariantMap{{QStringLiteral("runRecipe"), cls},
+                        {QStringLiteral("case"), store.study().cases[1].id},
+                        {QStringLiteral("station"), QStringLiteral("SYN2")},
+                        {kNavShow, false}}));
+  // The Runs page still receives the request: the indicators recipe has
+  // cells to run, and the page asks about them as it would for its own
+  // button.
   const QString ind = store.study().recipes[0].id;
-  nav.show(QStringLiteral("runs"), {{QStringLiteral("runRecipe"), ind}});
-  QCOMPARE(pages->currentIndex(), 0); // the window brought Runs forward…
-  QTRY_COMPARE(pages->currentIndex(), 1); // …and went back
-  QVERIFY(buttons[1]->isChecked());
-  QCOMPARE(tabs[1]->currentIndex(), 1);
-  // From Home's first tab, Home comes back on that tab.
-  showPage(QStringLiteral("home"));
-  tabs[0]->setCurrentIndex(0);
-  nav.show(QStringLiteral("runs"), {{QStringLiteral("runRecipe"), ind}});
-  QTRY_COMPARE(tabs[0]->currentIndex(), 0);
-  QCOMPARE(pages->currentIndex(), 0);
-  // Asked to show: the Runs tab stays.
-  showPage(QStringLiteral("ml"));
-  nav.show(QStringLiteral("runs"), {{QStringLiteral("runRecipe"), ind},
-                                    {QStringLiteral("show"), true}});
-  QTest::qWait(50);
-  QCOMPARE(pages->currentIndex(), 0);
-  QCOMPARE(tabs[0]->currentIndex(), 1);
-  delete runs;
+  asked.clear();
+  nav.show(QStringLiteral("runs"),
+           {{QStringLiteral("runRecipe"), ind}, {kNavShow, false}});
+  QCOMPARE(asked.size(), 1);
+  QVERIFY(runs.queued().isEmpty()); // declined
   store.close();
 }
 

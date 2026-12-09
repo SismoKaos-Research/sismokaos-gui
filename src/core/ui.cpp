@@ -304,6 +304,25 @@ protected:
   }
 };
 
+// Keeps a scroll area (horizontal scroll bar off) as wide as its widget's
+// minimum, as that changes.
+class FollowContentWidth : public QObject {
+public:
+  explicit FollowContentWidth(QScrollArea *area)
+      : QObject(area), area_(area) {}
+  bool eventFilter(QObject *o, QEvent *e) override {
+    if (e->type() == QEvent::LayoutRequest && area_->widget() == o) {
+      const int w = area_->widget()->minimumSizeHint().width() + 16;
+      if (area_->minimumWidth() != w)
+        area_->setMinimumWidth(w);
+    }
+    return false;
+  }
+
+private:
+  QScrollArea *area_;
+};
+
 } // namespace
 
 void pinNumberFormat() {
@@ -333,6 +352,13 @@ void polishPage(QWidget *page) {
       QMargins m = l->contentsMargins();
       m.setRight(m.right() + 12);
       l->setContentsMargins(m);
+    }
+    // As wide as what it holds needs, measured again whenever that changes
+    // (a part shown or hidden): a width taken once, at the start, would keep
+    // a part hidden since holding the page wide.
+    if (!a->property("skgFollowsContent").toBool()) {
+      a->setProperty("skgFollowsContent", true);
+      a->widget()->installEventFilter(new FollowContentWidth(a));
     }
     a->setMinimumWidth(a->widget()->minimumSizeHint().width() + 16);
   }

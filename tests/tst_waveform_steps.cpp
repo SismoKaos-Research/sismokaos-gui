@@ -454,11 +454,12 @@ void TstWaveformSteps::featuresRunTheRecipeOnTheRunsPage() {
   QCOMPARE(went[0][1].toMap(),
            (QVariantMap{{QStringLiteral("runRecipe"), id},
                         {QStringLiteral("case"), QStringLiteral("b")},
-                        {QStringLiteral("station"), QStringLiteral("CCC")}}));
+                        {QStringLiteral("station"), QStringLiteral("CCC")},
+                        {kNavShow, false}}));
   runMissing->click();
   QCOMPARE(went.size(), 2);
   QCOMPARE(went[1][1].toMap(),
-           (QVariantMap{{QStringLiteral("runRecipe"), id}}));
+           (QVariantMap{{QStringLiteral("runRecipe"), id}, {kNavShow, false}}));
   // The next step of the first page is the second.
   auto *next = pre->findChild<QPushButton *>(QStringLiteral("nextChaos"));
   QVERIFY(next);

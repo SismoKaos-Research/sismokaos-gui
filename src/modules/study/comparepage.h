@@ -333,10 +333,13 @@ public:
 
 protected:
   void changeEvent(QEvent *e) override;
+  void showEvent(QShowEvent *e) override;
 
 private:
   void retranslate();
   void follow(); // the study opened or closed
+  // The context bar's status: how many series the chosen recipe has.
+  void showStatus();
 
   AppContext ctx_;
   QStackedWidget *stack_;

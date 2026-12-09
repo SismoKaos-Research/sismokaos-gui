@@ -11,6 +11,7 @@ qt_add_library(skg_core STATIC
   pill.cpp pill.h
   stepstrip.cpp stepstrip.h
   stattile.cpp stattile.h
+  flowlayout.cpp flowlayout.h
 )
 # The style sheet and the icons, at :/theme/.
 file(GLOB SKG_THEME_ICONS CONFIGURE_DEPENDS resources/icons/*.svg)

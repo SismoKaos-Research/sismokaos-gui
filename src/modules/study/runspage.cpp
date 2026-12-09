@@ -1255,10 +1255,9 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
     });
   }
   connect(ctx_.study, &study::StudyStore::changed, this, &RunsPage::reload);
-  // A step's "Run" (runRecipe() says what it does). This page is made
-  // before the window connects to the navigator, so this runs first: it
-  // notes the page and tab on screen, and when the window has brought the
-  // Runs tab forward for the request, goes back there unless asked to show.
+  // A step's "Run" (runRecipe() says what it does). Whether the window
+  // brings this page forward is the window's business: a step's Run button
+  // asks it not to ({kNavShow: false}, core/module.h).
   if (ctx_.nav)
     connect(ctx_.nav, &Navigator::requested, this,
             [this](const QString &id, const QVariantMap &args) {
@@ -1266,38 +1265,8 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
                   args.value(QStringLiteral("runRecipe")).toString();
               if (id != QLatin1String("runs") || recipe.isEmpty())
                 return;
-              QString page;
-              QPointer<QTabBar> tabs;
-              int tab = -1;
-              if (!args.value(QStringLiteral("show")).toBool() &&
-                  window() != this) {
-                for (QToolButton *b :
-                     window()->findChildren<QToolButton *>(
-                         QStringLiteral("nav")))
-                  if (b->isChecked())
-                    page = b->property("page").toString();
-                if (auto *pages = window()->findChild<QStackedWidget *>(
-                        QStringLiteral("pages")))
-                  if (QWidget *current = pages->currentWidget()) {
-                    tabs = current->findChild<QTabBar *>(
-                        QStringLiteral("stepTabs"));
-                    tab = tabs ? tabs->currentIndex() : -1;
-                  }
-              }
               runRecipe(recipe, args.value(QStringLiteral("case")).toString(),
                         args.value(QStringLiteral("station")).toString());
-              if (page.isEmpty())
-                return;
-              const QPointer<Navigator> nav = ctx_.nav;
-              QMetaObject::invokeMethod(
-                  this,
-                  [nav, page, tabs, tab] {
-                    if (nav)
-                      nav->show(page);
-                    if (tabs && tab >= 0)
-                      tabs->setCurrentIndex(tab);
-                  },
-                  Qt::QueuedConnection);
             });
 
   retranslate();

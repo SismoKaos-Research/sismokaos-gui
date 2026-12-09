@@ -21,6 +21,13 @@ public:
   }
   Section section() const override { return Section::Study; }
   QWidget *createWidget(AppContext &ctx, QWidget *parent) override;
+  // One step, first of the waveform group (order 10).
+  QList<Step> createSteps(AppContext &ctx, QWidget *parent) override {
+    QList<Step> steps = Module::createSteps(ctx, parent);
+    for (Step &s : steps)
+      s.order = 10;
+    return steps;
+  }
 };
 
 class RunsModule : public Module {

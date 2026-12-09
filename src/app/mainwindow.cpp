@@ -137,6 +137,8 @@ MainWindow::MainWindow(AppContext ctx, ModuleRegistry &modules, I18n *i18n,
   pageTitle_->setObjectName(QStringLiteral("pageTitle"));
   pageDesc_ = new QLabel(header);
   pageDesc_->setObjectName(QStringLiteral("pageDesc"));
+  // A long line (a group's, in Turkish) wraps rather than widen the window.
+  pageDesc_->setWordWrap(true);
   titles->addWidget(pageTitle_);
   titles->addWidget(pageDesc_);
   headerLayout->addLayout(titles, 1);
@@ -297,7 +299,9 @@ MainWindow::MainWindow(AppContext ctx, ModuleRegistry &modules, I18n *i18n,
                 emit newStudyRequested();
               } else if (id == kNavOpenStudy) {
                 emit openStudyRequested();
-              } else {
+              } else if (navShows(args)) {
+                // {kNavShow: false}: the target receives the request, the
+                // window stays where it is (core/module.h).
                 showModule(id);
               }
             });

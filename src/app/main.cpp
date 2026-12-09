@@ -2,12 +2,15 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QDir>
+#include <QEventLoop>
+#include <QSize>
 #include <QTimer>
 
 #include <QIcon>
 #include <QSettings>
 #include <memory>
 
+#include "app/appmodules.h"
 #include "app/diagnostics.h"
 #include "app/mainwindow.h"
 #include "core/i18n.h"
@@ -15,18 +18,8 @@
 #include "core/theme.h"
 #include "core/ui.h"
 #include "jobs/jobmodel.h"
-#include "modules/analysis/analysismodule.h"
-#include "modules/classification/classificationmodule.h"
-#include "modules/earlywarning/earlywarningmodule.h"
-#include "modules/features/featuresmodule.h"
-#include "modules/home/homemodule.h"
-#include "modules/indicators/indicatorsmodule.h"
-#include "modules/map/mappage.h"
-#include "modules/settings/settingsmodule.h"
 #include "study/scancache.h"
-#include "modules/study/studymodule.h"
 #include "modules/study/studyswitcher.h"
-#include "modules/tdvms/tdvmsmodule.h"
 #include "study/activecase.h"
 #include "study/store.h"
 #include "tools/toolregistry.h"
@@ -54,8 +47,13 @@ int main(int argc, char *argv[]) {
                  QStringLiteral("Use this settings file (INI)."),
                  QStringLiteral("file")});
   cli.addOption({QStringLiteral("screenshots"),
-                 QStringLiteral("Save a PNG of every page here and exit."),
+                 QStringLiteral("Save a PNG of every step of every page here "
+                                "(named by the step's id) and exit."),
                  QStringLiteral("dir")});
+  cli.addOption({QStringLiteral("size"),
+                 QStringLiteral("With --screenshots: the window's size, e.g. "
+                                "1280x800."),
+                 QStringLiteral("WxH")});
   cli.process(app);
   const std::unique_ptr<QSettings> settingsPtr =
       cli.isSet(QStringLiteral("settings"))
@@ -87,29 +85,9 @@ int main(int argc, char *argv[]) {
   AppContext ctx{&jobs, &tools, &settings, &theme,
                  &studies, &nav, &queue, active};
 
-  // The modules. Each goes to its group page (core/module.h) or has a page
-  // of its own; within a group, steps come in the order registered here. A
-  // new module is one more line here.
+  // The modules (app/appmodules.cpp; a new module is one more line there).
   ModuleRegistry modules;
-  // Home: the overview, then the runs of the study.
-  modules.emplace<HomeModule>(manualUrl());
-  modules.emplace<RunsModule>();
-  // The map: a page of its own under Home.
-  modules.emplace<MapModule>();
-  // 1. Catalog.
-  modules.emplace<AnalysisModule>();
-  modules.emplace<IndicatorsModule>();
-  // 2. Waveforms: choose the earthquakes, get their waveforms, extract the
-  // features, compare.
-  modules.emplace<CasesModule>();
-  modules.emplace<TdvmsModule>();
-  modules.emplace<FeaturesModule>();
-  modules.emplace<CompareModule>();
-  // 3. Machine learning.
-  modules.emplace<ClassificationModule>();
-  // Pages of their own, under the divider.
-  modules.emplace<EarlyWarningModule>();
-  modules.emplace<SettingsModule>(&i18n, &theme);
+  registerModules(modules, &i18n, &theme, manualUrl());
 
   MainWindow w(ctx, modules, &i18n);
   w.addSidebarWidget(new StudySwitcher(&studies, &w));
@@ -133,20 +111,25 @@ int main(int argc, char *argv[]) {
     QTimer::singleShot(0, &w, [&] { w.showNotice(reopenError); });
   if (cli.isSet(QStringLiteral("screenshots"))) {
     const QString dir = cli.value(QStringLiteral("screenshots"));
+    const QSize size = [&] {
+      const QStringList wh =
+          cli.value(QStringLiteral("size")).split(QLatin1Char('x'));
+      return wh.size() == 2 ? QSize(wh[0].toInt(), wh[1].toInt()) : QSize();
+    }();
+    if (size.isValid() && !size.isEmpty())
+      w.resize(size);
     QTimer::singleShot(0, &w, [&] {
       QDir().mkpath(dir);
-      // One picture per module, then one per page that is not a module's
-      // (the groups) and per step that is not one either.
-      QStringList ids;
-      for (const auto &m : modules.modules())
-        ids << m->id();
-      for (const QString &id : w.pageIds() + w.stepIds())
-        if (!ids.contains(id))
-          ids << id;
-      for (const QString &id : std::as_const(ids)) {
+      // One picture per step of every page, named by the step's id
+      // ("analysis.catalog.png", "runs.png", …); a page of one step is
+      // that step.
+      for (const QString &id : w.stepIds()) {
         w.showModule(id);
-        for (int i = 0; i < 8; ++i)
-          QCoreApplication::processEvents();
+        // Long enough for what a page does when shown (Home counts the
+        // study, the maps draw).
+        QEventLoop settle;
+        QTimer::singleShot(300, &settle, &QEventLoop::quit);
+        settle.exec();
         w.grab().save(QDir(dir).filePath(id + QStringLiteral(".png")));
       }
       QCoreApplication::exit(0);

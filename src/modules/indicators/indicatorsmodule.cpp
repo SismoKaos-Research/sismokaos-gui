@@ -459,7 +459,9 @@ void IndicatorsWidget::runInStudy(bool everyCase) {
     if (recipeId().isEmpty())
       return;
   }
-  QVariantMap args{{QStringLiteral("runRecipe"), recipeId()}};
+  // The Runs page queues the cells; the user stays on the step.
+  QVariantMap args{{QStringLiteral("runRecipe"), recipeId()},
+                   {kNavShow, false}};
   if (!everyCase) {
     const study::Case *c = studyBar_->currentCase();
     if (!c) {
@@ -506,8 +508,38 @@ void IndicatorsWidget::showStatus() {
     else if (state_->hasResult)
       bar->setStatus(tr("%n window(s)", nullptr, state_->result.table.rows()),
                      Pill::Kind::Ok);
-    else
-      bar->setStatus(QString());
+    else {
+      // Nothing on the page yet: the active case's cell of the recipe.
+      const study::Case *c = r ? studyBar_->currentCase() : nullptr;
+      QString text;
+      Pill::Kind kind = Pill::Kind::Missing;
+      if (c)
+        switch (study::cellOf(ctx_.study->study(), *c, QString(), *r).state) {
+        case study::CellState::Done:
+          text = tr("done");
+          kind = Pill::Kind::Ok;
+          break;
+        case study::CellState::Missing:
+          text = tr("not run yet");
+          break;
+        case study::CellState::Stale:
+          text = tr("stale");
+          kind = Pill::Kind::Stale;
+          break;
+        case study::CellState::Failed:
+          text = tr("failed");
+          kind = Pill::Kind::Failed;
+          break;
+        case study::CellState::Blocked:
+          text = tr("waiting for inputs");
+          break;
+        case study::CellState::NotApplicable:
+          break;
+        }
+      bar->setStatus(text.isEmpty() ? QString()
+                                    : r->name + QStringLiteral(" · ") + text,
+                     kind);
+    }
   }
 }
 

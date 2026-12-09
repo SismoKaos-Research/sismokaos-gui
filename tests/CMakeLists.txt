@@ -96,3 +96,7 @@ target_link_libraries(tst_mapcatalog PRIVATE skg_core skg_studyui skg_mod_map sk
 # step's request to the Runs page.
 skg_test(tst_ml_steps tst_ml_steps.cpp)
 target_link_libraries(tst_ml_steps PRIVATE skg_core skg_studyui skg_mod_study skg_mod_classification Qt6::Widgets)
+# The whole window with the application's own modules: every tab in its
+# place, Home's cards, a request that does not take the user away.
+skg_test(tst_app_steps tst_app_steps.cpp)
+target_link_libraries(tst_app_steps PRIVATE skg_shell skg_appmodules skg_core skg_studyui Qt6::Widgets Qt6::Network)

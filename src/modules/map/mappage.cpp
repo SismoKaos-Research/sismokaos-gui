@@ -27,6 +27,7 @@
 
 #include "core/card.h"
 #include "core/defaults.h"
+#include "core/flowlayout.h"
 #include "core/theme.h"
 #include "core/ui.h"
 #include "jobs/jobmodel.h"
@@ -208,22 +209,26 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
   clear_ = new QPushButton(mapCard_);
   fit_ = new QPushButton(mapCard_);
   fit_->setObjectName(QStringLiteral("mapFit"));
+  // The tools, then the layers and the view; the second group goes under
+  // the first when the window is narrow.
   auto *bar = new QWidget(mapCard_);
-  auto *bl = new QHBoxLayout(bar);
-  bl->setContentsMargins(0, 0, 0, 0);
-  bl->setSpacing(8);
+  auto *bl = new FlowLayout(bar, 16, 8);
   bl->addWidget(tools);
-  bl->addStretch(1);
+  auto *rest = new QWidget(bar);
+  auto *rl = new QHBoxLayout(rest);
+  rl->setContentsMargins(0, 0, 0, 0);
+  rl->setSpacing(8);
   for (QWidget *w : {static_cast<QWidget *>(quakeChip_),
                      static_cast<QWidget *>(stationChip_),
                      static_cast<QWidget *>(faultChip_),
                      static_cast<QWidget *>(countryChip_)})
-    bl->addWidget(w);
-  bl->addSpacing(8);
-  bl->addWidget(minMagLabel_);
-  bl->addWidget(minMag_);
-  bl->addWidget(clear_);
-  bl->addWidget(fit_);
+    rl->addWidget(w);
+  rl->addSpacing(8);
+  rl->addWidget(minMagLabel_);
+  rl->addWidget(minMag_);
+  rl->addWidget(clear_);
+  rl->addWidget(fit_);
+  bl->addWidget(rest);
   auto *barWrap = new QWidget(mapCard_);
   auto *bwl = new QVBoxLayout(barWrap);
   bwl->setContentsMargins(16, 12, 16, 10);

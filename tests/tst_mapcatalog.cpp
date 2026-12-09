@@ -850,12 +850,14 @@ void TstMapCatalog::indicatorsRunTheRecipeOfTheStudy() {
   QCOMPARE(nav.count(), 1);
   QCOMPARE(nav.last().at(0).toString(), QStringLiteral("runs"));
   QCOMPARE(nav.last().at(1).toMap(),
-           (QVariantMap{{QStringLiteral("runRecipe"), recipe}}));
+           (QVariantMap{{QStringLiteral("runRecipe"), recipe},
+                        {kNavShow, false}}));
   one->click();
   QCOMPARE(nav.count(), 2);
   QCOMPARE(nav.last().at(1).toMap(),
            (QVariantMap{{QStringLiteral("runRecipe"), recipe},
-                        {QStringLiteral("case"), QStringLiteral("a")}}));
+                        {QStringLiteral("case"), QStringLiteral("a")},
+                        {kNavShow, false}}));
 }
 
 QTEST_MAIN(TstMapCatalog)

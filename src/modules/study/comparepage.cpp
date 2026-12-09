@@ -53,6 +53,7 @@
 #include "jobs/jobmodel.h"
 #include "modules/study/runspage.h"
 #include "study/store.h"
+#include "studyui/contextbar.h"
 
 namespace skg {
 
@@ -1913,8 +1914,42 @@ CompareSeriesStep::CompareSeriesStep(AppContext &ctx, QWidget *parent)
                   },
                   Qt::QueuedConnection);
             });
+  if (CompareModel *m = series_->model()) {
+    connect(m, &CompareModel::loadingStarted, this,
+            &CompareSeriesStep::showStatus);
+    connect(m, &CompareModel::loaded, this, &CompareSeriesStep::showStatus);
+  }
   retranslate();
   follow();
+}
+
+void CompareSeriesStep::showEvent(QShowEvent *e) {
+  QWidget::showEvent(e);
+  showStatus();
+}
+
+void CompareSeriesStep::showStatus() {
+  ContextBar *bar = isVisible() ? ContextBar::forWidget(this) : nullptr;
+  if (!bar)
+    return;
+  // Across every case: the station choice does not apply.
+  bar->setStationVisible(false);
+  const CompareModel *m = series_->model();
+  if (!m || !ctx_.study->isOpen()) {
+    bar->setStatus(QString());
+    return;
+  }
+  if (m->loading()) {
+    bar->setStatus(tr("reading the runs"), Pill::Kind::Running);
+    return;
+  }
+  const int n = int(m->data().series.size());
+  if (!m->data().hasSeriesRecipe)
+    bar->setStatus(tr("no indicators or features recipe"), Pill::Kind::Missing);
+  else if (n == 0)
+    bar->setStatus(tr("no finished run yet"), Pill::Kind::Missing);
+  else
+    bar->setStatus(tr("%n series", nullptr, n), Pill::Kind::Ok);
 }
 
 bool CompareSeriesStep::asksForScores(const QVariantMap &args) {
