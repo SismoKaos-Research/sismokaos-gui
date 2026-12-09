@@ -23,6 +23,7 @@ class QComboBox;
 
 namespace skg {
 
+class Card;
 class FigureView;
 
 class TrialsModel : public QAbstractTableModel {
@@ -40,12 +41,19 @@ private:
   std::vector<sfc::Trial> trials_;
 };
 
+// On three cards: the runs of the project (its experiments), the models of
+// the chosen run with their scores, and its figures and text files.
 class ExperimentsPane : public QWidget {
   Q_OBJECT
 public:
-  ExperimentsPane(std::shared_ptr<ClassificationState> state,
-                  QWidget *parent = nullptr);
+  explicit ExperimentsPane(QWidget *parent = nullptr);
+  // The project whose experiments are shown: a hand-made project folder, or
+  // a study's classification run (`readOnly`: nothing is deleted there).
+  // `label` names it on the models card ("Pazarcık · KHMR").
+  void setProject(const QString &dir, const sfc::Settings &settings,
+                  bool readOnly, const QString &label = QString());
   void refresh();
+  QString modelsDir() const { return modelsDir_; }
 
 protected:
   void changeEvent(QEvent *e) override;
@@ -57,7 +65,10 @@ private:
   void removeRun();
   void writeReport();
 
-  std::shared_ptr<ClassificationState> state_;
+  QString projectDir_, label_;
+  sfc::Settings settings_;
+  bool readOnly_ = false;
+  Card *runsCard_, *modelsCard_, *filesCard_;
   QString modelsDir_;
   std::vector<sfc::RunSummary> summaries_;
   QTableView *runs_;

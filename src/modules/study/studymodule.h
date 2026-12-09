@@ -49,7 +49,12 @@ public:
               "aligned on the event");
   }
   Section section() const override { return Section::Study; }
+  // Scores and series on one page (modules/study/comparepage.h).
   QWidget *createWidget(AppContext &ctx, QWidget *parent) override;
+  // One step, "compare.series" (the waveform group's "Comparison"); the
+  // scores are on the machine-learning group's results step, from the same
+  // read of the runs.
+  QList<Step> createSteps(AppContext &ctx, QWidget *parent) override;
 };
 
 } // namespace skg

@@ -345,3 +345,21 @@ QFrame#sourceOption QRadioButton::indicator { width: 14px; height: 14px;
   border: 1px solid @muted; border-radius: 8px; background: @field; }
 QFrame#sourceOption QRadioButton::indicator:checked { border: 5px solid @accent;
   width: 6px; height: 6px; background: @onAccent; }
+/* stage 2: machine learning and runs (modules/classification,
+   modules/study/runspage) */
+QFrame#modelCard { background: @surface; border: 1px solid @fieldBorder;
+  border-radius: 10px; }
+QFrame#modelCard:hover { border-color: @muted; }
+QFrame#modelCard[on="true"] { background: @infoBg; border: 1px solid @accent; }
+QFrame#modelCard QCheckBox { color: @strong; font-weight: 600;
+  background: transparent; }
+QFrame#modelCard QLabel { background: transparent; }
+QFrame#modelCard QLabel#modelId, QFrame#modelCard QLabel#modelText {
+  color: @muted; font-size: 12px; }
+QFrame#modelCard[on="true"] QLabel#modelId,
+QFrame#modelCard[on="true"] QLabel#modelText { color: @infoText; }
+QFrame#runsGuideBox { background: @infoBg; border: 1px solid @border;
+  border-radius: 10px; }
+QFrame#runsGuideBox QLabel { color: @infoText; background: transparent; }
+QLabel#fieldLabel[warn="true"] { color: @dangerText; }
+QLabel#dataInfo { color: @text; }

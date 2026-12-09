@@ -154,6 +154,11 @@ struct Settings {
   static const QSet<QString> &projectKeys();
 };
 
+// "Quick": one small setting per model in place of the grids, and a short
+// network training, for a first look (and for the tests). A study recipe's
+// "quick" and the Classification page's Quick both mean this.
+void useQuickGrids(Settings &s);
+
 // SplitMix64, so a run picks the same days and subsets on every platform.
 class Rng {
 public:

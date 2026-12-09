@@ -30,6 +30,7 @@
 #include "study/study.h"
 
 class QComboBox;
+class QFrame;
 class QLabel;
 class QLineEdit;
 class QMenu;
@@ -43,6 +44,7 @@ class QToolButton;
 
 namespace skg {
 
+class Card;
 class Job;
 class Theme;
 
@@ -75,9 +77,18 @@ class RunMatrix : public QWidget {
 public:
   explicit RunMatrix(Theme *theme, QWidget *parent = nullptr);
 
+  // A row's name in two columns: the case (its name and a note such as the
+  // date, said on the first of its rows only) and the station.
+  struct RowName {
+    QString caseName, caseNote, station;
+    bool firstOfCase = true;
+  };
+  // `rowLabels` are the rows' names in full (labelTip); `names`, when given,
+  // is what the two name columns show, one per row.
   void setContents(const QStringList &rowLabels,
                    const QList<QPair<QString, QString>> &columns, // name, tool
-                   const QList<QList<MatrixCell>> &cells);
+                   const QList<QList<MatrixCell>> &cells,
+                   const QList<RowName> &names = {});
   // The tooltip of a cell: state, queue place, reason, warnings.
   static QString cellTip(const MatrixCell &c);
   int selectedRow() const { return row_; }
@@ -122,6 +133,7 @@ private:
 
   Theme *theme_;
   QStringList rows_;
+  QList<RowName> names_;
   QList<QPair<QString, QString>> columns_;
   QList<QList<MatrixCell>> cells_;
   int row_ = -1, column_ = -1;
@@ -199,6 +211,24 @@ public:
   // A copy of the selected column's recipe under a new name, revision 1.
   // `name` empty: asked for. Returns the new recipe's id, or empty.
   QString duplicateRecipe(const QString &name = QString());
+
+  // What a step asks of this page through the navigator (core/module.h):
+  //
+  //   Navigator::show("runs", {{"runRecipe", id}})            every row
+  //   … plus {"case", caseId}                                  that case's rows
+  //   … plus {"case", caseId}, {"station", code}               that row
+  //   … plus {"show", true}                                    and show the tab
+  //
+  // queues the recipe's cells there that "Run missing and stale" would run
+  // (missing, stale, failed; not those that wait for something, run or are
+  // queued already), with the same questions as "Run this recipe on every
+  // row" (several cells) or "Run the selected cell" (one). All rows of the
+  // study count, whatever the filter shows. Without "show" the window goes
+  // back to the page and step it was on: a step's Run button does not take
+  // the user away; the status strip shows the runs. Returns how many cells
+  // were queued or started.
+  int runRecipe(const QString &recipeId, const QString &caseId = QString(),
+                const QString &station = QString());
   ~RunsPage() override;
 
 protected:
@@ -293,6 +323,8 @@ private:
   QLabel *hint_;
   QLabel *guide_;
   QPushButton *guideGo_;
+  QFrame *guideBox_;
+  Card *matrixCard_, *cellCard_;
   RunMatrix *matrix_;
   QLabel *cellInfo_;
   QLabel *recipeTitle_;

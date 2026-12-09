@@ -29,6 +29,7 @@
 #include <QScrollArea>
 #include <QSettings>
 #include <QSignalBlocker>
+#include <QSplitter>
 #include <QStackedWidget>
 #include <QSvgGenerator>
 #include <QTableWidget>
@@ -44,6 +45,8 @@
 #include <exception>
 #include <limits>
 
+#include "core/card.h"
+#include "core/stepstrip.h"
 #include "core/theme.h"
 #include "core/ui.h"
 #include "jobs/job.h"
@@ -900,395 +903,25 @@ void SeriesPlot::paintPlot(QPainter &p, const QRectF &rect,
   }
 }
 
-// ------------------------------------------------------------------ page
 
-ComparePage::ComparePage(AppContext &ctx, QWidget *parent)
-    : QWidget(parent), ctx_(ctx) {
-  stack_ = new QStackedWidget(this);
+// ----------------------------------------------------------------- model
 
-  // No study open: the window's own bar above offers New and Open.
-  noStudy_ = new QLabel(this);
-  noStudy_->setObjectName(QStringLiteral("bigHint"));
-  noStudy_->setAlignment(Qt::AlignCenter);
-  noStudy_->setWordWrap(true);
-  stack_->addWidget(noStudy_);
-
-  auto *main = new QWidget(this);
-  recipeLabel_ = new QLabel(main);
-  recipeLabel_->setObjectName(QStringLiteral("fieldLabel"));
-  recipe_ = new QComboBox(main);
-  recipe_->setObjectName(QStringLiteral("scoreRecipe"));
-  recipe_->setMinimumWidth(240);
-  headline_ = new QLabel(main);
-  headline_->setObjectName(QStringLiteral("fieldLabel"));
-  headline_->setWordWrap(true);
-  exportTable_ = new QPushButton(main);
-  copyTable_ = new QPushButton(main);
-  copyTable_->setObjectName(QStringLiteral("copyTable"));
-  busy_ = new QLabel(main);
-  busy_->setObjectName(QStringLiteral("compareBusy"));
-  busy_->hide();
-  again_ = new QPushButton(main);
-  again_->setObjectName(QStringLiteral("readAgain"));
-  again_->hide();
-  auto *top = new QHBoxLayout;
-  top->setSpacing(8);
-  top->addWidget(recipeLabel_);
-  top->addWidget(recipe_);
-  top->addSpacing(10);
-  top->addWidget(headline_, 1);
-  top->addWidget(busy_);
-  top->addWidget(again_);
-  top->addWidget(copyTable_);
-  top->addWidget(exportTable_);
-
-  scores_ = new ScoreTable(ctx_.theme, main);
-  auto *scroll = new QScrollArea(main);
-  scroll->setWidget(scores_);
-  scroll->setWidgetResizable(true);
-  scroll->setFrameShape(QFrame::NoFrame);
-  scroll->setObjectName(QStringLiteral("scoreScroll"));
-  scroll->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-  scoresHint_ = new QLabel(main);
-  scoresHint_->setObjectName(QStringLiteral("scoresHint"));
-  scoresHint_->setWordWrap(true);
-  scoresGo_ = new QPushButton(main);
-  scoresGo_->setObjectName(QStringLiteral("scoresGo"));
-  auto *hintRow = new QHBoxLayout;
-  hintRow->addWidget(scoresHint_, 1);
-  hintRow->addWidget(scoresGo_);
-
-  seriesLabel_ = new QLabel(main);
-  seriesLabel_->setObjectName(QStringLiteral("fieldLabel"));
-  seriesRecipe_ = new QComboBox(main);
-  seriesRecipe_->setObjectName(QStringLiteral("seriesRecipe"));
-  seriesRecipe_->setMinimumWidth(240);
-  columnLabel_ = new QLabel(main);
-  columnLabel_->setObjectName(QStringLiteral("fieldLabel"));
-  column_ = new QComboBox(main);
-  column_->setObjectName(QStringLiteral("seriesColumn"));
-  column_->setMinimumWidth(200);
-  pick_ = new QToolButton(main);
-  pick_->setObjectName(QStringLiteral("seriesPick"));
-  pick_->setPopupMode(QToolButton::InstantPopup);
-  auto *pickMenu = new QMenu(pick_);
-  pick_->setMenu(pickMenu);
-  aligned_ = new QLabel(main);
-  aligned_->setObjectName(QStringLiteral("fieldLabel"));
-  exportFigure_ = new QPushButton(main);
-  auto *mid = new QHBoxLayout;
-  mid->setSpacing(8);
-  mid->addWidget(seriesLabel_);
-  mid->addWidget(seriesRecipe_);
-  mid->addWidget(columnLabel_);
-  mid->addWidget(column_);
-  mid->addWidget(pick_);
-  mid->addStretch(1);
-  mid->addWidget(aligned_);
-  mid->addWidget(exportFigure_);
-
-  plot_ = new SeriesPlot(ctx_.theme, main);
-  auto *card = new QFrame(main);
-  card->setObjectName(QStringLiteral("card"));
-  fittedTitle_ = new QLabel(card);
-  fittedTitle_->setObjectName(QStringLiteral("cardTitle"));
-  fitted_ = new QTableWidget(card);
-  fitted_->setObjectName(QStringLiteral("fittedTable"));
-  fitted_->verticalHeader()->hide();
-  fitted_->setShowGrid(false);
-  fitted_->setAlternatingRowColors(true);
-  fitted_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-  fitted_->setSelectionMode(QAbstractItemView::NoSelection);
-  fitted_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft |
-                                                   Qt::AlignVCenter);
-  fittedNote_ = new QLabel(card);
-  fittedNote_->setObjectName(QStringLiteral("fieldLabel"));
-  fittedNote_->setWordWrap(true);
-  auto *cardLayout = new QVBoxLayout(card);
-  cardLayout->setContentsMargins(16, 12, 16, 12);
-  cardLayout->addWidget(fittedTitle_);
-  cardLayout->addWidget(fitted_, 1);
-  cardLayout->addWidget(fittedNote_);
-  // "Where": the same cases on a map, above the fitted values. The scores
-  // stay the first thing on the page; the panel folds away.
-  auto *whereCard = new QFrame(main);
-  whereCard->setObjectName(QStringLiteral("card"));
-  whereToggle_ = new QToolButton(whereCard);
-  whereToggle_->setObjectName(QStringLiteral("whereToggle"));
-  whereToggle_->setAutoRaise(true);
-  whereToggle_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-  whereHint_ = new QLabel(whereCard);
-  whereHint_->setObjectName(QStringLiteral("fieldLabel"));
-  whereHint_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-  whereMap_ = new GeoMap(ctx_.theme, whereCard);
-  whereMap_->setObjectName(QStringLiteral("whereMap"));
-  whereMap_->setMinimumHeight(190);
-  auto *whereHead = new QHBoxLayout;
-  whereHead->addWidget(whereToggle_);
-  whereHead->addWidget(whereHint_, 1);
-  auto *whereLayout = new QVBoxLayout(whereCard);
-  whereLayout->setContentsMargins(12, 8, 12, 10);
-  whereLayout->setSpacing(6);
-  whereLayout->addLayout(whereHead);
-  whereLayout->addWidget(whereMap_, 1);
-  const bool whereOpen =
-      ctx_.settings
-          ? ctx_.settings->value(QStringLiteral("compare/whereOpen"), true)
-                .toBool()
-          : true;
-  whereToggle_->setProperty("open", whereOpen);
-  whereToggle_->setArrowType(whereOpen ? Qt::DownArrow : Qt::RightArrow);
-  whereMap_->setVisible(whereOpen);
-  whereHint_->setVisible(whereOpen);
-  auto *side = new QVBoxLayout;
-  side->setSpacing(12);
-  side->addWidget(whereCard, whereOpen ? 5 : 0);
-  side->addWidget(card, 4);
-  connect(whereToggle_, &QToolButton::clicked, this, [this, side, whereCard] {
-    const bool open = !whereToggle_->property("open").toBool();
-    whereToggle_->setProperty("open", open);
-    whereToggle_->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
-    whereMap_->setVisible(open);
-    whereHint_->setVisible(open);
-    side->setStretchFactor(whereCard, open ? 5 : 0);
-    if (ctx_.settings)
-      ctx_.settings->setValue(QStringLiteral("compare/whereOpen"), open);
-  });
-  connect(ctx_.theme, &Theme::changed, this, &ComparePage::updateWhere);
-  auto *bottom = new QHBoxLayout;
-  bottom->setSpacing(14);
-  bottom->addWidget(plot_, 7);
-  bottom->addLayout(side, 4);
-  seriesNote_ = new QLabel(main);
-  seriesNote_->setObjectName(QStringLiteral("seriesNote"));
-  seriesNote_->setWordWrap(true);
-  seriesNote_->setTextInteractionFlags(Qt::TextSelectableByMouse |
-                                       Qt::LinksAccessibleByMouse |
-                                       Qt::LinksAccessibleByKeyboard);
-  seriesNote_->hide();
-  // After an export the note has links to the file and to its folder.
-  connect(seriesNote_, &QLabel::linkActivated, this, [](const QString &link) {
-    QDesktopServices::openUrl(QUrl(link));
-  });
-
-  auto *mainLayout = new QVBoxLayout(main);
-  mainLayout->setContentsMargins(0, 0, 0, 0);
-  mainLayout->setSpacing(10);
-  mainLayout->addLayout(top);
-  mainLayout->addWidget(scroll);
-  mainLayout->addLayout(hintRow);
-  mainLayout->addLayout(mid);
-  mainLayout->addLayout(bottom, 1);
-  mainLayout->addWidget(seriesNote_);
-  stack_->addWidget(main);
-  auto *layout = new QVBoxLayout(this);
-  layout->setContentsMargins(0, 0, 0, 0);
-  layout->addWidget(stack_);
-
-  connect(recipe_, &QComboBox::activated, this, [this] {
-    saveChoices();
-    load();
-  });
-  connect(seriesRecipe_, &QComboBox::activated, this, [this] {
-    column_->clear(); // the other recipe has other columns
-    saveChoices();
-    load();
-  });
-  connect(column_, &QComboBox::activated, this, [this] {
-    saveChoices();
-    load();
-  });
-  connect(plot_, &SeriesPlot::hiddenChanged, this, &ComparePage::saveChoices);
-  connect(copyTable_, &QPushButton::clicked, this, &ComparePage::copyTable);
-  connect(again_, &QPushButton::clicked, this, &ComparePage::load);
-  connect(exportTable_, &QPushButton::clicked, this, &ComparePage::exportTable);
-  connect(exportFigure_, &QPushButton::clicked, this,
-          &ComparePage::exportFigure);
-  connect(scoresGo_, &QPushButton::clicked, this, [this] {
-    const QString page = scoresGo_->property("page").toString();
-    if (ctx_.nav && !page.isEmpty())
-      ctx_.nav->show(page);
-  });
-  // The series to draw, when there are more than the eight colours.
-  connect(pickMenu, &QMenu::aboutToShow, this, [this, pickMenu] {
-    pickMenu->clear();
-    for (const Series &series : data_.series) {
-      const QString k = seriesKey(series);
-      QAction *a = pickMenu->addAction(seriesLabel(series));
-      a->setCheckable(true);
-      a->setChecked(chosen_.contains(k));
-      a->setEnabled(a->isChecked() || chosen_.size() < kMostSeries);
-      connect(a, &QAction::toggled, this, [this, k](bool on) {
-        if (on)
-          chosen_.insert(k);
-        else
-          chosen_.remove(k);
-        showSeries();
-      });
-    }
-  });
-  // A row's run folder, by double click or Enter.
-  connect(scores_, &ScoreTable::rowActivated, this, [this](const ScoreRow &row) {
-    if (!ctx_.study->isOpen())
-      return;
-    const Study &s = ctx_.study->study();
-    const Recipe *r = s.findRecipe(recipe_->currentData().toString());
-    const study::Case *c = s.findCase(row.caseId);
-    if (!r || !c)
-      return;
-    const QString dir = study::runDir(s, *c, row.station, *r);
-    if (QDir(dir).exists())
-      QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
-  });
-  connect(ctx_.study, &study::StudyStore::changed, this, &ComparePage::refresh);
-  // Only a run of the study changes what is shown here.
-  connect(ctx_.jobs, &JobModel::jobFinished, this, [this](Job *job) {
-    if (isVisible() && job && study::recipeTools().contains(job->tool()))
-      refresh();
-  });
-  retranslate();
-  refresh();
+CompareModel *CompareModel::of(const AppContext &ctx) {
+  if (!ctx.study)
+    return nullptr;
+  if (auto *m = ctx.study->findChild<CompareModel *>(
+          QString(), Qt::FindDirectChildrenOnly))
+    return m;
+  return new CompareModel(ctx, ctx.study);
 }
 
-void ComparePage::changeEvent(QEvent *e) {
-  if (e->type() == QEvent::LanguageChange) {
-    retranslate();
-    refresh();
-  }
-  QWidget::changeEvent(e);
+CompareModel::CompareModel(const AppContext &ctx, study::StudyStore *store)
+    : QObject(store), ctx_(ctx), store_(store) {
+  connect(store_, &study::StudyStore::changed, this, &CompareModel::refresh);
 }
 
-void ComparePage::showEvent(QShowEvent *e) {
-  QWidget::showEvent(e);
-  refresh(); // runs may have finished since the page was last seen
-}
-
-void ComparePage::retranslate() {
-  noStudy_->setText(tr("No study is open.\nA study is a folder that holds "
-                       "the cases, the recipes and every result. Start or "
-                       "open one with the buttons above."));
-  recipeLabel_->setText(tr("Scores of"));
-  headline_->setText(
-      tr("Test days. The model is the one that did best on the validation "
-         "days; the baseline is the best of logistic regression and the "
-         "SVMs, chosen the same way."));
-  exportTable_->setText(tr("Export table…"));
-  copyTable_->setText(tr("Copy table"));
-  copyTable_->setToolTip(ui::helpText(
-      tr("Copies the score table as it is shown, with a heading line and "
-         "tabs between the columns, ready to paste into a spreadsheet. "
-         "Numbers are written with a decimal point.")));
-  busy_->setText(tr("◔  reading the results…"));
-  again_->setText(tr("Read again"));
-  again_->setToolTip(ui::helpText(
-      tr("Reads the runs from the disk again. Offered when a finished run "
-         "could not be read (its files may have been open elsewhere, or "
-         "still being written).")));
-  aligned_->setToolTip(ui::helpText(
-      tr("Point at the plot to read each series' value on a day: a guide "
-         "follows the pointer to the nearest day with a value. With the "
-         "plot selected (Tab, or a click), Left and Right move the guide "
-         "point by point and Escape removes it. A click on a name in the "
-         "legend hides that series or shows it again.")));
-  seriesLabel_->setText(tr("Series of"));
-  columnLabel_->setText(tr("column"));
-  aligned_->setText(tr("Aligned by days before each case's event"));
-  exportFigure_->setText(tr("Export figure…"));
-  fittedTitle_->setText(tr("FITTED PER CASE"));
-  whereToggle_->setText(tr("WHERE"));
-  whereToggle_->setToolTip(ui::helpText(
-      tr("Shows or hides the map of the cases. Each case has the colour of "
-         "its curve and its row; a reference date is a hollow diamond.")));
-  whereHint_->setText(tr("marker size: magnitude · ◇ reference date"));
-  whereMap_->setPlaceholder(tr("The cases of the study appear here."));
-  fittedNote_->setText(tr("What each case fitted for itself in this recipe; "
-                          "everything else in the recipe is identical."));
-  ui::setHelp({recipeLabel_, recipe_},
-              tr("The classification recipe whose scores are listed: one "
-                 "row per case and station, with the baseline beside the "
-                 "best model."));
-  exportTable_->setToolTip(ui::helpText(
-      tr("Writes the score rows as shown to a CSV file, by default in the "
-         "study's exports folder.")));
-  scores_->setToolTip(ui::helpText(
-      tr("Click a heading to sort; double-click a row to open its run "
-         "folder. With the keyboard: Left and Right choose the sort column, "
-         "Space turns the order, Up and Down choose a row, Enter opens it.")));
-  scoresGo_->setToolTip(
-      ui::helpText(tr("Opens the page where what is missing is done.")));
-  ui::setHelp({seriesLabel_, seriesRecipe_},
-              tr("The indicators or features recipe whose values are drawn "
-                 "below, one line per case."));
-  ui::setHelp({columnLabel_, column_},
-              tr("The column that is drawn: an indicator such as the "
-                 "b-value, or a feature (the median of each day). Every "
-                 "case is placed on days before its own event."));
-  pick_->setToolTip(ui::helpText(
-      tr("Which series are drawn when there are more than eight (the "
-         "figure has eight colours). Untick one to tick another.")));
-  exportFigure_->setToolTip(ui::helpText(
-      tr("Writes the series figure to a PNG or an SVG file, by default in "
-         "the study's exports folder. The file is always on a white "
-         "background, whatever the theme.")));
-}
-
-QString ComparePage::seriesKey(const Series &s) {
-  return s.caseId + QLatin1Char('|') + s.station;
-}
-
-void ComparePage::refresh() {
-  const bool open = ctx_.study->isOpen();
-  stack_->setCurrentIndex(open ? 1 : 0);
-  if (!open) {
-    ++generation_; // a read under way is for a study that is closed now
-    loading_ = false;
-    data_ = {};
-    return;
-  }
-  const Study &s = ctx_.study->study();
-  // What was chosen stays chosen; a study opened anew gets what it had the
-  // last time (kept per study in the settings).
-  const bool another = property("choicesOf").toString() != s.dir;
-  const auto stored = [this, another](const char *name) {
-    return another && ctx_.settings
-               ? ctx_.settings->value(choiceKey(name)).toString()
-               : QString();
-  };
-  const auto fill = [&s](QComboBox *box, const QStringList &tools,
-                         const QString &wanted) {
-    const QString keep =
-        wanted.isEmpty() ? box->currentData().toString() : wanted;
-    const QSignalBlocker block(box);
-    box->clear();
-    for (const Recipe &r : s.recipes)
-      if (tools.contains(r.tool))
-        box->addItem(r.name, r.id);
-    const int i = box->findData(keep);
-    if (i >= 0)
-      box->setCurrentIndex(i);
-  };
-  fill(recipe_, {study::kToolClassification}, stored("scores"));
-  fill(seriesRecipe_, {study::kToolIndicators, study::kToolFeatures},
-       stored("series"));
-  if (another) {
-    setProperty("choicesOf", s.dir);
-    const QString column = stored("column");
-    if (!column.isEmpty()) {
-      const QSignalBlocker block(column_);
-      column_->clear();
-      column_->addItem(column); // asked for; load() says what there is
-    }
-    plot_->setHiddenSeries(
-        ctx_.settings
-            ? ctx_.settings->value(choiceKey("hidden")).toStringList()
-            : QStringList());
-  }
-  load();
-}
-
-QString ComparePage::choiceKey(const char *name) const {
-  const QString dir =
-      ctx_.study->isOpen() ? ctx_.study->study().dir : QString();
+QString CompareModel::choiceKey(const char *name) const {
+  const QString dir = store_->isOpen() ? store_->study().dir : QString();
   return QStringLiteral("compare/%1/%2")
       .arg(QString::fromLatin1(
                QCryptographicHash::hash(dir.toUtf8(), QCryptographicHash::Sha1)
@@ -1297,32 +930,115 @@ QString ComparePage::choiceKey(const char *name) const {
            QLatin1String(name));
 }
 
-void ComparePage::saveChoices() {
-  if (!ctx_.settings || !ctx_.study->isOpen())
-    return;
-  ctx_.settings->setValue(choiceKey("scores"), recipe_->currentData());
-  ctx_.settings->setValue(choiceKey("series"), seriesRecipe_->currentData());
-  ctx_.settings->setValue(choiceKey("column"), column_->currentText());
-  ctx_.settings->setValue(choiceKey("hidden"), plot_->hiddenSeries());
+QString CompareModel::exportDir() const {
+  if (!store_->isOpen())
+    return {};
+  const QString dir = QDir(store_->study().dir).filePath(QStringLiteral("exports"));
+  QDir().mkpath(dir);
+  return dir;
 }
 
-void ComparePage::load() {
-  if (!ctx_.study->isOpen())
+QStringList CompareModel::storedHidden() const {
+  return ctx_.settings && store_->isOpen()
+             ? ctx_.settings->value(choiceKey("hidden")).toStringList()
+             : QStringList();
+}
+
+void CompareModel::saveHidden(const QStringList &keys) {
+  if (ctx_.settings && store_->isOpen())
+    ctx_.settings->setValue(choiceKey("hidden"), keys);
+}
+
+void CompareModel::save() {
+  if (!ctx_.settings || !store_->isOpen())
+    return;
+  ctx_.settings->setValue(choiceKey("scores"), scoreRecipe_);
+  ctx_.settings->setValue(choiceKey("series"), seriesRecipe_);
+  ctx_.settings->setValue(choiceKey("column"), column_);
+}
+
+void CompareModel::setScoreRecipe(const QString &id) {
+  scoreRecipe_ = id;
+  save();
+  load();
+}
+
+void CompareModel::setSeriesRecipe(const QString &id) {
+  seriesRecipe_ = id;
+  column_.clear(); // the other recipe has other columns
+  save();
+  load();
+}
+
+void CompareModel::setColumn(const QString &column) {
+  column_ = column;
+  save();
+  load();
+}
+
+void CompareModel::refresh() {
+  if (!store_->isOpen()) {
+    ++generation_; // a read under way is for a study that is closed now
+    loading_ = false;
+    data_ = {};
+    emit choicesChanged();
+    emit loaded();
+    return;
+  }
+  const Study &s = store_->study();
+  // What was chosen stays chosen; a study opened anew gets what it had the
+  // last time (kept per study in the settings).
+  const bool another = choicesOf_ != s.dir;
+  const auto stored = [this, another](const char *name) {
+    return another && ctx_.settings
+               ? ctx_.settings->value(choiceKey(name)).toString()
+               : QString();
+  };
+  // The wanted recipe when the study still has it, else its first of the
+  // tools (or none).
+  const auto pick = [&s](const QStringList &tools, const QString &wanted,
+                         const QString &current) {
+    const QString keep = wanted.isEmpty() ? current : wanted;
+    QString first;
+    for (const Recipe &r : s.recipes) {
+      if (!tools.contains(r.tool))
+        continue;
+      if (r.id == keep)
+        return keep;
+      if (first.isEmpty())
+        first = r.id;
+    }
+    return first;
+  };
+  scoreRecipe_ =
+      pick({study::kToolClassification}, stored("scores"), scoreRecipe_);
+  seriesRecipe_ = pick({study::kToolIndicators, study::kToolFeatures},
+                       stored("series"), seriesRecipe_);
+  if (another) {
+    choicesOf_ = s.dir;
+    const QString column = stored("column");
+    if (!column.isEmpty())
+      column_ = column; // asked for; the read says what there is
+    emit studyChanged();
+  }
+  emit choicesChanged();
+  load();
+}
+
+void CompareModel::load() {
+  if (!store_->isOpen())
     return;
   // Read on a worker thread; only the answer to the latest question is
-  // shown. Until it is back the page keeps what it showed.
+  // shown. Until it is back the parts keep what they showed.
   const int generation = ++generation_;
   loading_ = true;
-  // Said only when the read takes a moment, so a quick one does not flicker.
-  QTimer::singleShot(250, this, [this, generation] {
-    busy_->setVisible(loading_ && generation == generation_);
-  });
+  emit loadingStarted();
   study::CompareRequest q;
-  q.scoreRecipe = recipe_->currentData().toString();
-  q.seriesRecipe = seriesRecipe_->currentData().toString();
-  q.column = column_->currentText();
-  const Study snapshot = ctx_.study->study();
-  const QPointer<ComparePage> self(this);
+  q.scoreRecipe = scoreRecipe_;
+  q.seriesRecipe = seriesRecipe_;
+  q.column = column_;
+  const Study snapshot = store_->study();
+  const QPointer<CompareModel> self(this);
   QThreadPool::globalInstance()->start([self, generation, snapshot, q] {
     study::CompareData d;
     try {
@@ -1340,23 +1056,241 @@ void ComparePage::load() {
   });
 }
 
-void ComparePage::apply(const study::CompareData &d) {
+void CompareModel::apply(const study::CompareData &d) {
   loading_ = false;
-  busy_->hide();
-  again_->setVisible(!d.skipped.isEmpty());
   data_ = d;
-  if (!ctx_.study->isOpen())
-    return;
-  const Study &s = ctx_.study->study();
+  column_ = d.column;
+  emit loaded();
+}
 
+namespace {
+
+// "◔ reading the results…", said only when a read takes a moment, so a quick
+// one does not flicker.
+void followLoading(QObject *owner, CompareModel *model, QLabel *busy) {
+  QObject::connect(model, &CompareModel::loadingStarted, owner, [model, busy] {
+    QTimer::singleShot(250, busy, [model, busy] {
+      busy->setVisible(model->loading());
+    });
+  });
+  QObject::connect(model, &CompareModel::loaded, busy, &QWidget::hide);
+}
+
+// A recipe choice filled from the study: the recipes of `tools`, `current`
+// chosen.
+void fillRecipes(QComboBox *box, const study::StudyStore *store,
+                 const QStringList &tools, const QString &current) {
+  const QSignalBlocker block(box);
+  box->clear();
+  if (store->isOpen())
+    for (const Recipe &r : store->study().recipes)
+      if (tools.contains(r.tool))
+        box->addItem(r.name, r.id);
+  const int i = box->findData(current);
+  if (i >= 0)
+    box->setCurrentIndex(i);
+}
+
+// Whether a finished job is one whose runs the comparison reads.
+bool aRecipeRan(const Job *job) {
+  return job && study::recipeTools().contains(job->tool());
+}
+
+// After an export: the file's name, and two links, the file itself and the
+// folder it is in.
+QString writtenNote(const QString &path) {
+  return ComparePage::tr("Written: %1 · <a href=\"%2\">Open file</a> · <a "
+                         "href=\"%3\">Open folder</a>")
+      .arg(QDir::toNativeSeparators(path).toHtmlEscaped(),
+           QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded),
+           QUrl::fromLocalFile(QFileInfo(path).absolutePath())
+               .toString(QUrl::FullyEncoded));
+}
+
+} // namespace
+
+// ---------------------------------------------------------------- scores
+
+CompareScores::CompareScores(AppContext &ctx, CompareModel *model,
+                             QWidget *parent)
+    : QWidget(parent), ctx_(ctx), model_(model) {
+  card_ = new Card(this);
+  card_->setObjectName(QStringLiteral("scoresCard"));
+  card_->setIcon(QStringLiteral("compare"));
+  busy_ = new QLabel(card_);
+  busy_->setObjectName(QStringLiteral("compareBusy"));
+  busy_->hide();
+  copyTable_ = new QPushButton(card_);
+  copyTable_->setObjectName(QStringLiteral("copyTable"));
+  exportTable_ = new QPushButton(card_);
+  exportTable_->setObjectName(QStringLiteral("exportTable"));
+  card_->addAction(busy_);
+  card_->addAction(copyTable_);
+  card_->addAction(exportTable_);
+
+  recipeLabel_ = new QLabel(card_);
+  recipeLabel_->setObjectName(QStringLiteral("fieldLabel"));
+  recipe_ = new QComboBox(card_);
+  recipe_->setObjectName(QStringLiteral("scoreRecipe"));
+  recipe_->setMinimumWidth(220);
+  headline_ = new QLabel(card_);
+  headline_->setObjectName(QStringLiteral("fieldLabel"));
+  headline_->setWordWrap(true);
+  auto *top = new QHBoxLayout;
+  top->setSpacing(8);
+  top->addWidget(recipeLabel_);
+  top->addWidget(recipe_);
+  top->addSpacing(10);
+  top->addWidget(headline_, 1);
+
+  scores_ = new ScoreTable(ctx_.theme, card_);
+  auto *scroll = new QScrollArea(card_);
+  scroll->setWidget(scores_);
+  scroll->setWidgetResizable(true);
+  scroll->setFrameShape(QFrame::NoFrame);
+  scroll->setObjectName(QStringLiteral("scoreScroll"));
+  scroll->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+  scoresHint_ = new QLabel(card_);
+  scoresHint_->setObjectName(QStringLiteral("scoresHint"));
+  scoresHint_->setWordWrap(true);
+  scoresGo_ = new QPushButton(card_);
+  scoresGo_->setObjectName(QStringLiteral("scoresGo"));
+  auto *hintRow = new QHBoxLayout;
+  hintRow->addWidget(scoresHint_, 1);
+  hintRow->addWidget(scoresGo_);
+  note_ = new QLabel(card_);
+  note_->setObjectName(QStringLiteral("scoresNote"));
+  note_->setWordWrap(true);
+  note_->setTextInteractionFlags(Qt::TextSelectableByMouse |
+                                 Qt::LinksAccessibleByMouse |
+                                 Qt::LinksAccessibleByKeyboard);
+  note_->hide();
+  connect(note_, &QLabel::linkActivated, this,
+          [](const QString &link) { QDesktopServices::openUrl(QUrl(link)); });
+
+  card_->setBodyMargins(16);
+  card_->body()->setSpacing(10);
+  card_->body()->addLayout(top);
+  card_->body()->addWidget(scroll);
+  card_->body()->addLayout(hintRow);
+  card_->body()->addWidget(note_);
+  auto *layout = new QVBoxLayout(this);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->addWidget(card_);
+
+  connect(recipe_, &QComboBox::activated, this, [this] {
+    if (model_)
+      model_->setScoreRecipe(recipe_->currentData().toString());
+  });
+  connect(copyTable_, &QPushButton::clicked, this, &CompareScores::copyTable);
+  connect(exportTable_, &QPushButton::clicked, this,
+          &CompareScores::exportTable);
+  connect(scoresGo_, &QPushButton::clicked, this, [this] {
+    const QString page = scoresGo_->property("page").toString();
+    if (ctx_.nav && !page.isEmpty())
+      ctx_.nav->show(page);
+  });
+  // A row's run folder, by double click or Enter.
+  connect(scores_, &ScoreTable::rowActivated, this, [this](const ScoreRow &row) {
+    if (!ctx_.study->isOpen() || !model_)
+      return;
+    const Study &s = ctx_.study->study();
+    const Recipe *r = s.findRecipe(model_->scoreRecipe());
+    const study::Case *c = s.findCase(row.caseId);
+    if (!r || !c)
+      return;
+    const QString dir = study::runDir(s, *c, row.station, *r);
+    if (QDir(dir).exists())
+      QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+  });
+  if (model_) {
+    followLoading(this, model_, busy_);
+    connect(model_, &CompareModel::choicesChanged, this,
+            &CompareScores::fillChoices);
+    connect(model_, &CompareModel::loaded, this, &CompareScores::showData);
+  }
+  // Only a run of the study changes what is shown here.
+  connect(ctx_.jobs, &JobModel::jobFinished, this, [this](Job *job) {
+    if (isVisible() && aRecipeRan(job) && model_)
+      model_->refresh();
+  });
+  retranslate();
+  fillChoices();
+  showData();
+  if (model_)
+    model_->refresh();
+}
+
+bool CompareScores::loading() const { return model_ && model_->loading(); }
+
+const QList<study::ScoreRow> &CompareScores::rows() const {
+  return scores_->rows();
+}
+
+void CompareScores::changeEvent(QEvent *e) {
+  if (e->type() == QEvent::LanguageChange) {
+    retranslate();
+    showData();
+  }
+  QWidget::changeEvent(e);
+}
+
+void CompareScores::showEvent(QShowEvent *e) {
+  QWidget::showEvent(e);
+  if (model_)
+    model_->refresh(); // runs may have finished since it was last seen
+}
+
+void CompareScores::retranslate() {
+  card_->setTitle(tr("Scores"));
+  recipeLabel_->setText(tr("Scores of"));
+  headline_->setText(
+      tr("Test days. The model is the one that did best on the validation "
+         "days; the baseline is the best of logistic regression and the "
+         "SVMs, chosen the same way."));
+  exportTable_->setText(tr("Export table…"));
+  copyTable_->setText(tr("Copy table"));
+  copyTable_->setToolTip(ui::helpText(
+      tr("Copies the score table as it is shown, with a heading line and "
+         "tabs between the columns, ready to paste into a spreadsheet. "
+         "Numbers are written with a decimal point.")));
+  busy_->setText(tr("◔  reading the results…"));
+  ui::setHelp({recipeLabel_, recipe_},
+              tr("The classification recipe whose scores are listed: one "
+                 "row per case and station, with the baseline beside the "
+                 "best model."));
+  exportTable_->setToolTip(ui::helpText(
+      tr("Writes the score rows as shown to a CSV file, by default in the "
+         "study's exports folder.")));
+  scores_->setToolTip(ui::helpText(
+      tr("Click a heading to sort; double-click a row to open its run "
+         "folder. With the keyboard: Left and Right choose the sort column, "
+         "Space turns the order, Up and Down choose a row, Enter opens it.")));
+  scoresGo_->setToolTip(
+      ui::helpText(tr("Opens the page where what is missing is done.")));
+}
+
+void CompareScores::fillChoices() {
+  fillRecipes(recipe_, ctx_.study, {study::kToolClassification},
+              model_ ? model_->scoreRecipe() : QString());
+}
+
+void CompareScores::showData() {
+  const bool open = ctx_.study->isOpen() && model_;
+  const study::CompareData d = open ? model_->data() : study::CompareData{};
   scores_->setRows(d.scores);
-  updateWhere();
   // As tall as its rows, up to about six of them; then it scrolls.
   if (auto *scroll = findChild<QScrollArea *>(QStringLiteral("scoreScroll")))
     scroll->setFixedHeight(std::min(scores_->minimumSizeHint().height(), 300) +
                            2);
   exportTable_->setEnabled(!d.scores.isEmpty());
   copyTable_->setEnabled(!d.scores.isEmpty());
+  card_->setHint(recipe_->currentText());
+  if (!open) {
+    scoresHint_->clear();
+    scoresGo_->hide();
+    return;
+  }
   int done = 0;
   for (const ScoreRow &row : d.scores)
     done += row.state == study::CellState::Done ? 1 : 0;
@@ -1401,22 +1335,384 @@ void ComparePage::apply(const study::CompareData &d) {
   scoresGo_->setText(go);
   scoresGo_->setProperty("page", page);
   scoresGo_->setVisible(!go.isEmpty() && ctx_.nav != nullptr);
+}
 
+bool CompareScores::writeTable(const QString &path, QString *error) const {
+  QFile f(path);
+  if (!f.open(QIODevice::WriteOnly) ||
+      f.write(study::scoresCsv(scores_->rows()).toUtf8()) < 0) {
+    if (error)
+      *error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path),
+                                            f.errorString());
+    return false;
+  }
+  return true;
+}
+
+QString CompareScores::scoresTsv() const {
+  // The same columns and numbers as the exported file (a decimal point,
+  // whatever the language), with tabs for a spreadsheet's clipboard.
+  QString text = study::scoresCsv(scores_->rows());
+  text.replace(QLatin1Char('\t'), QLatin1Char(' '));
+  text.replace(QLatin1Char(';'), QLatin1Char('\t'));
+  return text;
+}
+
+void CompareScores::note(const QString &text, bool rich) {
+  note_->setTextFormat(rich ? Qt::RichText : Qt::PlainText);
+  note_->setText(text);
+  note_->setVisible(!text.isEmpty());
+}
+
+void CompareScores::copyTable() {
+  QApplication::clipboard()->setText(scoresTsv());
+  note(tr("Copied: %n row(s) of the score table, ready to paste.", nullptr,
+          int(scores_->rows().size())));
+}
+
+void CompareScores::exportTable() {
+  if (!model_)
+    return;
+  const QString name =
+      QStringLiteral("scores_%1.csv").arg(model_->scoreRecipe());
+  // Starts in the study's exports folder; where the reader last saved an
+  // export of this study is remembered.
+  const QString path = ui::pickSaveFile(
+      this, ctx_.settings, model_->choiceKey("exportFolder"),
+      tr("Export the score table"), name, tr("CSV (*.csv)"),
+      model_->exportDir());
+  if (path.isEmpty())
+    return;
+  QString error;
+  if (!writeTable(path, &error)) {
+    QMessageBox::warning(this, tr("Export"), error);
+    return;
+  }
+  note(writtenNote(path), true);
+  emit exported(path);
+}
+
+// ---------------------------------------------------------------- series
+
+CompareSeries::CompareSeries(AppContext &ctx, CompareModel *model,
+                             QWidget *parent)
+    : QWidget(parent), ctx_(ctx), model_(model) {
+  strip_ = new StepStrip(this);
+  QPushButton *toScores =
+      strip_->addButton(QString(), ui::Look::Dark);
+  toScores->setObjectName(QStringLiteral("toScores"));
+  toScores->setVisible(ctx_.nav != nullptr);
+  connect(toScores, &QPushButton::clicked, this, [this] {
+    if (ctx_.nav)
+      ctx_.nav->show(QStringLiteral("classification.results"));
+  });
+
+  seriesLabel_ = new QLabel(this);
+  seriesLabel_->setObjectName(QStringLiteral("fieldLabel"));
+  seriesRecipe_ = new QComboBox(this);
+  seriesRecipe_->setObjectName(QStringLiteral("seriesRecipe"));
+  seriesRecipe_->setMinimumWidth(220);
+  columnLabel_ = new QLabel(this);
+  columnLabel_->setObjectName(QStringLiteral("fieldLabel"));
+  column_ = new QComboBox(this);
+  column_->setObjectName(QStringLiteral("seriesColumn"));
+  column_->setMinimumWidth(180);
+  pick_ = new QToolButton(this);
+  pick_->setObjectName(QStringLiteral("seriesPick"));
+  pick_->setPopupMode(QToolButton::InstantPopup);
+  auto *pickMenu = new QMenu(pick_);
+  pick_->setMenu(pickMenu);
+  aligned_ = new QLabel(this);
+  aligned_->setObjectName(QStringLiteral("fieldLabel"));
+  busy_ = new QLabel(this);
+  busy_->setObjectName(QStringLiteral("compareBusy"));
+  busy_->hide();
+  again_ = new QPushButton(this);
+  again_->setObjectName(QStringLiteral("readAgain"));
+  again_->hide();
+  exportFigure_ = new QPushButton(this);
+  exportFigure_->setObjectName(QStringLiteral("exportFigure"));
+  auto *mid = new QHBoxLayout;
+  mid->setSpacing(8);
+  mid->addWidget(seriesLabel_);
+  mid->addWidget(seriesRecipe_);
+  mid->addWidget(columnLabel_);
+  mid->addWidget(column_);
+  mid->addWidget(pick_);
+  mid->addStretch(1);
+  mid->addWidget(busy_);
+  mid->addWidget(again_);
+
+  // The series, on the left; where the cases are and what each fitted, on
+  // the right.
+  plotCard_ = new Card(this);
+  plotCard_->setObjectName(QStringLiteral("seriesCard"));
+  plotCard_->setIcon(QStringLiteral("compare"));
+  plotCard_->addAction(aligned_);
+  plotCard_->addAction(exportFigure_);
+  plot_ = new SeriesPlot(ctx_.theme, plotCard_);
+  seriesNote_ = new QLabel(plotCard_);
+  seriesNote_->setObjectName(QStringLiteral("seriesNote"));
+  seriesNote_->setWordWrap(true);
+  seriesNote_->setTextInteractionFlags(Qt::TextSelectableByMouse |
+                                       Qt::LinksAccessibleByMouse |
+                                       Qt::LinksAccessibleByKeyboard);
+  seriesNote_->hide();
+  // After an export the note has links to the file and to its folder.
+  connect(seriesNote_, &QLabel::linkActivated, this, [](const QString &link) {
+    QDesktopServices::openUrl(QUrl(link));
+  });
+  plotCard_->setBodyMargins(12);
+  plotCard_->body()->addWidget(plot_, 1);
+  plotCard_->body()->addWidget(seriesNote_);
+
+  // "Where": the same cases on a map; the card folds away.
+  whereCard_ = new Card(this);
+  whereCard_->setObjectName(QStringLiteral("whereCard"));
+  whereCard_->setIcon(QStringLiteral("map"));
+  whereToggle_ = new QToolButton(whereCard_);
+  whereToggle_->setObjectName(QStringLiteral("whereToggle"));
+  whereToggle_->setAutoRaise(true);
+  whereToggle_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+  whereCard_->addAction(whereToggle_);
+  whereHint_ = new QLabel(whereCard_);
+  whereHint_->setObjectName(QStringLiteral("fieldLabel"));
+  whereMap_ = new GeoMap(ctx_.theme, whereCard_);
+  whereMap_->setObjectName(QStringLiteral("whereMap"));
+  whereMap_->setMinimumSize(200, 150);
+  whereCard_->setBodyMargins(10);
+  whereCard_->body()->setSpacing(6);
+  whereCard_->body()->addWidget(whereMap_, 1);
+  whereCard_->body()->addWidget(whereHint_);
+  const bool whereOpen =
+      ctx_.settings
+          ? ctx_.settings->value(QStringLiteral("compare/whereOpen"), true)
+                .toBool()
+          : true;
+  whereToggle_->setProperty("open", whereOpen);
+  whereToggle_->setArrowType(whereOpen ? Qt::DownArrow : Qt::RightArrow);
+  whereMap_->setVisible(whereOpen);
+  whereHint_->setVisible(whereOpen);
+
+  fittedCard_ = new Card(this);
+  fittedCard_->setObjectName(QStringLiteral("fittedCard"));
+  fitted_ = new QTableWidget(fittedCard_);
+  fitted_->setObjectName(QStringLiteral("fittedTable"));
+  fitted_->verticalHeader()->hide();
+  fitted_->setShowGrid(false);
+  fitted_->setAlternatingRowColors(true);
+  fitted_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+  fitted_->setSelectionMode(QAbstractItemView::NoSelection);
+  fitted_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft |
+                                                   Qt::AlignVCenter);
+  fittedNote_ = new QLabel(fittedCard_);
+  fittedNote_->setObjectName(QStringLiteral("fieldLabel"));
+  fittedNote_->setWordWrap(true);
+  fittedCard_->setBodyMargins(12);
+  fittedCard_->body()->addWidget(fitted_, 1);
+  fittedCard_->body()->addWidget(fittedNote_);
+
+  auto *side = new QWidget(this);
+  auto *sideLayout = new QVBoxLayout(side);
+  sideLayout->setContentsMargins(0, 0, 0, 0);
+  sideLayout->setSpacing(12);
+  sideLayout->addWidget(whereCard_, whereOpen ? 5 : 0);
+  sideLayout->addWidget(fittedCard_, 4);
+  connect(whereToggle_, &QToolButton::clicked, this, [this, sideLayout] {
+    const bool open = !whereToggle_->property("open").toBool();
+    whereToggle_->setProperty("open", open);
+    whereToggle_->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
+    whereMap_->setVisible(open);
+    whereHint_->setVisible(open);
+    sideLayout->setStretchFactor(whereCard_, open ? 5 : 0);
+    if (ctx_.settings)
+      ctx_.settings->setValue(QStringLiteral("compare/whereOpen"), open);
+  });
+  if (ctx_.theme)
+    connect(ctx_.theme, &Theme::changed, this, &CompareSeries::updateWhere);
+
+  auto *split = new QSplitter(Qt::Horizontal, this);
+  split->setObjectName(QStringLiteral("seriesSplit"));
+  split->setChildrenCollapsible(false);
+  split->addWidget(plotCard_);
+  // The side column scrolls when the window is short.
+  auto *sideScroll = new QScrollArea(this);
+  sideScroll->setWidget(side);
+  sideScroll->setWidgetResizable(true);
+  sideScroll->setFrameShape(QFrame::NoFrame);
+  split->addWidget(sideScroll);
+  split->setStretchFactor(0, 7);
+  split->setStretchFactor(1, 4);
+  ui::persistSplitter(split, ctx_.settings, QStringLiteral("compare/split"));
+
+  auto *layout = new QVBoxLayout(this);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(10);
+  layout->addWidget(strip_);
+  layout->addLayout(mid);
+  layout->addWidget(split, 1);
+
+  connect(seriesRecipe_, &QComboBox::activated, this, [this] {
+    column_->clear(); // the other recipe has other columns
+    if (model_)
+      model_->setSeriesRecipe(seriesRecipe_->currentData().toString());
+  });
+  connect(column_, &QComboBox::activated, this, [this] {
+    if (model_)
+      model_->setColumn(column_->currentText());
+  });
+  connect(plot_, &SeriesPlot::hiddenChanged, this, [this] {
+    if (model_)
+      model_->saveHidden(plot_->hiddenSeries());
+  });
+  connect(again_, &QPushButton::clicked, this, [this] {
+    if (model_)
+      model_->load();
+  });
+  connect(exportFigure_, &QPushButton::clicked, this,
+          &CompareSeries::exportFigure);
+  // The series to draw, when there are more than the eight colours.
+  connect(pickMenu, &QMenu::aboutToShow, this, [this, pickMenu] {
+    pickMenu->clear();
+    if (!model_)
+      return;
+    for (const Series &series : model_->data().series) {
+      const QString k = seriesKey(series);
+      QAction *a = pickMenu->addAction(seriesLabel(series));
+      a->setCheckable(true);
+      a->setChecked(chosen_.contains(k));
+      a->setEnabled(a->isChecked() || chosen_.size() < kMostSeries);
+      connect(a, &QAction::toggled, this, [this, k](bool on) {
+        if (on)
+          chosen_.insert(k);
+        else
+          chosen_.remove(k);
+        showSeries();
+      });
+    }
+  });
+  if (model_) {
+    followLoading(this, model_, busy_);
+    connect(model_, &CompareModel::choicesChanged, this,
+            &CompareSeries::fillChoices);
+    connect(model_, &CompareModel::studyChanged, this, [this] {
+      plot_->setHiddenSeries(model_->storedHidden());
+    });
+    connect(model_, &CompareModel::loaded, this, &CompareSeries::showData);
+  }
+  connect(ctx_.jobs, &JobModel::jobFinished, this, [this](Job *job) {
+    if (isVisible() && aRecipeRan(job) && model_)
+      model_->refresh();
+  });
+  retranslate();
+  if (model_)
+    plot_->setHiddenSeries(model_->storedHidden());
+  fillChoices();
+  showData();
+  if (model_)
+    model_->refresh();
+}
+
+bool CompareSeries::loading() const { return model_ && model_->loading(); }
+
+void CompareSeries::changeEvent(QEvent *e) {
+  if (e->type() == QEvent::LanguageChange) {
+    retranslate();
+    showData();
+  }
+  QWidget::changeEvent(e);
+}
+
+void CompareSeries::showEvent(QShowEvent *e) {
+  QWidget::showEvent(e);
+  if (model_)
+    model_->refresh(); // runs may have finished since it was last seen
+}
+
+void CompareSeries::retranslate() {
+  strip_->setTitle(tr("Comparison: one recipe across every case"));
+  strip_->setHint(tr("Each case is placed on the days before its own event, "
+                     "so the curves can be read side by side."));
+  if (auto *b = strip_->findChild<QPushButton *>(QStringLiteral("toScores")))
+    b->setText(tr("Scores: results and comparison →"));
+  busy_->setText(tr("◔  reading the results…"));
+  again_->setText(tr("Read again"));
+  again_->setToolTip(ui::helpText(
+      tr("Reads the runs from the disk again. Offered when a finished run "
+         "could not be read (its files may have been open elsewhere, or "
+         "still being written).")));
+  aligned_->setToolTip(ui::helpText(
+      tr("Point at the plot to read each series' value on a day: a guide "
+         "follows the pointer to the nearest day with a value. With the "
+         "plot selected (Tab, or a click), Left and Right move the guide "
+         "point by point and Escape removes it. A click on a name in the "
+         "legend hides that series or shows it again.")));
+  seriesLabel_->setText(tr("Series of"));
+  columnLabel_->setText(tr("column"));
+  aligned_->setText(tr("Aligned by days before each case's event"));
+  exportFigure_->setText(tr("Export figure…"));
+  plotCard_->setTitle(tr("Series"));
+  whereCard_->setTitle(tr("Where"));
+  fittedCard_->setTitle(tr("Fitted per case"));
+  whereToggle_->setToolTip(ui::helpText(
+      tr("Shows or hides the map of the cases. Each case has the colour of "
+         "its curve and its row; a reference date is a hollow diamond.")));
+  whereHint_->setText(tr("marker size: magnitude · ◇ reference date"));
+  whereMap_->setPlaceholder(tr("The cases of the study appear here."));
+  fittedNote_->setText(tr("What each case fitted for itself in this recipe; "
+                          "everything else in the recipe is identical."));
+  ui::setHelp({seriesLabel_, seriesRecipe_},
+              tr("The indicators or features recipe whose values are drawn "
+                 "below, one line per case."));
+  ui::setHelp({columnLabel_, column_},
+              tr("The column that is drawn: an indicator such as the "
+                 "b-value, or a feature (the median of each day). Every "
+                 "case is placed on days before its own event."));
+  pick_->setToolTip(ui::helpText(
+      tr("Which series are drawn when there are more than eight (the "
+         "figure has eight colours). Untick one to tick another.")));
+  exportFigure_->setToolTip(ui::helpText(
+      tr("Writes the series figure to a PNG or an SVG file, by default in "
+         "the study's exports folder. The file is always on a white "
+         "background, whatever the theme.")));
+}
+
+QString CompareSeries::seriesKey(const Series &s) {
+  return s.caseId + QLatin1Char('|') + s.station;
+}
+
+void CompareSeries::fillChoices() {
+  fillRecipes(seriesRecipe_, ctx_.study,
+              {study::kToolIndicators, study::kToolFeatures},
+              model_ ? model_->seriesRecipe() : QString());
+  if (model_ && column_->count() == 0 && !model_->column().isEmpty()) {
+    const QSignalBlocker block(column_);
+    column_->addItem(model_->column()); // asked for; the read says what is there
+  }
+}
+
+void CompareSeries::showData() {
+  const bool open = ctx_.study->isOpen() && model_;
+  const study::CompareData d = open ? model_->data() : study::CompareData{};
+  again_->setVisible(open && !d.skipped.isEmpty());
+  updateWhere();
   {
     const QSignalBlocker block(column_);
     column_->clear();
     column_->addItems(d.columns);
     column_->setCurrentIndex(std::max(0, int(d.columns.indexOf(d.column))));
   }
-  const QString seriesId = seriesRecipe_->currentData().toString();
+  const QString seriesId = model_ ? model_->seriesRecipe() : QString();
   if (chosenFor_ != seriesId) {
     chosenFor_ = seriesId;
     chosen_.clear();
   }
   showSeries();
+  plotCard_->setHint(d.column);
 
   // The fitted values: one column per name any case recorded.
-  const Recipe *r = s.findRecipe(seriesId);
+  const Recipe *r =
+      open ? ctx_.study->study().findRecipe(seriesId) : nullptr;
   QStringList keys;
   for (const study::FittedRow &row : d.fitted)
     for (auto it = row.fitted.begin(); it != row.fitted.end(); ++it)
@@ -1461,8 +1757,8 @@ void ComparePage::apply(const study::CompareData &d) {
   seriesNote_->setVisible(!d.skipped.isEmpty());
 }
 
-void ComparePage::updateWhere() {
-  if (!ctx_.study || !ctx_.study->isOpen()) {
+void CompareSeries::updateWhere() {
+  if (!ctx_.study || !ctx_.study->isOpen() || !ctx_.theme) {
     whereMap_->setContent({}, true);
     return;
   }
@@ -1474,7 +1770,7 @@ void ComparePage::updateWhere() {
       caseMapContent(ctx_.study->study(), *ctx_.theme, spec), false);
 }
 
-void ComparePage::showSeries() {
+void CompareSeries::showSeries() {
   QStringList order;
   double span = 1;
   if (ctx_.study->isOpen())
@@ -1482,7 +1778,9 @@ void ComparePage::showSeries() {
       order << c.id;
       span = std::max(span, double(c.spanDays));
     }
-  const QList<Series> &all = data_.series;
+  const study::CompareData empty;
+  const study::CompareData &data = model_ ? model_->data() : empty;
+  const QList<Series> &all = data.series;
   QList<Series> drawn = all;
   if (all.size() > kMostSeries) {
     // More than the eight colours: the first eight, until the user chooses.
@@ -1501,33 +1799,12 @@ void ComparePage::showSeries() {
   pick_->setVisible(all.size() > kMostSeries);
   pick_->setText(
       tr("Series: %1 of %2").arg(drawn.size()).arg(all.size()));
-  plot_->setSeries(drawn, data_.column, span, order,
+  plot_->setSeries(drawn, data.column, span, order,
                    int(all.size() - drawn.size()));
   exportFigure_->setEnabled(!drawn.isEmpty());
 }
 
-QString ComparePage::exportDir() const {
-  if (!ctx_.study->isOpen())
-    return {};
-  const QString dir =
-      QDir(ctx_.study->study().dir).filePath(QStringLiteral("exports"));
-  QDir().mkpath(dir);
-  return dir;
-}
-
-bool ComparePage::writeTable(const QString &path, QString *error) const {
-  QFile f(path);
-  if (!f.open(QIODevice::WriteOnly) ||
-      f.write(study::scoresCsv(scores_->rows()).toUtf8()) < 0) {
-    if (error)
-      *error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path),
-                                            f.errorString());
-    return false;
-  }
-  return true;
-}
-
-bool ComparePage::writeFigure(const QString &path, QString *error) const {
+bool CompareSeries::writeFigure(const QString &path, QString *error) const {
   const auto fail = [&](const QString &why) {
     if (error)
       *error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path), why);
@@ -1569,63 +1846,22 @@ bool ComparePage::writeFigure(const QString &path, QString *error) const {
   return true;
 }
 
-void ComparePage::noteExport(const QString &path) {
-  lastExport_ = path;
-  // The file's name, and two links: the file itself and the folder it is in.
+void CompareSeries::noteExport(const QString &path) {
   seriesNote_->setTextFormat(Qt::RichText);
-  seriesNote_->setText(
-      tr("Written: %1 · <a href=\"%2\">Open file</a> · <a href=\"%3\">Open "
-         "folder</a>")
-          .arg(QDir::toNativeSeparators(path).toHtmlEscaped(),
-               QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded),
-               QUrl::fromLocalFile(QFileInfo(path).absolutePath())
-                   .toString(QUrl::FullyEncoded)));
+  seriesNote_->setText(writtenNote(path));
   seriesNote_->show();
+  emit exported(path);
 }
 
-QString ComparePage::scoresTsv() const {
-  // The same columns and numbers as the exported file (a decimal point,
-  // whatever the language), with tabs for a spreadsheet's clipboard.
-  QString text = study::scoresCsv(scores_->rows());
-  text.replace(QLatin1Char('\t'), QLatin1Char(' '));
-  text.replace(QLatin1Char(';'), QLatin1Char('\t'));
-  return text;
-}
-
-void ComparePage::copyTable() {
-  QApplication::clipboard()->setText(scoresTsv());
-  seriesNote_->setTextFormat(Qt::PlainText);
-  seriesNote_->setText(
-      tr("Copied: %n row(s) of the score table, ready to paste.", nullptr,
-         int(scores_->rows().size())));
-  seriesNote_->show();
-}
-
-void ComparePage::exportTable() {
-  const QString name =
-      QStringLiteral("scores_%1.csv").arg(recipe_->currentData().toString());
-  // Starts in the study's exports folder; where the reader last saved an
-  // export of this study is remembered.
-  const QString path = ui::pickSaveFile(
-      this, ctx_.settings, choiceKey("exportFolder"),
-      tr("Export the score table"), name, tr("CSV (*.csv)"), exportDir());
-  if (path.isEmpty())
+void CompareSeries::exportFigure() {
+  if (!model_)
     return;
-  QString error;
-  if (!writeTable(path, &error)) {
-    QMessageBox::warning(this, tr("Export"), error);
-    return;
-  }
-  noteExport(path);
-}
-
-void ComparePage::exportFigure() {
   const QString name = QStringLiteral("%1_%2.png")
-                           .arg(seriesRecipe_->currentData().toString(),
-                                column_->currentText());
+                           .arg(model_->seriesRecipe(), column_->currentText());
   QString path = ui::pickSaveFile(
-      this, ctx_.settings, choiceKey("exportFolder"), tr("Export the figure"),
-      name, tr("PNG image (*.png);;SVG drawing (*.svg)"), exportDir());
+      this, ctx_.settings, model_->choiceKey("exportFolder"),
+      tr("Export the figure"), name,
+      tr("PNG image (*.png);;SVG drawing (*.svg)"), model_->exportDir());
   if (path.isEmpty())
     return;
   if (QFileInfo(path).suffix().isEmpty())
@@ -1636,6 +1872,138 @@ void ComparePage::exportFigure() {
     return;
   }
   noteExport(path);
+}
+
+// ------------------------------------------------------- the series step
+
+CompareSeriesStep::CompareSeriesStep(AppContext &ctx, QWidget *parent)
+    : QWidget(parent), ctx_(ctx) {
+  stack_ = new QStackedWidget(this);
+  noStudy_ = new QLabel(this);
+  noStudy_->setObjectName(QStringLiteral("bigHint"));
+  noStudy_->setAlignment(Qt::AlignCenter);
+  noStudy_->setWordWrap(true);
+  stack_->addWidget(noStudy_);
+  series_ = new CompareSeries(ctx_, CompareModel::of(ctx_), this);
+  stack_->addWidget(series_);
+  auto *layout = new QVBoxLayout(this);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->addWidget(stack_);
+  connect(ctx_.study, &study::StudyStore::changed, this,
+          &CompareSeriesStep::follow);
+  if (ctx_.nav)
+    connect(ctx_.nav, &Navigator::requested, this,
+            [this](const QString &id, const QVariantMap &args) {
+              if ((id != QLatin1String("compare") &&
+                   id != QLatin1String("compare.series")) ||
+                  !asksForScores(args))
+                return;
+              const QString recipe =
+                  args.value(QStringLiteral("scoreRecipe")).toString();
+              if (!recipe.isEmpty() && series_->model())
+                series_->model()->setScoreRecipe(recipe);
+              // After the window has shown this step for the request.
+              const QPointer<Navigator> nav = ctx_.nav;
+              QMetaObject::invokeMethod(
+                  this,
+                  [nav, args] {
+                    if (nav)
+                      nav->show(QStringLiteral("classification.results"),
+                                args);
+                  },
+                  Qt::QueuedConnection);
+            });
+  retranslate();
+  follow();
+}
+
+bool CompareSeriesStep::asksForScores(const QVariantMap &args) {
+  return args.value(QStringLiteral("scores")).toBool() ||
+         !args.value(QStringLiteral("scoreRecipe")).toString().isEmpty();
+}
+
+void CompareSeriesStep::follow() {
+  stack_->setCurrentIndex(ctx_.study->isOpen() ? 1 : 0);
+}
+
+void CompareSeriesStep::changeEvent(QEvent *e) {
+  if (e->type() == QEvent::LanguageChange)
+    retranslate();
+  QWidget::changeEvent(e);
+}
+
+void CompareSeriesStep::retranslate() {
+  noStudy_->setText(ComparePage::tr(
+      "No study is open.\nA study is a folder that holds the cases, the "
+      "recipes and every result. Start or open one with the buttons "
+      "above."));
+}
+
+// ------------------------------------------------------------- both parts
+
+ComparePage::ComparePage(AppContext &ctx, QWidget *parent)
+    : QWidget(parent), ctx_(ctx) {
+  stack_ = new QStackedWidget(this);
+  // No study open: the window's own bar above offers New and Open.
+  noStudy_ = new QLabel(this);
+  noStudy_->setObjectName(QStringLiteral("bigHint"));
+  noStudy_->setAlignment(Qt::AlignCenter);
+  noStudy_->setWordWrap(true);
+  stack_->addWidget(noStudy_);
+
+  CompareModel *model = CompareModel::of(ctx_);
+  auto *main = new QWidget(this);
+  scores_ = new CompareScores(ctx_, model, main);
+  series_ = new CompareSeries(ctx_, model, main);
+  series_->strip()->hide(); // a page, not a step
+  auto *mainLayout = new QVBoxLayout(main);
+  mainLayout->setContentsMargins(0, 0, 0, 0);
+  mainLayout->setSpacing(12);
+  mainLayout->addWidget(scores_);
+  mainLayout->addWidget(series_, 1);
+  stack_->addWidget(main);
+  auto *layout = new QVBoxLayout(this);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->addWidget(stack_);
+
+  const auto remember = [this](const QString &path) { lastExport_ = path; };
+  connect(scores_, &CompareScores::exported, this, remember);
+  connect(series_, &CompareSeries::exported, this, remember);
+  connect(ctx_.study, &study::StudyStore::changed, this, &ComparePage::follow);
+  retranslate();
+  follow();
+}
+
+bool ComparePage::loading() const { return scores_->loading(); }
+
+bool ComparePage::writeTable(const QString &path, QString *error) const {
+  return scores_->writeTable(path, error);
+}
+
+bool ComparePage::writeFigure(const QString &path, QString *error) const {
+  return series_->writeFigure(path, error);
+}
+
+QString ComparePage::scoresTsv() const { return scores_->scoresTsv(); }
+
+QString ComparePage::exportDir() const {
+  return scores_->model() ? scores_->model()->exportDir() : QString();
+}
+
+void ComparePage::follow() {
+  stack_->setCurrentIndex(ctx_.study->isOpen() ? 1 : 0);
+}
+
+void ComparePage::changeEvent(QEvent *e) {
+  if (e->type() == QEvent::LanguageChange)
+    retranslate();
+  QWidget::changeEvent(e);
+}
+
+void ComparePage::retranslate() {
+  noStudy_->setText(tr("No study is open.\nA study is a folder that holds "
+                       "the cases, the recipes and every result. Start or "
+                       "open one with the buttons above."));
 }
 
 } // namespace skg
