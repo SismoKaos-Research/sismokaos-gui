@@ -87,3 +87,6 @@ foreach(zoned tst_correctness tst_study_runs tst_study_setup tst_cbi_core tst_sf
   set_tests_properties(${zoned}_istanbul PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TZ=Europe/Istanbul")
 endforeach()
+# Stage 2: the steps of "2. Waveforms" (cases, data, features).
+skg_test(tst_waveform_steps tst_waveform_steps.cpp)
+target_link_libraries(tst_waveform_steps PRIVATE skg_core skg_studyui skg_mod_study skg_mod_tdvms skg_mod_features Qt6::Widgets)

@@ -3,6 +3,7 @@ qt_add_library(skg_mod_features STATIC
   configpane.cpp     configpane.h
   bandsmodel.cpp     bandsmodel.h
   resultspane.cpp    resultspane.h
+  previewpane.cpp    previewpane.h
   npymodel.cpp       npymodel.h
 )
 target_link_libraries(skg_mod_features PUBLIC skg_core skg_fx skg_studyui PRIVATE skg_warnings)

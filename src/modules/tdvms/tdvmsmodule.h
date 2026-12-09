@@ -55,6 +55,13 @@ public:
   Section section() const override { return Section::Study; }
   QStringList requiredTools() const override { return {}; }
   QWidget *createWidget(AppContext &ctx, QWidget *parent) override;
+  // One step, second of the waveform group (order 20).
+  QList<Step> createSteps(AppContext &ctx, QWidget *parent) override {
+    QList<Step> steps = Module::createSteps(ctx, parent);
+    for (Step &s : steps)
+      s.order = 20;
+    return steps;
+  }
 };
 
 class StationPickMap;

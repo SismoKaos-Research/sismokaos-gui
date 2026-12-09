@@ -41,6 +41,7 @@ class Card;
 class ConfigPane;
 class Job;
 class Pill;
+class PreviewPane;
 class ResultsPane;
 class StepStrip;
 class StudyInputsBar;
@@ -127,6 +128,7 @@ private:
   QLineEdit *dataDir_, *outDir_, *configPath_;
   QPushButton *dataBrowse_, *outBrowse_, *configLoad_, *configSave_;
   QLabel *dataLabel_, *outLabel_, *configLabel_;
+  PreviewPane *preview_;
 
   // Chaos features.
   StepStrip *chaosStrip_;

@@ -453,10 +453,9 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
   zoneRow->addWidget(span_);
   detailBody->addLayout(zoneRow);
   detailBody->addWidget(stationHint_);
-  auto *nextRow = new QHBoxLayout;
-  nextRow->addWidget(getWave_, 1);
-  nextRow->addWidget(next_);
-  detailBody->addLayout(nextRow);
+  // The way on, beside the case's name: in sight however short the window.
+  detailCard_->addAction(next_);
+  detailCard_->addAction(getWave_);
 
   // The cases, and every case on one map under them.
   casesCard_ = new Card(main);
@@ -511,8 +510,9 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
   mainLayout->addLayout(bannerRow);
   mainLayout->addWidget(lockNote_);
   mainLayout->addLayout(bar);
-  mainLayout->addWidget(inputsCard_);
   mainLayout->addWidget(split, 1);
+  // The study's inputs are set once: under the cases, a scroll away.
+  mainLayout->addWidget(inputsCard_);
   // In a short window the page scrolls instead of squeezing the tables.
   content->setMinimumHeight(640);
   auto *scroll = new QScrollArea(main);

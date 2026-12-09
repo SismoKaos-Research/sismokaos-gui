@@ -89,6 +89,7 @@ ConfigPane::ConfigPane(QWidget *parent) : QWidget(parent) {
   channels_->setObjectName(QStringLiteral("channels"));
   fs_ = dspin(0.01, 10000, 3, 1);
   winSec_ = ispin(1, 864000);
+  winSec_->setObjectName(QStringLiteral("windowSec"));
   stepSec_ = ispin(1, 864000);
   staSec_ = dspin(0.01, 100000, 2, 0.5);
   ltaSec_ = ispin(1, 864000);
@@ -119,6 +120,7 @@ ConfigPane::ConfigPane(QWidget *parent) : QWidget(parent) {
   chaosCard_ = card("chaosCard", QStringLiteral("features"));
   g = grid(chaosCard_);
   tau_ = ispin(1, 10000);
+  tau_->setObjectName(QStringLiteral("chaosTau"));
   dim_ = ispin(1, 50);
   evolve_ = ispin(1, 10000);
   minSamples_ = ispin(10, 10000000);

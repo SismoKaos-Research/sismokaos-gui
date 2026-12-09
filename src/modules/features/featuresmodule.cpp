@@ -37,7 +37,9 @@
 #include "jobs/jobmodel.h"
 #include "jobs/taskjob.h"
 #include "modules/features/configpane.h"
+#include "modules/features/previewpane.h"
 #include "modules/features/resultspane.h"
+#include "study/waveindex.h"
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -125,7 +127,6 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent, bool split)
 
   // ===== Filter and window ==================================================
   prepStrip_ = new StepStrip(this);
-  prepStrip_->setObjectName(QStringLiteral("preprocessStrip"));
   prepPill_ = new Pill(this);
   prepPill_->hide();
   prepStrip_->addWidget(prepPill_);
@@ -166,9 +167,31 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent, bool split)
   top->addRow(outLabel_, line(outDir_, outBrowse_));
   top->addRow(configLabel_, line(configPath_, configLoad_, configSave_));
 
-  // The filter on the left; the bands on the right.
+  // The filter on the left; an hour of the signal and the bands on the
+  // right.
+  preview_ = new PreviewPane(this);
+  preview_->setSource([this] {
+    fx::Config cfg = assemble();
+    // With the study's case, the files a run of the case would read.
+    const study::Study *s = studyBar_->study();
+    const study::Case *c = studyBar_->currentCase();
+    const study::StationRef *st = studyBar_->currentStation();
+    if (s && c && st)
+      cfg.inputFiles = study::chooseWaveFiles(*s,
+                                              *study::WaveIndex::shared(s->dir),
+                                              *st, c->spanStart(), c->time)
+                           .files;
+    return cfg;
+  });
   auto *prepLeft = scrolling(column(this, {config_->filterCard()}), this);
-  auto *prepRight = column(this, {config_->bandsCard()}, false);
+  auto *prepSplit = new QSplitter(Qt::Vertical, this);
+  prepSplit->addWidget(preview_->card());
+  prepSplit->addWidget(config_->bandsCard());
+  prepSplit->setChildrenCollapsible(false);
+  prepSplit->setHandleWidth(14);
+  preview_->card()->setMinimumHeight(240);
+  config_->bandsCard()->setMinimumHeight(200);
+  auto *prepRight = prepSplit;
   auto *prepBody = sideBySide(this, prepLeft, prepRight);
   ui::persistSplitter(prepBody, ctx_.settings,
                       QStringLiteral("features/preprocessSplit"));
@@ -178,7 +201,6 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent, bool split)
   chaos->setObjectName(QStringLiteral("featuresChaos"));
   chaosPage_ = chaos;
   chaosStrip_ = new StepStrip(chaos);
-  chaosStrip_->setObjectName(QStringLiteral("chaosStrip"));
   chaosPill_ = new Pill(chaos);
   chaosPill_->hide();
   chaosStrip_->addWidget(chaosPill_);
@@ -444,6 +466,7 @@ void FeaturesWidget::applyStudyInputs() {
   outLabel_->setVisible(!studyBar_->active());
   outDir_->parentWidget()->setVisible(!studyBar_->active());
   config_->setHeld(isHeld);
+  preview_->clear(); // another station, another case
   if (!s) {
     updateStudyActions();
     return;
@@ -901,6 +924,7 @@ void FeaturesWidget::retranslate() {
   runMissing_->setToolTip(ui::helpText(
       tr("Runs the study's features recipe on every case and station where "
          "it is missing or stale, on the Runs page.")));
+  preview_->retranslate();
   runCard_->setTitle(tr("Run"));
   columnsCard_->setTitle(tr("Output columns"));
   dataLabel_->setText(tr("Waveform folder"));

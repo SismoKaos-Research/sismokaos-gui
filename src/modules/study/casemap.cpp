@@ -275,8 +275,9 @@ void CaseMap::embedIn(Card *card) {
 void CaseMap::retranslate() {
   title_->setText(tr("WHERE"));
   hint_->setText(tr("Selected case in colour · click a marker to select it"));
+  // In a card the header is short of room: the hint is the title's tooltip.
   if (card_)
-    card_->setHint(hint_->text());
+    card_->titleLabel()->setToolTip(hint_->text());
   fitAll_->setText(tr("All cases"));
   fitAll_->setToolTip(ui::helpText(tr("Show every case of the study.")));
   fitCase_->setText(tr("This case"));

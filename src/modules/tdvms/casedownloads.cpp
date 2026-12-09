@@ -82,7 +82,6 @@ CaseDownloads::CaseDownloads(AppContext ctx, QWidget *parent)
   fdsnChannels_ = QStringLiteral("BH?");
 
   strip_ = new StepStrip(this);
-  strip_->setObjectName(QStringLiteral("guideStrip"));
   card_ = new Card(this);
   card_->setObjectName(QStringLiteral("guideCard"));
   card_->setIcon(QStringLiteral("tdvms"));
