@@ -52,6 +52,7 @@ class ClassificationModule : public Module {
 public:
   using Module::Module;
   QString id() const override { return QStringLiteral("classification"); }
+  QString group() const override { return groups::kMl; }
   QString title() const override { return tr("Classification"); }
   QString description() const override {
     return tr("Classifying the windows by their time to the event: split by "

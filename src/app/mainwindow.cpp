@@ -26,6 +26,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QScreen>
 #include <QSplitter>
@@ -36,9 +37,11 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <cstdlib>
 
 #include "app/diagnostics.h"
+#include "app/grouppage.h"
 #include "core/keepawake.h"
 #include "app/notifier.h"
 #include "app/updatecheck.h"
@@ -63,35 +66,57 @@ MainWindow::MainWindow(AppContext ctx, ModuleRegistry &modules, I18n *i18n,
   root->setContentsMargins(0, 0, 0, 0);
   root->setSpacing(0);
 
-  // The sidebar: brand, the modules by section, the version.
+  // The sidebar: the brand and the study card, the pages, the version.
   auto *side = new QFrame(shell);
   side->setObjectName(QStringLiteral("sidebar"));
-  side->setFixedWidth(212);
+  side->setFixedWidth(272);
   sideLayout_ = new QVBoxLayout(side);
   sideLayout_->setContentsMargins(0, 0, 0, 0);
   sideLayout_->setSpacing(0);
+  auto *brandBlock = new QFrame(side);
+  brandBlock->setObjectName(QStringLiteral("brandBlock"));
+  auto *brandLayout = new QVBoxLayout(brandBlock);
+  brandLayout->setContentsMargins(24, 28, 20, 20);
+  brandLayout->setSpacing(6);
   auto *brandRow = new QHBoxLayout;
-  brandRow->setContentsMargins(16, 18, 12, 10);
-  logo_ = new QLabel(side);
-  auto *brandText = new QVBoxLayout;
-  brandText->setSpacing(0);
-  auto *brand = new QLabel(QStringLiteral("SismoKaos"), side);
+  brandRow->setSpacing(10);
+  logo_ = new QLabel(brandBlock);
+  auto *brand = new QLabel(QStringLiteral("SismoKaos"), brandBlock);
   brand->setObjectName(QStringLiteral("brand"));
-  brandSub_ = new QLabel(side);
-  brandSub_->setObjectName(QStringLiteral("brandSub"));
-  brandText->addWidget(brand);
-  brandText->addWidget(brandSub_);
   brandRow->addWidget(logo_);
-  brandRow->addSpacing(6);
-  brandRow->addLayout(brandText, 1);
-  sideLayout_->addLayout(brandRow);
+  brandRow->addWidget(brand, 1);
+  brandLayout->addLayout(brandRow);
+  brandSub_ = new QLabel(brandBlock);
+  brandSub_->setObjectName(QStringLiteral("brandSub"));
+  brandLayout->addWidget(brandSub_);
+  // The study card: its caption, and the study switcher once it is given.
+  studyCard_ = new QFrame(brandBlock);
+  studyCard_->setObjectName(QStringLiteral("studyCard"));
+  auto *cardLayout = new QVBoxLayout(studyCard_);
+  cardLayout->setContentsMargins(12, 9, 12, 9);
+  cardLayout->setSpacing(2);
+  studyCardCaption_ = new QLabel(studyCard_);
+  studyCardCaption_->setObjectName(QStringLiteral("studyCardCaption"));
+  cardLayout->addWidget(studyCardCaption_);
+  studyCard_->hide();
+  brandLayout->addSpacing(10);
+  brandLayout->addWidget(studyCard_);
+  sideLayout_->addWidget(brandBlock);
+  navLayout_ = new QVBoxLayout;
+  navLayout_->setContentsMargins(18, 20, 18, 12);
+  navLayout_->setSpacing(6);
+  sideLayout_->addLayout(navLayout_, 1);
 
   pages_ = new QStackedWidget(shell);
   pages_->setObjectName(QStringLiteral("pages"));
   navGroup_ = new QButtonGroup(this);
-  buildSidebar();
+  buildPages();
+  auto *footLine = new QFrame(side);
+  footLine->setObjectName(QStringLiteral("sideFootLine"));
+  sideLayout_->addWidget(footLine);
   sideFoot_ = new QLabel(side);
   sideFoot_->setObjectName(QStringLiteral("sideFoot"));
+  sideFoot_->setContentsMargins(24, 12, 24, 14);
   sideLayout_->addWidget(sideFoot_);
 
   // The content: header, page, jobs panel (hidden until asked), strip.
@@ -104,10 +129,10 @@ MainWindow::MainWindow(AppContext ctx, ModuleRegistry &modules, I18n *i18n,
   auto *header = new QFrame(content);
   header->setObjectName(QStringLiteral("header"));
   auto *headerLayout = new QHBoxLayout(header);
-  headerLayout->setContentsMargins(20, 12, 20, 12);
+  headerLayout->setContentsMargins(28, 16, 24, 16);
   headerLayout->setSpacing(0);
   auto *titles = new QVBoxLayout;
-  titles->setSpacing(2);
+  titles->setSpacing(4);
   pageTitle_ = new QLabel(header);
   pageTitle_->setObjectName(QStringLiteral("pageTitle"));
   pageDesc_ = new QLabel(header);
@@ -115,6 +140,19 @@ MainWindow::MainWindow(AppContext ctx, ModuleRegistry &modules, I18n *i18n,
   titles->addWidget(pageTitle_);
   titles->addWidget(pageDesc_);
   headerLayout->addLayout(titles, 1);
+  // The way on: the next step of the page, or the next module.
+  next_ = new QPushButton(header);
+  next_->setObjectName(QStringLiteral("nextStep"));
+  next_->setCursor(Qt::PointingHandCursor);
+  ui::setLook(next_, ui::Look::Success);
+  next_->hide();
+  connect(next_, &QPushButton::clicked, this, [this] {
+    const QString target = nextTarget();
+    if (!target.isEmpty())
+      showModule(target);
+  });
+  headerLayout->addWidget(next_, 0, Qt::AlignVCenter);
+  headerLayout->addSpacing(14);
   headerExtras_ = new QHBoxLayout;
   headerExtras_->setSpacing(8);
   headerLayout->addLayout(headerExtras_);
@@ -140,7 +178,7 @@ MainWindow::MainWindow(AppContext ctx, ModuleRegistry &modules, I18n *i18n,
   contentLayout->addWidget(header);
 
   // Two bars under the header, shown when they have something to say: the
-  // study pages with no study open, and a notice the user closes.
+  // study steps with no study open, and a notice the user closes.
   const auto makeBar = [&](const char *name) {
     auto *bar = new QFrame(content);
     bar->setObjectName(QLatin1String(name));
@@ -166,23 +204,6 @@ MainWindow::MainWindow(AppContext ctx, ModuleRegistry &modules, I18n *i18n,
           &MainWindow::newStudyRequested);
   connect(studyBarOpen_, &QPushButton::clicked, this,
           &MainWindow::openStudyRequested);
-  // What to do first, under the "no study" bar until the user closes it.
-  firstRun_ = makeBar("firstRunCard");
-  firstRunText_ = new QLabel(firstRun_);
-  firstRunText_->setObjectName(QStringLiteral("firstRunText"));
-  firstRunText_->setWordWrap(true);
-  firstRunText_->setTextFormat(Qt::RichText);
-  firstRunText_->setOpenExternalLinks(true);
-  firstRunClose_ = new QPushButton(firstRun_);
-  firstRunClose_->setObjectName(QStringLiteral("firstRunClose"));
-  static_cast<QHBoxLayout *>(firstRun_->layout())->addWidget(firstRunText_, 1);
-  static_cast<QHBoxLayout *>(firstRun_->layout())
-      ->addWidget(firstRunClose_, 0, Qt::AlignTop);
-  connect(firstRunClose_, &QPushButton::clicked, this, [this] {
-    ctx_.settings->setValue(QLatin1String(appsettings::kFirstRunDismissedKey),
-                            true);
-    updateStudyBar();
-  });
   notice_ = makeBar("noticeBar");
   noticeText_ = new QLabel(notice_);
   noticeText_->setWordWrap(true);
@@ -272,6 +293,10 @@ MainWindow::MainWindow(AppContext ctx, ModuleRegistry &modules, I18n *i18n,
                 showJobs(row >= 0 && row < ctx_.jobs->rowCount()
                              ? ctx_.jobs->jobAt(row)
                              : nullptr);
+              } else if (id == kNavNewStudy) {
+                emit newStudyRequested();
+              } else if (id == kNavOpenStudy) {
+                emit openStudyRequested();
               } else {
                 showModule(id);
               }
@@ -293,58 +318,138 @@ MainWindow::MainWindow(AppContext ctx, ModuleRegistry &modules, I18n *i18n,
   const QByteArray splitState = ctx_.settings->value("ui/split").toByteArray();
   if (!splitState.isEmpty())
     split_->restoreState(splitState);
+  // The step the window was closed on (an older version kept a module's
+  // id, which still names its step), else the first page.
   const QString last = ctx_.settings->value("ui/page").toString();
-  showModule(modules_.find(last)          ? last
-             : modules_.modules().empty() ? QString()
-                                          : modules_.modules().front()->id());
+  if (stepPlaces_.contains(last) || firstStep_.contains(last))
+    showModule(last);
+  else if (!pageList_.isEmpty())
+    setCurrent(0);
   if (updatesOnStartAction_->isChecked())
     QTimer::singleShot(3000, this, [this] { updates_->check(true); });
 }
 
-void MainWindow::buildSidebar() {
-  const auto &mods = modules_.modules();
-  navButtons_.resize(qsizetype(mods.size()));
-  const auto addSection = [this](Module::Section section, QLabel **label) {
-    const auto &all = modules_.modules();
-    bool any = false;
-    for (int i = 0; i < int(all.size()); ++i) {
-      Module *m = all[static_cast<size_t>(i)].get();
-      if (m->section() != section)
-        continue;
-      if (!any && label) {
-        *label = new QLabel(this);
-        (*label)->setObjectName(QStringLiteral("navSection"));
-        sideLayout_->addWidget(*label);
-      }
-      any = true;
-      auto *b = new QToolButton(this);
-      b->setObjectName(QStringLiteral("nav"));
-      b->setIconSize(QSize(18, 18));
-      b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-      b->setCheckable(true);
-      b->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-      b->setCursor(Qt::PointingHandCursor);
-      if (i < 9)
-        b->setShortcut(QKeySequence(Qt::ALT | (Qt::Key_1 + i)));
-      navGroup_->addButton(b, i);
-      sideLayout_->addWidget(b);
-      navButtons_[i] = b;
-      // The page, with a margin around the module's own widget.
-      auto *holder = new QWidget(pages_);
-      auto *hl = new QVBoxLayout(holder);
-      hl->setContentsMargins(14, 10, 14, 10);
-      QWidget *w = m->createWidget(ctx_, holder);
-      hl->addWidget(w);
-      ui::polishPage(w);
-      holder->setProperty("moduleIndex", i);
-      pages_->addWidget(holder);
-      connect(b, &QToolButton::clicked, this, [this, i] { setCurrent(i); });
+void MainWindow::buildPages() {
+  // Every module's steps, in the order the modules are registered.
+  struct Made {
+    Step step;
+    Module *module;
+  };
+  QList<Made> made;
+  for (const auto &m : modules_.modules())
+    for (const Step &st : m->createSteps(ctx_, pages_))
+      made << Made{st, m.get()};
+  // Within a group, by order, then as registered.
+  std::stable_sort(made.begin(), made.end(), [](const Made &a, const Made &b) {
+    return a.step.order < b.step.order;
+  });
+  const auto stepsOf = [&made](const QString &group, const Module *own) {
+    QList<Made> out;
+    for (const Made &x : made)
+      if (own ? (x.step.group.isEmpty() && x.module == own)
+              : x.step.group == group)
+        out << x;
+    return out;
+  };
+  const auto fill = [this](GroupPage *page, const QList<Made> &steps) {
+    const int index = int(pageList_.size()) - 1;
+    for (const Made &x : steps) {
+      page->addStep(x.step);
+      stepPlaces_.insert(x.step.id,
+                         StepPlace{index, page->count() - 1, x.module});
+      if (!firstStep_.contains(x.module->id()))
+        firstStep_.insert(x.module->id(), x.step.id);
     }
   };
-  addSection(Module::Section::Study, &studySection_);
-  addSection(Module::Section::Tools, &toolsSection_);
-  sideLayout_->addStretch(1);
-  addSection(Module::Section::Footer, nullptr);
+  const auto groupPage = [&](const QString &group) {
+    const QList<Made> steps = stepsOf(group, nullptr);
+    if (steps.isEmpty())
+      return;
+    auto *page = new GroupPage(group, ctx_, group != groups::kHome,
+                               GroupPage::hasContextBar(group), pages_);
+    addPage(group, page, nullptr);
+    fill(page, steps);
+  };
+  const auto ownPages = [&](Module::Section section) {
+    for (const auto &m : modules_.modules()) {
+      if (m->section() != section)
+        continue;
+      const QList<Made> steps = stepsOf(QString(), m.get());
+      if (steps.isEmpty())
+        continue;
+      auto *page = new GroupPage(m->id(), ctx_, false, false, pages_);
+      addPage(m->id(), page, m.get());
+      fill(page, steps);
+    }
+  };
+  // Home, the pages of their own that belong with it (the map), the three
+  // modules in their order, and groups the window does not know (each a
+  // page named after its first module).
+  groupPage(groups::kHome);
+  ownPages(Module::Section::Study);
+  for (const QString &g : {groups::kCatalog, groups::kWaveform, groups::kMl})
+    groupPage(g);
+  QStringList unknown;
+  for (const Made &x : std::as_const(made))
+    if (!x.step.group.isEmpty() && !GroupPage::isGroup(x.step.group) &&
+        !unknown.contains(x.step.group))
+      unknown << x.step.group;
+  for (const QString &g : std::as_const(unknown))
+    groupPage(g);
+  // Below the divider: the tools, then the settings.
+  const int above = int(pageList_.size());
+  ownPages(Module::Section::Tools);
+  ownPages(Module::Section::Footer);
+  if (above > 0 && int(pageList_.size()) > above) {
+    auto *divider = new QFrame(this);
+    divider->setObjectName(QStringLiteral("navDivider"));
+    navLayout_->insertSpacing(above, 12);
+    navLayout_->insertWidget(above + 1, divider);
+    navLayout_->insertSpacing(above + 2, 8);
+  }
+  navLayout_->addStretch(1);
+  // The steps of a group, for pages that list them (Home's module cards).
+  if (ctx_.nav)
+    ctx_.nav->setDirectory([this](const QString &group) {
+      QList<StepInfo> out;
+      for (const Page &p : std::as_const(pageList_))
+        if (p.id == group && !p.own)
+          for (int i = 0; i < p.page->count(); ++i) {
+            const Step &st = p.page->step(i);
+            out << StepInfo{st.id, group, st.title ? st.title() : st.id};
+          }
+      return out;
+    });
+}
+
+void MainWindow::addPage(const QString &id, GroupPage *page, Module *own) {
+  const int index = int(pageList_.size());
+  Page p;
+  p.id = id;
+  p.page = page;
+  p.own = own;
+  auto *b = new QToolButton(this);
+  b->setObjectName(QStringLiteral("nav"));
+  b->setProperty("page", id);
+  if (id == groups::kHome)
+    b->setProperty("home", true);
+  b->setIconSize(QSize(18, 18));
+  b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  b->setCheckable(true);
+  b->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+  b->setCursor(Qt::PointingHandCursor);
+  navGroup_->addButton(b, index);
+  navLayout_->addWidget(b);
+  connect(b, &QToolButton::clicked, this, [this, index] { setCurrent(index); });
+  p.nav = b;
+  pages_->addWidget(page);
+  connect(page, &GroupPage::currentChanged, this, [this, page] {
+    if (current_ >= 0 && pageList_[current_].page == page) {
+      updateHeader();
+      updateStudyBar();
+    }
+  });
+  pageList_ << p;
 }
 
 void MainWindow::buildMenus() {
@@ -384,17 +489,14 @@ void MainWindow::buildMenus() {
 
   // View: the pages (Ctrl+1 …), the jobs panel, language and theme.
   viewMenu_ = menuBar()->addMenu(QString());
-  {
-    const auto &mods = modules_.modules();
-    for (int i = 0; i < int(mods.size()); ++i) {
-      QAction *a = viewMenu_->addAction(QString());
-      if (i < 9)
-        a->setShortcut(QKeySequence(Qt::CTRL | (Qt::Key_1 + i)));
-      connect(a, &QAction::triggered, this, [this, i] { setCurrent(i); });
-      pageActions_ << a;
-    }
-    viewMenu_->addSeparator();
+  for (int i = 0; i < int(pageList_.size()); ++i) {
+    QAction *a = viewMenu_->addAction(QString());
+    if (i < 9)
+      a->setShortcut(QKeySequence(Qt::CTRL | (Qt::Key_1 + i)));
+    connect(a, &QAction::triggered, this, [this, i] { setCurrent(i); });
+    pageList_[i].action = a;
   }
+  viewMenu_->addSeparator();
   jobsAction_ = viewMenu_->addAction(QString());
   jobsAction_->setCheckable(true);
   jobsAction_->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_J));
@@ -482,9 +584,15 @@ void MainWindow::buildMenus() {
 }
 
 void MainWindow::showModule(const QString &id) {
-  const auto &mods = modules_.modules();
-  for (int i = 0; i < int(mods.size()); ++i)
-    if (mods[static_cast<size_t>(i)]->id() == id) {
+  // A step, a module's first step, or a page as it was left.
+  QString step = stepPlaces_.contains(id) ? id : firstStep_.value(id);
+  if (!step.isEmpty()) {
+    const StepPlace &at = stepPlaces_[step];
+    setCurrent(at.page, at.tab);
+    return;
+  }
+  for (int i = 0; i < int(pageList_.size()); ++i)
+    if (pageList_[i].id == id) {
       setCurrent(i);
       return;
     }
@@ -492,6 +600,101 @@ void MainWindow::showModule(const QString &id) {
 
 void MainWindow::addHeaderWidget(QWidget *w) {
   headerExtras_->addWidget(w, 0, Qt::AlignVCenter);
+}
+
+void MainWindow::addSidebarWidget(QWidget *w) {
+  w->setParent(studyCard_);
+  studyCard_->layout()->addWidget(w);
+  studyCard_->show();
+  // A click anywhere on the card is a click on the widget's button.
+  studyCard_->setCursor(Qt::PointingHandCursor);
+  studyCardCaption_->setAttribute(Qt::WA_TransparentForMouseEvents);
+  studyCard_->installEventFilter(this);
+}
+
+bool MainWindow::eventFilter(QObject *o, QEvent *e) {
+  if (o == studyCard_ && e->type() == QEvent::MouseButtonRelease &&
+      static_cast<QMouseEvent *>(e)->button() == Qt::LeftButton) {
+    const auto buttons = studyCard_->findChildren<QToolButton *>();
+    if (!buttons.isEmpty()) {
+      if (buttons.first()->menu())
+        buttons.first()->showMenu();
+      else
+        buttons.first()->click();
+      return true;
+    }
+  }
+  return QMainWindow::eventFilter(o, e);
+}
+
+QStringList MainWindow::pageIds() const {
+  QStringList out;
+  for (const Page &p : pageList_)
+    out << p.id;
+  return out;
+}
+
+QStringList MainWindow::stepIds() const {
+  QStringList out;
+  for (const Page &p : pageList_)
+    for (int i = 0; i < p.page->count(); ++i)
+      out << p.page->step(i).id;
+  return out;
+}
+
+QString MainWindow::currentPage() const {
+  return current_ >= 0 ? pageList_[current_].id : QString();
+}
+
+QString MainWindow::currentStep() const {
+  if (current_ < 0)
+    return {};
+  const GroupPage *p = pageList_[current_].page;
+  return p->current() >= 0 ? p->step(p->current()).id : QString();
+}
+
+QString MainWindow::pageOf(const QString &stepId) const {
+  const auto it = stepPlaces_.constFind(stepId);
+  return it == stepPlaces_.constEnd() ? QString() : pageList_[it->page].id;
+}
+
+GroupPage *MainWindow::page(const QString &pageId) const {
+  for (const Page &p : pageList_)
+    if (p.id == pageId)
+      return p.page;
+  return nullptr;
+}
+
+QString MainWindow::nextTarget() const {
+  if (current_ < 0)
+    return {};
+  const Page &p = pageList_[current_];
+  // Only the three modules lead on: to their next step, and from the last
+  // one to the next module.
+  if (p.own || GroupPage::number(p.id) == 0)
+    return {};
+  const int tab = p.page->current();
+  if (tab >= 0 && tab + 1 < p.page->count())
+    return p.page->step(tab + 1).id;
+  for (int i = current_ + 1; i < int(pageList_.size()); ++i)
+    if (!pageList_[i].own && GroupPage::number(pageList_[i].id) > 0)
+      return pageList_[i].id;
+  return {};
+}
+
+QString MainWindow::nextText() const {
+  const QString target = nextTarget();
+  if (target.isEmpty())
+    return {};
+  QString name;
+  if (const auto it = stepPlaces_.constFind(target);
+      it != stepPlaces_.constEnd()) {
+    const Step &st = pageList_[it->page].page->step(it->tab);
+    name = st.title ? st.title() : st.id;
+  } else {
+    name = GroupPage::navTitle(target);
+  }
+  return tr("Next: %1 →").arg(name);
 }
 
 void MainWindow::showJobs(Job *job) {
@@ -506,16 +709,12 @@ void MainWindow::showNotice(const QString &text) {
 }
 
 void MainWindow::updateStudyBar() {
-  const auto &mods = modules_.modules();
-  const bool studyPage =
-      current_ >= 0 && current_ < int(mods.size()) &&
-      mods[static_cast<size_t>(current_)]->section() == Module::Section::Study;
-  const bool noStudy = studyPage && ctx_.study && !ctx_.study->isOpen();
-  studyBar_->setVisible(noStudy);
-  firstRun_->setVisible(
-      noStudy &&
-      !ctx_.settings->value(QLatin1String(appsettings::kFirstRunDismissedKey))
-           .toBool());
+  // The steps of the study workflow say "no study is open" and offer New and
+  // Open. (Home says it in its own way.)
+  const auto it = stepPlaces_.constFind(currentStep());
+  const bool studyStep = it != stepPlaces_.constEnd() && it->module &&
+                         it->module->section() == Module::Section::Study;
+  studyBar_->setVisible(studyStep && ctx_.study && !ctx_.study->isOpen());
 }
 
 QString MainWindow::titleFor(const QString &studyName) {
@@ -712,21 +911,40 @@ bool MainWindow::closeForUpdate() {
   return closed;
 }
 
-void MainWindow::setCurrent(int index) {
-  const auto &mods = modules_.modules();
-  if (index < 0 || index >= int(mods.size()))
+void MainWindow::setCurrent(int index, int tab) {
+  if (index < 0 || index >= int(pageList_.size()))
     return;
   current_ = index;
-  if (navButtons_[index])
-    navButtons_[index]->setChecked(true);
-  for (int p = 0; p < pages_->count(); ++p)
-    if (pages_->widget(p)->property("moduleIndex").toInt() == index)
-      pages_->setCurrentIndex(p);
-  const Module *m = mods[static_cast<size_t>(index)].get();
-  pageTitle_->setText(m->title());
-  pageDesc_->setText(m->description());
-  pageDesc_->setVisible(!m->description().isEmpty());
+  const Page &p = pageList_[index];
+  p.nav->setChecked(true);
+  pages_->setCurrentWidget(p.page);
+  if (tab >= 0)
+    p.page->setCurrent(tab);
+  updateHeader();
   updateStudyBar();
+}
+
+void MainWindow::updateHeader() {
+  if (current_ < 0)
+    return;
+  const Page &p = pageList_[current_];
+  const Module *first =
+      p.page->count() > 0 ? stepPlaces_.value(p.page->step(0).id).module
+                          : nullptr;
+  // A page of its own, or a group the window does not know, goes by its
+  // module's name.
+  const bool known = !p.own && GroupPage::isGroup(p.id);
+  const Module *named = p.own ? p.own : first;
+  const QString title =
+      known ? GroupPage::pageTitle(p.id) : (named ? named->title() : p.id);
+  const QString desc = known ? GroupPage::description(p.id)
+                             : (named ? named->description() : QString());
+  pageTitle_->setText(title);
+  pageDesc_->setText(desc);
+  pageDesc_->setVisible(!desc.isEmpty());
+  const QString next = nextText();
+  next_->setText(next);
+  next_->setVisible(!next.isEmpty());
 }
 
 void MainWindow::setJobsVisible(bool on) {
@@ -776,15 +994,13 @@ void MainWindow::updateStrip() {
 void MainWindow::restyle() {
   if (!ctx_.theme)
     return;
-  logo_->setPixmap(ctx_.theme
-                       ->icon(QStringLiteral("brand"),
-                              ctx_.theme->color(QStringLiteral("accentHover")))
-                       .pixmap(26, 26));
-  const auto &mods = modules_.modules();
-  for (int i = 0; i < int(mods.size()); ++i)
-    if (navButtons_[i])
-      navButtons_[i]->setIcon(
-          ctx_.theme->navIcon(mods[static_cast<size_t>(i)]->iconId()));
+  logo_->setPixmap(
+      ctx_.theme->icon(QStringLiteral("brand"), QColor(0x3b, 0x82, 0xf6))
+          .pixmap(26, 26));
+  for (const Page &p : std::as_const(pageList_)) {
+    const QString icon = p.own ? p.own->iconId() : GroupPage::iconId(p.id);
+    p.nav->setIcon(ctx_.theme->navIcon(icon.isEmpty() ? p.id : icon));
+  }
   for (QAction *a : themeActions_)
     a->setChecked(Theme::Mode(a->data().toInt()) == ctx_.theme->mode());
 }
@@ -830,10 +1046,8 @@ void MainWindow::closeEvent(QCloseEvent *e) {
   ctx_.settings->setValue("ui/split", split_->saveState());
   ctx_.settings->setValue("ui/jobsVisible",
                           jobsPanel_->parentWidget()->isVisible());
-  const auto &mods = modules_.modules();
-  if (current_ >= 0 && current_ < int(mods.size()))
-    ctx_.settings->setValue("ui/page",
-                            mods[static_cast<size_t>(current_)]->id());
+  if (!currentStep().isEmpty())
+    ctx_.settings->setValue("ui/page", currentStep());
   // The settings are safe; now the jobs are let come to their stop.
   ctx_.settings->sync();
   waitForStoppingJobs();
@@ -906,32 +1120,31 @@ void MainWindow::waitForStoppingJobs() {
 
 void MainWindow::retranslate() {
   updateStudyState();
-  const auto &mods = modules_.modules();
-  for (int i = 0; i < int(mods.size()); ++i) {
-    if (!navButtons_[i])
-      continue;
-    const Module *m = mods[static_cast<size_t>(i)].get();
-    // The study pages are steps, in order.
-    QString step;
-    if (m->section() == Module::Section::Study) {
-      int n = 0;
-      for (int k = 0; k <= i; ++k)
-        n += mods[static_cast<size_t>(k)]->section() == Module::Section::Study;
-      step = QStringLiteral("%1 · ").arg(n);
+  for (int index = 0; index < int(pageList_.size()); ++index) {
+    const Page &p = pageList_[index];
+    const bool known = !p.own && GroupPage::isGroup(p.id);
+    const Module *first =
+        p.page->count() > 0 ? stepPlaces_.value(p.page->step(0).id).module
+                            : nullptr;
+    const Module *named = p.own ? p.own : first;
+    const QString title =
+        known ? GroupPage::navTitle(p.id) : (named ? named->title() : p.id);
+    const QString desc = known ? GroupPage::description(p.id)
+                               : (named ? named->description() : QString());
+    p.nav->setText(QStringLiteral("  ") + title);
+    // Setting the text resets a button's shortcut (to its mnemonic).
+    if (index < 9)
+      p.nav->setShortcut(QKeySequence(Qt::ALT | (Qt::Key_1 + index)));
+    p.nav->setToolTip(ui::helpText(desc));
+    if (p.action) {
+      p.action->setText(QString(title).replace(QLatin1Char('&'),
+                                               QStringLiteral("&&")));
+      p.action->setStatusTip(desc);
     }
-    navButtons_[i]->setText(QStringLiteral("  ") + step + m->title());
-    navButtons_[i]->setToolTip(m->description());
-    if (i < pageActions_.size()) {
-      pageActions_[i]->setText(
-          (step + m->title()).replace(QLatin1Char('&'), QStringLiteral("&&")));
-      pageActions_[i]->setStatusTip(m->description());
-    }
+    p.page->retranslate();
   }
-  if (studySection_)
-    studySection_->setText(tr("STUDY"));
-  if (toolsSection_)
-    toolsSection_->setText(tr("TOOLS"));
   brandSub_->setText(tr("Seismology toolkit"));
+  studyCardCaption_->setText(ui::caps(tr("Study")));
   studyBarText_->setText(
       tr("No study is open. A study is a folder that keeps the earthquakes "
          "you compare, their settings and their results."));
@@ -951,28 +1164,6 @@ void MainWindow::retranslate() {
   jobsAction_->setText(tr("Jobs"));
   setJobsVisible(jobsPanel_->parentWidget()->isVisible());
   updateStrip();
-  // What to do first; the walk-through in the manual has the detail.
-  firstRunText_->setText(
-      QStringLiteral("<b>%1</b><br>1. %2<br>2. %3<br>3. %4<br>"
-                     "<a href=\"%5\">%6</a>")
-          .arg(tr("First time here?").toHtmlEscaped(),
-               tr("New study… and choose an empty folder: the study and all "
-                  "its results live there.")
-                   .toHtmlEscaped(),
-               tr("On Cases, add an earthquake from the built-in list and "
-                  "tick the stations near it; then add the folder with your "
-                  "waveforms, or get them on the Data page.")
-                   .toHtmlEscaped(),
-               tr("On Runs, create a recipe and run it; Compare shows the "
-                  "results side by side. Every option explains itself when "
-                  "the pointer rests on it.")
-                   .toHtmlEscaped(),
-               manualUrl(),
-               tr("The manual walks through a first study in ten minutes")
-                   .toHtmlEscaped()));
-  firstRunClose_->setText(tr("Got it"));
-  firstRunClose_->setToolTip(ui::helpText(
-      tr("Hides these first steps for good. The manual stays under Help.")));
   fileMenu_->setTitle(tr("&File"));
   newStudyAction_->setText(tr("&New study…"));
   newStudyAction_->setToolTip(

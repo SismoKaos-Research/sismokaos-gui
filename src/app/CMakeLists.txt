@@ -3,12 +3,13 @@
 # registers the pages and wires them to it.
 qt_add_library(skg_shell STATIC
   mainwindow.cpp mainwindow.h
+  grouppage.cpp grouppage.h
   updatecheck.cpp updatecheck.h
   notifier.cpp notifier.h
   diagnostics.cpp diagnostics.h
 )
 target_include_directories(skg_shell PUBLIC ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(skg_shell PUBLIC skg_core skg_study Qt6::Widgets Qt6::Network
+target_link_libraries(skg_shell PUBLIC skg_core skg_study skg_studyui Qt6::Widgets Qt6::Network
                                 PRIVATE skg_warnings)
 target_compile_definitions(skg_shell PRIVATE SKG_BUILD_TYPE="${CMAKE_BUILD_TYPE}")
 list(APPEND SKG_TRANSLATED_TARGETS skg_shell)

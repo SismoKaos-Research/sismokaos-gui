@@ -11,6 +11,15 @@
 //
 // The bar also holds "Save as study recipe…": the page's current settings
 // become a recipe of the study, to be run on every case from the Runs page.
+//
+// The case and station follow the study's active case (study/activecase.h)
+// both ways, when the application has made one for the store: choosing here
+// chooses for every page, and a choice made in a context bar or on another
+// page shows here. Without one the bar keeps its own choice, as before.
+// While unticked, the bar shows the active case but tells the page nothing.
+// Where a context bar above the page already shows the choice, the page can
+// hide the bar's own with setPickersVisible(false); the tick (the page's
+// "without a study" switch) and the recipe button stay.
 #pragma once
 
 #include <QFrame>
@@ -29,7 +38,8 @@ namespace skg {
 
 namespace study {
 class StudyStore;
-}
+class ActiveCase;
+} // namespace study
 
 class StudyInputsBar : public QFrame {
   Q_OBJECT
@@ -62,6 +72,10 @@ public:
                            QString *error = nullptr);
   // Asks for the name, adds the recipe and says where to run it.
   void saveRecipe(const QVariantMap &settings);
+  // Shows or hides the case and station choices (see the top).
+  void setPickersVisible(bool on);
+  // The active case followed, or null.
+  study::ActiveCase *activeCase() const { return active_; }
 
 signals:
   // The page should fill its fields again (or stop being held to the study).
@@ -75,8 +89,12 @@ protected:
 private:
   void retranslate();
   void refill();
+  void followActive();
 
   study::StudyStore *store_;
+  study::ActiveCase *active_;
+  bool pickers_ = true;
+  bool choosing_ = false; // the active case is being set from here
   QSettings *settings_;
   QString key_;
   Needs needs_;

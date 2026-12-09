@@ -8,6 +8,7 @@
 #include <QSettings>
 #include <memory>
 
+#include "app/diagnostics.h"
 #include "app/mainwindow.h"
 #include "core/i18n.h"
 #include "core/moduleregistry.h"
@@ -18,12 +19,14 @@
 #include "modules/classification/classificationmodule.h"
 #include "modules/earlywarning/earlywarningmodule.h"
 #include "modules/features/featuresmodule.h"
+#include "modules/home/homemodule.h"
 #include "modules/indicators/indicatorsmodule.h"
 #include "modules/settings/settingsmodule.h"
 #include "study/scancache.h"
 #include "modules/study/studymodule.h"
 #include "modules/study/studyswitcher.h"
 #include "modules/tdvms/tdvmsmodule.h"
+#include "study/activecase.h"
 #include "study/store.h"
 #include "tools/toolregistry.h"
 
@@ -78,26 +81,35 @@ int main(int argc, char *argv[]) {
   studies.reopenLast(&reopenError);
   Navigator nav;
   WorkQueue queue;
-  AppContext ctx{&jobs, &tools, &settings, &theme, &studies, &nav, &queue};
+  // The case every page works on; made before the pages, which follow it.
+  auto *active = new study::ActiveCase(&studies);
+  AppContext ctx{&jobs, &tools, &settings, &theme,
+                 &studies, &nav, &queue, active};
 
-  // The pages, in order within their sidebar section. A new module is one
-  // more line here.
+  // The modules. Each goes to its group page (core/module.h) or has a page
+  // of its own; within a group, steps come in the order registered here. A
+  // new module is one more line here.
   ModuleRegistry modules;
-  // The study workflow reads top to bottom: choose the earthquakes, get
-  // their waveforms, run, compare.
-  modules.emplace<CasesModule>();
-  modules.emplace<TdvmsModule>();
+  // Home: the overview, then the runs of the study.
+  modules.emplace<HomeModule>(manualUrl());
   modules.emplace<RunsModule>();
-  modules.emplace<CompareModule>();
-  modules.emplace<FeaturesModule>();
-  modules.emplace<ClassificationModule>();
+  // 1. Catalog.
   modules.emplace<AnalysisModule>();
   modules.emplace<IndicatorsModule>();
+  // 2. Waveforms: choose the earthquakes, get their waveforms, extract the
+  // features, compare.
+  modules.emplace<CasesModule>();
+  modules.emplace<TdvmsModule>();
+  modules.emplace<FeaturesModule>();
+  modules.emplace<CompareModule>();
+  // 3. Machine learning.
+  modules.emplace<ClassificationModule>();
+  // Pages of their own, under the divider.
   modules.emplace<EarlyWarningModule>();
   modules.emplace<SettingsModule>(&i18n, &theme);
 
   MainWindow w(ctx, modules, &i18n);
-  w.addHeaderWidget(new StudySwitcher(&studies, &w));
+  w.addSidebarWidget(new StudySwitcher(&studies, &w));
   // A new study ends on the Cases page, where its first step is.
   StudySwitcher::showPage = [&w](const QString &id) { w.showModule(id); };
   QObject::connect(&w, &MainWindow::newStudyRequested, &w,
@@ -120,11 +132,19 @@ int main(int argc, char *argv[]) {
     const QString dir = cli.value(QStringLiteral("screenshots"));
     QTimer::singleShot(0, &w, [&] {
       QDir().mkpath(dir);
-      for (const auto &m : modules.modules()) {
-        w.showModule(m->id());
+      // One picture per module, then one per page that is not a module's
+      // (the groups) and per step that is not one either.
+      QStringList ids;
+      for (const auto &m : modules.modules())
+        ids << m->id();
+      for (const QString &id : w.pageIds() + w.stepIds())
+        if (!ids.contains(id))
+          ids << id;
+      for (const QString &id : std::as_const(ids)) {
+        w.showModule(id);
         for (int i = 0; i < 8; ++i)
           QCoreApplication::processEvents();
-        w.grab().save(QDir(dir).filePath(m->id() + QStringLiteral(".png")));
+        w.grab().save(QDir(dir).filePath(id + QStringLiteral(".png")));
       }
       QCoreApplication::exit(0);
     });

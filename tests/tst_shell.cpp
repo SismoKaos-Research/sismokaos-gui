@@ -4,6 +4,10 @@
 // to touch a running application; the diagnostics text; one number format
 // under a Turkish locale.
 #include <QAction>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QTabBar>
+#include <QToolButton>
 #include <QApplication>
 #include <QDir>
 #include <QDoubleSpinBox>
@@ -34,10 +38,15 @@
 
 #include "analysis/events.h"
 #include "app/diagnostics.h"
+#include "app/grouppage.h"
 #include "app/mainwindow.h"
 #include "app/notifier.h"
 #include "app/updatecheck.h"
 #include "core/appsettings.h"
+#include "core/card.h"
+#include "core/pill.h"
+#include "core/stattile.h"
+#include "core/stepstrip.h"
 #include "core/i18n.h"
 #include "core/keepawake.h"
 #include "core/moduleregistry.h"
@@ -46,9 +55,14 @@
 #include "jobs/jobmodel.h"
 #include "jobs/jobspanel.h"
 #include "jobs/taskjob.h"
+#include "modules/home/homemodule.h"
 #include "modules/study/studyswitcher.h"
+#include "study/activecase.h"
+#include "study/runs.h"
 #include "study/store.h"
 #include "study/study.h"
+#include "studyui/contextbar.h"
+#include "studyui/studyinputs.h"
 #include "tools/toolregistry.h"
 
 using namespace skg;
@@ -57,21 +71,62 @@ using study::StudyStore;
 
 namespace {
 
-// The smallest page: one in the study section, one among the tools.
+// The smallest page: a label with the module's id, in a section and a group
+// (none: a page of its own). Like a real page it listens to the navigator
+// for its own id and keeps what it was sent in the "args" property.
 class FakeModule : public Module {
 public:
-  FakeModule(QString id, Section section) : id_(std::move(id)), s_(section) {}
+  FakeModule(QString id, Section section, QString group = {})
+      : id_(std::move(id)), s_(section), group_(std::move(group)) {}
   QString id() const override { return id_; }
   QString title() const override { return id_.toUpper(); }
   QString description() const override { return id_ + " page"; }
   Section section() const override { return s_; }
-  QWidget *createWidget(AppContext &, QWidget *parent) override {
-    return new QLabel(id_, parent);
+  QString group() const override { return group_; }
+  QWidget *createWidget(AppContext &ctx, QWidget *parent) override {
+    auto *label = new QLabel(id_, parent);
+    label->setObjectName(QStringLiteral("page-") + id_);
+    if (ctx.nav)
+      QObject::connect(ctx.nav, &Navigator::requested, label,
+                       [label, id = id_](const QString &to,
+                                         const QVariantMap &args) {
+                         if (to == id)
+                           label->setProperty("args", args);
+                       });
+    return label;
   }
 
 private:
   QString id_;
   Section s_;
+  QString group_;
+};
+
+// A module with two steps in two groups, the second placed first in its
+// group by its order.
+class SplitModule : public Module {
+public:
+  QString id() const override { return QStringLiteral("split"); }
+  QString title() const override { return QStringLiteral("SPLIT"); }
+  QWidget *createWidget(AppContext &, QWidget *parent) override {
+    return new QLabel(QStringLiteral("unused"), parent);
+  }
+  QList<Step> createSteps(AppContext &, QWidget *parent) override {
+    Step a;
+    a.id = QStringLiteral("split.first");
+    a.group = groups::kCatalog;
+    a.title = [this] { return QStringLiteral("First ") + suffix; };
+    a.widget = new QLabel(QStringLiteral("first"), parent);
+    a.order = 5;
+    Step b;
+    b.id = QStringLiteral("split.second");
+    b.group = groups::kWaveform;
+    b.title = [] { return QStringLiteral("Second"); };
+    b.widget = new QLabel(QStringLiteral("second"), parent);
+    b.order = -1;
+    return {a, b};
+  }
+  QString suffix = QStringLiteral("step");
 };
 
 // A job that ends when told to, with the exit code asked for.
@@ -143,6 +198,18 @@ private slots:
   void aDroppedStudyFolderOpens();
   void quittingNamesTheJobs();
   void firstRunCardUntilDismissed();
+  // The sidebar, the group pages and their steps.
+  void sidebarPagesAndSteps();
+  void everyOldIdLandsOnItsStep();
+  void nextLeadsThroughTheSteps();
+  void ownPagesAndUnknownGroups();
+  void stepsOfOneModuleInTwoGroups();
+  // Home and the active case.
+  void homeNextStep();
+  void homeCountsTheStudy();
+  void homePage();
+  void activeCaseIsSharedByThePages();
+  void widgetsOfTheLook();
   void windowComesBackWhereItCanBeReached();
   void diagnosticsHoldNothingPersonal();
   // Updates.
@@ -159,13 +226,14 @@ private:
     std::unique_ptr<ToolRegistry> tools;
     std::unique_ptr<Theme> theme;
     std::unique_ptr<StudyStore> store;
+    study::ActiveCase *active = nullptr; // a child of the store
     std::unique_ptr<Navigator> nav;
     std::unique_ptr<WorkQueue> queue;
     std::unique_ptr<I18n> i18n;
     std::unique_ptr<ModuleRegistry> modules;
     std::unique_ptr<MainWindow> window;
   };
-  Shell makeShell();
+  Shell makeShell(const std::function<void(ModuleRegistry &)> &fill = {});
   void endJobs(JobModel &jobs);
 
   std::unique_ptr<QTemporaryDir> dir_;
@@ -182,7 +250,8 @@ void TstShell::cleanup() {
   dir_.reset();
 }
 
-TstShell::Shell TstShell::makeShell() {
+TstShell::Shell
+TstShell::makeShell(const std::function<void(ModuleRegistry &)> &fill) {
   Shell s;
   s.settings = std::make_unique<QSettings>(dir_->filePath("settings.ini"),
                                            QSettings::IniFormat);
@@ -196,16 +265,37 @@ TstShell::Shell TstShell::makeShell() {
   s.queue = std::make_unique<WorkQueue>();
   s.i18n = std::make_unique<I18n>(s.settings.get());
   s.i18n->setLanguage(QStringLiteral("en"));
+  s.active = new study::ActiveCase(s.store.get());
   s.modules = std::make_unique<ModuleRegistry>();
-  s.modules->emplace<FakeModule>(QStringLiteral("cases"),
-                                 Module::Section::Study);
-  s.modules->emplace<FakeModule>(QStringLiteral("runs"),
-                                 Module::Section::Study);
-  s.modules->emplace<FakeModule>(QStringLiteral("features"),
-                                 Module::Section::Tools);
+  if (fill) {
+    fill(*s.modules);
+  } else {
+    // The application's modules, in its order and places (app/main.cpp),
+    // the real Home among stand-ins for the others.
+    using S = Module::Section;
+    ModuleRegistry &m = *s.modules;
+    m.emplace<HomeModule>(manualUrl());
+    m.emplace<FakeModule>(QStringLiteral("runs"), S::Study, groups::kHome);
+    m.emplace<FakeModule>(QStringLiteral("analysis"), S::Tools,
+                          groups::kCatalog);
+    m.emplace<FakeModule>(QStringLiteral("indicators"), S::Tools,
+                          groups::kCatalog);
+    m.emplace<FakeModule>(QStringLiteral("cases"), S::Study,
+                          groups::kWaveform);
+    m.emplace<FakeModule>(QStringLiteral("tdvms"), S::Study,
+                          groups::kWaveform);
+    m.emplace<FakeModule>(QStringLiteral("features"), S::Tools,
+                          groups::kWaveform);
+    m.emplace<FakeModule>(QStringLiteral("compare"), S::Study,
+                          groups::kWaveform);
+    m.emplace<FakeModule>(QStringLiteral("classification"), S::Tools,
+                          groups::kMl);
+    m.emplace<FakeModule>(QStringLiteral("earlywarning"), S::Tools);
+    m.emplace<FakeModule>(QStringLiteral("settings"), S::Footer);
+  }
   AppContext ctx{s.jobs.get(),  s.tools.get(), s.settings.get(),
                  s.theme.get(), s.store.get(), s.nav.get(),
-                 s.queue.get()};
+                 s.queue.get(), s.active};
   s.window = std::make_unique<MainWindow>(ctx, *s.modules, s.i18n.get());
   s.window->notifier()->show = [](const QString &, const QString &, bool) {};
   return s;
@@ -764,19 +854,24 @@ void TstShell::titleMenusAndPages() {
   QVERIFY(!s.store->isOpen());
   QCOMPARE(w.windowTitle(), QStringLiteral("sismokaos-gui"));
 
-  // View lists the pages in order, the study ones numbered, with Ctrl+1 ….
-  QAction *cases = action("1 · CASES");
-  QAction *runs = action("2 · RUNS");
-  QAction *features = action("FEATURES");
-  QVERIFY(cases && runs && features);
-  QCOMPARE(runs->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_2));
-  QCOMPARE(features->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_3));
-  features->trigger();
+  // View lists the sidebar's pages in order, the modules numbered, with
+  // Ctrl+1 ….
+  QAction *home = action("Home");
+  QAction *waveforms = action("2. Waveforms");
+  QAction *settings = action("SETTINGS");
+  QVERIFY(home && waveforms && settings);
+  QCOMPARE(home->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_1));
+  QCOMPARE(waveforms->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_3));
+  QCOMPARE(settings->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_6));
+  waveforms->trigger();
   auto *title = w.findChild<QLabel *>("pageTitle");
   QVERIFY(title);
-  QCOMPARE(title->text(), QStringLiteral("FEATURES"));
-  runs->trigger();
-  QCOMPARE(title->text(), QStringLiteral("RUNS"));
+  QCOMPARE(title->text(), QStringLiteral("2. Seismic signals"));
+  QCOMPARE(w.currentPage(), groups::kWaveform);
+  settings->trigger();
+  QCOMPARE(title->text(), QStringLiteral("SETTINGS"));
+  home->trigger();
+  QCOMPARE(title->text(), QStringLiteral("Home"));
 }
 
 void TstShell::recentStudiesByName() {
@@ -913,19 +1008,15 @@ void TstShell::firstRunCardUntilDismissed() {
   auto *text = w.findChild<QLabel *>("firstRunText");
   auto *close = w.findChild<QPushButton *>("firstRunClose");
   QVERIFY(card && text && close);
-  // On a study page with no study open: three steps and the manual.
-  w.showModule("cases");
+  // On Home with no study open: three steps and the manual.
+  w.showModule("home");
   QTRY_VERIFY(card->isVisible());
   QVERIFY(text->text().contains("1. "));
   QVERIFY(text->text().contains("3. "));
   QVERIFY(text->text().contains(manualUrl()));
   QVERIFY(manualUrl().contains("first-study-in-ten-minutes"));
   QVERIFY(!close->toolTip().isEmpty());
-  // Not on a tool page, and not once a study is open.
-  w.showModule("features");
-  QTRY_VERIFY(!card->isVisible());
-  w.showModule("runs");
-  QTRY_VERIFY(card->isVisible());
+  // Not once a study is open.
   QVERIFY(s.store->create(dir_->filePath("study"), "Mine"));
   QTRY_VERIFY(!card->isVisible());
   s.store->close();
@@ -935,8 +1026,566 @@ void TstShell::firstRunCardUntilDismissed() {
   QTRY_VERIFY(!card->isVisible());
   QVERIFY(s.settings->value(appsettings::kFirstRunDismissedKey).toBool());
   w.showModule("cases");
+  w.showModule("home");
   QCoreApplication::processEvents();
   QVERIFY(!card->isVisible());
+
+  // The steps of the study workflow say that no study is open and offer
+  // New and Open; the tools' steps and Home do not.
+  auto *bar = w.findChild<QWidget *>("studyBar");
+  QVERIFY(bar);
+  for (const char *id : {"cases", "tdvms", "compare", "runs"}) {
+    w.showModule(id);
+    QVERIFY2(bar->isVisible(), id);
+  }
+  for (const char *id : {"home", "features", "analysis", "classification",
+                         "settings"}) {
+    w.showModule(id);
+    QVERIFY2(!bar->isVisible(), id);
+  }
+  w.showModule("cases");
+  QVERIFY(s.store->create(dir_->filePath("study2"), "Mine too"));
+  QVERIFY(!bar->isVisible());
+}
+
+// ---- the sidebar, the groups, the steps ----
+
+void TstShell::sidebarPagesAndSteps() {
+  Shell s = makeShell();
+  MainWindow &w = *s.window;
+  w.show();
+  QVERIFY(QTest::qWaitForWindowExposed(&w));
+  // Home, the three modules, then under a divider the pages of their own.
+  QCOMPARE(w.pageIds(),
+           (QStringList{"home", "catalog", "waveform", "ml", "earlywarning",
+                        "settings"}));
+  QCOMPARE(w.stepIds(),
+           (QStringList{"home", "runs", "analysis", "indicators", "cases",
+                        "tdvms", "features", "compare", "classification",
+                        "earlywarning", "settings"}));
+  QList<QToolButton *> nav;
+  for (QToolButton *b : w.findChildren<QToolButton *>("nav"))
+    nav << b;
+  QCOMPARE(nav.size(), 6);
+  const auto button = [&nav](const QString &page) -> QToolButton * {
+    for (QToolButton *b : nav)
+      if (b->property("page").toString() == page)
+        return b;
+    return nullptr;
+  };
+  QCOMPARE(button("home")->text().trimmed(), QStringLiteral("Home"));
+  QCOMPARE(button("catalog")->text().trimmed(), QStringLiteral("1. Catalog"));
+  QCOMPARE(button("waveform")->text().trimmed(),
+           QStringLiteral("2. Waveforms"));
+  QCOMPARE(button("ml")->text().trimmed(),
+           QStringLiteral("3. Machine learning"));
+  QCOMPARE(button("earlywarning")->text().trimmed(),
+           QStringLiteral("EARLYWARNING"));
+  QVERIFY(button("home")->property("home").toBool());
+  // In that order from the top, with the divider between ml and the rest.
+  const auto y = [&](const QString &page) {
+    return button(page)->mapTo(&w, QPoint()).y();
+  };
+  QVERIFY(y("home") < y("catalog") && y("catalog") < y("waveform") &&
+          y("waveform") < y("ml") && y("ml") < y("earlywarning") &&
+          y("earlywarning") < y("settings"));
+  auto *divider = w.findChild<QFrame *>("navDivider");
+  QVERIFY(divider);
+  const int dy = divider->mapTo(&w, QPoint()).y();
+  QVERIFY(y("ml") < dy && dy < y("earlywarning"));
+  // Alt+1 … pick them.
+  QCOMPARE(button("home")->shortcut(), QKeySequence(Qt::ALT | Qt::Key_1));
+  QCOMPARE(button("ml")->shortcut(), QKeySequence(Qt::ALT | Qt::Key_4));
+  QCOMPARE(button("settings")->shortcut(), QKeySequence(Qt::ALT | Qt::Key_6));
+  button("ml")->click();
+  QCOMPARE(w.currentPage(), groups::kMl);
+  QVERIFY(button("ml")->isChecked());
+
+  // A group's steps are numbered tabs; a page of one step has none.
+  GroupPage *waveform = w.page(groups::kWaveform);
+  QVERIFY(waveform);
+  QCOMPARE(waveform->count(), 4);
+  QCOMPARE(waveform->tabText(0), QStringLiteral("1 · CASES"));
+  QCOMPARE(waveform->tabText(3), QStringLiteral("4 · COMPARE"));
+  auto *tabs = waveform->findChild<QTabBar *>("stepTabs");
+  QVERIFY(tabs);
+  w.showModule("waveform");
+  QVERIFY(tabs->isVisible());
+  QCOMPARE(tabs->tabText(1), QStringLiteral("2 · TDVMS"));
+  QVERIFY(tabs->tabToolTip(1).contains("tdvms page"));
+  // Home's tabs are not numbered.
+  QCOMPARE(w.page(groups::kHome)->tabText(1), QStringLiteral("RUNS"));
+  w.showModule("settings");
+  QVERIFY(!w.page("settings")->findChild<QTabBar *>("stepTabs")->isVisible());
+  // A tab picked by hand is a step like any other.
+  w.showModule("waveform");
+  tabs->setCurrentIndex(2);
+  QCOMPARE(w.currentStep(), QStringLiteral("features"));
+  auto *title = w.findChild<QLabel *>("pageTitle");
+  QCOMPARE(title->text(), QStringLiteral("2. Seismic signals"));
+  // The module groups have a context bar; Home and the own pages do not.
+  QVERIFY(w.page(groups::kCatalog)->contextBar());
+  QVERIFY(w.page(groups::kWaveform)->contextBar());
+  QVERIFY(w.page(groups::kMl)->contextBar());
+  QVERIFY(!w.page(groups::kHome)->contextBar());
+  QVERIFY(!w.page("settings")->contextBar());
+  // Others can list a group's steps (Home's cards do).
+  const QList<StepInfo> steps = s.nav->steps(groups::kCatalog);
+  QCOMPARE(steps.size(), 2);
+  QCOMPARE(steps[1].id, QStringLiteral("indicators"));
+  QCOMPARE(steps[1].title, QStringLiteral("INDICATORS"));
+  QVERIFY(s.nav->steps(QStringLiteral("settings")).isEmpty());
+  // The window comes back on the step it was closed on.
+  w.showModule("compare");
+  QVERIFY(w.close());
+  QCOMPARE(s.settings->value("ui/page").toString(), QStringLiteral("compare"));
+}
+
+void TstShell::everyOldIdLandsOnItsStep() {
+  Shell s = makeShell();
+  MainWindow &w = *s.window;
+  w.show();
+  QVERIFY(QTest::qWaitForWindowExposed(&w));
+  // Every page id the application had before the groups, through the
+  // navigator and through showModule(): the right page, the right step,
+  // and the page itself still gets its arguments.
+  const QList<std::pair<QString, QString>> where = {
+      {"cases", "waveform"},       {"tdvms", "waveform"},
+      {"runs", "home"},            {"compare", "waveform"},
+      {"features", "waveform"},    {"classification", "ml"},
+      {"analysis", "catalog"},     {"indicators", "catalog"},
+      {"earlywarning", "earlywarning"}, {"settings", "settings"}};
+  for (const auto &[id, page] : where) {
+    w.showModule("home");
+    const QVariantMap args{{"case", id + "-case"}, {"stations", QStringList{"X"}}};
+    s.nav->show(id, args);
+    QCOMPARE(w.currentPage(), page);
+    QCOMPARE(w.currentStep(), id);
+    auto *label = w.findChild<QLabel *>("page-" + id);
+    QVERIFY2(label, qPrintable(id));
+    QVERIFY2(label->isVisible(), qPrintable(id));
+    QCOMPARE(label->property("args").toMap(), args);
+    w.showModule("home");
+    w.showModule(id);
+    QCOMPARE(w.currentStep(), id);
+    QCOMPARE(w.pageOf(id), page);
+  }
+  // A group's id shows the group as it was left.
+  w.showModule("features");
+  w.showModule("settings");
+  s.nav->show(groups::kWaveform);
+  QCOMPARE(w.currentStep(), QStringLiteral("features"));
+  // The jobs panel, and Home's requests for a study.
+  auto *jobsArea = w.findChild<QWidget *>("jobsArea");
+  QVERIFY(jobsArea);
+  s.nav->show(kNavJobsPanel);
+  QVERIFY(jobsArea->isVisible());
+  QSignalSpy newAsked(&w, &MainWindow::newStudyRequested);
+  QSignalSpy openAsked(&w, &MainWindow::openStudyRequested);
+  s.nav->show(kNavNewStudy);
+  s.nav->show(kNavOpenStudy);
+  QCOMPARE(newAsked.size(), 1);
+  QCOMPARE(openAsked.size(), 1);
+  // Unknown ids change nothing.
+  w.showModule("compare");
+  s.nav->show(QStringLiteral("no-such-page"));
+  QCOMPARE(w.currentStep(), QStringLiteral("compare"));
+}
+
+void TstShell::nextLeadsThroughTheSteps() {
+  Shell s = makeShell();
+  MainWindow &w = *s.window;
+  w.show();
+  QVERIFY(QTest::qWaitForWindowExposed(&w));
+  auto *next = w.findChild<QPushButton *>("nextStep");
+  QVERIFY(next);
+  w.showModule("cases");
+  QVERIFY(next->isVisible());
+  QCOMPARE(next->text(), QStringLiteral("Next: TDVMS →"));
+  next->click();
+  QCOMPARE(w.currentStep(), QStringLiteral("tdvms"));
+  // From a module's last step to the next module.
+  w.showModule("compare");
+  QCOMPARE(next->text(), QStringLiteral("Next: 3. Machine learning →"));
+  next->click();
+  QCOMPARE(w.currentPage(), groups::kMl);
+  QCOMPARE(w.currentStep(), QStringLiteral("classification"));
+  // The last module, Home and the pages of their own lead nowhere.
+  QVERIFY(!next->isVisible());
+  w.showModule("home");
+  QVERIFY(!next->isVisible());
+  w.showModule("settings");
+  QVERIFY(!next->isVisible());
+  w.showModule("indicators");
+  QCOMPARE(next->text(), QStringLiteral("Next: 2. Waveforms →"));
+}
+
+void TstShell::ownPagesAndUnknownGroups() {
+  // A page of its own in the Study section (the map) goes just under Home;
+  // a group the window does not know gets a page after the three modules.
+  Shell s = makeShell([](ModuleRegistry &m) {
+    using S = Module::Section;
+    m.emplace<FakeModule>(QStringLiteral("settings"), S::Footer);
+    m.emplace<FakeModule>(QStringLiteral("cases"), S::Study,
+                          groups::kWaveform);
+    m.emplace<FakeModule>(QStringLiteral("odd"), S::Tools,
+                          QStringLiteral("elsewhere"));
+    m.emplace<FakeModule>(QStringLiteral("map"), S::Study);
+    m.emplace<FakeModule>(QStringLiteral("runs"), S::Study, groups::kHome);
+  });
+  MainWindow &w = *s.window;
+  QCOMPARE(w.pageIds(), (QStringList{"home", "map", "waveform", "elsewhere",
+                                     "settings"}));
+  w.showModule("map");
+  QCOMPARE(w.findChild<QLabel *>("pageTitle")->text(), QStringLiteral("MAP"));
+  w.showModule("odd");
+  QCOMPARE(w.currentPage(), QStringLiteral("elsewhere"));
+  QCOMPARE(w.findChild<QLabel *>("pageTitle")->text(), QStringLiteral("ODD"));
+  // The waveform group alone is still the second module.
+  QCOMPARE(w.page(groups::kWaveform)->tabText(0), QStringLiteral("1 · CASES"));
+  // A study page of its own still offers New and Open with no study.
+  w.show();
+  QVERIFY(QTest::qWaitForWindowExposed(&w));
+  w.showModule("map");
+  QVERIFY(w.findChild<QWidget *>("studyBar")->isVisible());
+}
+
+void TstShell::stepsOfOneModuleInTwoGroups() {
+  SplitModule *split = nullptr;
+  Shell s = makeShell([&split](ModuleRegistry &m) {
+    using S = Module::Section;
+    m.emplace<FakeModule>(QStringLiteral("analysis"), S::Tools,
+                          groups::kCatalog);
+    m.emplace<FakeModule>(QStringLiteral("cases"), S::Study,
+                          groups::kWaveform);
+    split = m.emplace<SplitModule>();
+  });
+  MainWindow &w = *s.window;
+  // Ordered by Step::order within each group, then as registered.
+  QCOMPARE(w.stepIds(), (QStringList{"analysis", "split.first", "split.second",
+                                     "cases"}));
+  QCOMPARE(w.pageOf("split.first"), groups::kCatalog);
+  QCOMPARE(w.pageOf("split.second"), groups::kWaveform);
+  // The module's id is its first step.
+  w.showModule("split");
+  QCOMPARE(w.currentStep(), QStringLiteral("split.first"));
+  s.nav->show(QStringLiteral("split.second"));
+  QCOMPARE(w.currentStep(), QStringLiteral("split.second"));
+  // The titles are asked for again on a language change.
+  QCOMPARE(w.page(groups::kCatalog)->tabText(1),
+           QStringLiteral("2 · First step"));
+  split->suffix = QStringLiteral("again");
+  QEvent change(QEvent::LanguageChange);
+  QCoreApplication::sendEvent(w.page(groups::kCatalog), &change);
+  QCOMPARE(w.page(groups::kCatalog)->findChild<QTabBar *>("stepTabs")
+               ->tabText(1),
+           QStringLiteral("2 · First again"));
+}
+
+// ---- Home and the active case ----
+
+void TstShell::homeNextStep() {
+  using home::Next;
+  home::Summary s;
+  QCOMPARE(home::nextStep(s), Next::OpenStudy);
+  s.open = true;
+  QCOMPARE(home::nextStep(s), Next::AddCases);
+  s.cases = 2;
+  s.stationRows = 3;
+  s.rowsWithData = 2;
+  s.caseMissingData = QStringLiteral("elbistan");
+  s.stationsMissingData = {QStringLiteral("4631")};
+  QCOMPARE(home::nextStep(s), Next::GetData);
+  s.caseMissingData.clear();
+  s.stationsMissingData.clear();
+  s.rowsWithData = 3;
+  // No recipe yet, or cells to run.
+  QCOMPARE(home::nextStep(s), Next::Run);
+  s.recipes = 1;
+  s.cellsTotal = 4;
+  s.cellsDone = 3;
+  s.cellsStale = 1;
+  QCOMPARE(home::nextStep(s), Next::Run);
+  s.cellsStale = 0;
+  s.cellsFailed = 1;
+  QCOMPARE(home::nextStep(s), Next::Run);
+  s.cellsFailed = 0;
+  s.cellsMissing = 1;
+  QCOMPARE(home::nextStep(s), Next::Run);
+  // Everything run (cells that wait for an input are the Runs page's to
+  // explain): the comparison.
+  s.cellsMissing = 0;
+  s.cellsBlocked = 1;
+  QCOMPARE(home::nextStep(s), Next::Compare);
+}
+
+void TstShell::homeCountsTheStudy() {
+  QCOMPARE(home::summarize(nullptr).open, false);
+  Study st = sampleStudy(dir_->filePath("study"));
+  QVERIFY(QDir().mkpath(st.dir));
+  // A reference date beside the earthquake; stations without waveforms.
+  study::Case quiet = study::referenceCase(
+      QStringLiteral("Quiet"), QDateTime(QDate(2021, 6, 1), QTime(0, 0),
+                                         QTimeZone::UTC),
+      38.3, 39.0);
+  quiet.id = QStringLiteral("quiet");
+  quiet.stations << study::StationRef{QStringLiteral("ELZG"), 38.6, 39.2};
+  st.cases << quiet;
+  home::Summary s = home::summarize(&st);
+  QVERIFY(s.open);
+  QCOMPARE(s.name, st.name);
+  QCOMPARE(s.cases, 2);
+  QCOMPARE(s.earthquakes, 1);
+  QCOMPARE(s.references, 1);
+  QCOMPARE(s.stationRows, 1);
+  QCOMPARE(s.rowsWithData, 0);
+  QCOMPARE(s.caseMissingData, QStringLiteral("quiet"));
+  QCOMPARE(s.stationsMissingData, QStringList{"ELZG"});
+  QCOMPARE(home::nextStep(s), home::Next::GetData);
+  // A station with a folder of its own has data.
+  const QString own = dir_->filePath("own/ELZG");
+  QVERIFY(QDir().mkpath(own));
+  st.cases[1].stations[0].dataDir = own;
+  s = home::summarize(&st);
+  QCOMPARE(s.rowsWithData, 1);
+  QVERIFY(s.caseMissingData.isEmpty());
+  QCOMPARE(home::nextStep(s), home::Next::Run); // no recipe yet
+  // A recipe per case and one per station: one cell per case, one per
+  // ticked station (a case without stations waits for one).
+  st.recipes << study::defaultRecipe(study::kToolIndicators)
+             << study::defaultRecipe(study::kToolFeatures);
+  st.recipes[0].id = QStringLiteral("ind");
+  st.recipes[1].id = QStringLiteral("fx");
+  s = home::summarize(&st);
+  QCOMPARE(s.recipes, 2);
+  QCOMPARE(s.tools.value(study::kToolIndicators).total, 2);
+  QCOMPARE(s.tools.value(study::kToolFeatures).total, 2);
+  QCOMPARE(s.cellsTotal, 4);
+  QCOMPARE(s.cellsDone, 0);
+  QCOMPARE(s.cellsMissing + s.cellsStale + s.cellsFailed + s.cellsBlocked, 4);
+}
+
+void TstShell::homePage() {
+  Shell s = makeShell();
+  MainWindow &w = *s.window;
+  w.show();
+  QVERIFY(QTest::qWaitForWindowExposed(&w));
+  w.showModule("home");
+  auto *page = w.findChild<HomePage *>();
+  QVERIFY(page);
+  auto *text = page->findChild<QLabel *>("nextText");
+  auto *go = page->findChild<QPushButton *>("nextButton");
+  QVERIFY(text && go);
+  // No study: the next step is one, and the button asks the window.
+  QTRY_COMPARE(page->next(), home::Next::OpenStudy);
+  QVERIFY(text->text().contains("No study is open"));
+  QSignalSpy newAsked(&w, &MainWindow::newStudyRequested);
+  go->click();
+  QCOMPARE(newAsked.size(), 1);
+  // A study without cases: add them, on the Cases step.
+  QVERIFY(s.store->create(dir_->filePath("study"), "Mine"));
+  QTRY_COMPARE(page->next(), home::Next::AddCases);
+  go->click();
+  QCOMPARE(w.currentStep(), QStringLiteral("cases"));
+  // A case whose station has no waveforms: the Data step, with what the
+  // case needs.
+  w.showModule("home");
+  QVERIFY(s.store->update([](Study &st) {
+    study::Case c = sampleStudy(st.dir).cases.first();
+    c.stations << study::StationRef{QStringLiteral("ELZG"), 38.6, 39.2};
+    st.cases << c;
+  }));
+  QTRY_COMPARE(page->next(), home::Next::GetData);
+  QVERIFY2(page->nextText().contains("Şırnak 2020") &&
+               page->nextText().contains("ELZG"),
+           qPrintable(page->nextText()));
+  go->click();
+  QCOMPARE(w.currentStep(), QStringLiteral("tdvms"));
+  const QVariantMap args =
+      w.findChild<QLabel *>("page-tdvms")->property("args").toMap();
+  QCOMPARE(args.value("stations").toStringList(), QStringList{"ELZG"});
+  QCOMPARE(args.value("case").toString(), QStringLiteral("Şırnak 2020"));
+  QCOMPARE(args.value("end").toString(),
+           QStringLiteral("2020-01-24T17:55:14Z"));
+  // The tiles and the module cards count what is there.
+  w.showModule("home");
+  QTRY_VERIFY(page->findChild<StatTile *>() &&
+              page->findChild<StatTile *>()->isVisible());
+  QCOMPARE(page->summary().cases, 1);
+  Card *waveform = nullptr;
+  for (Card *c : page->findChildren<Card *>("moduleCard"))
+    if (c->property("group").toString() == groups::kWaveform)
+      waveform = c;
+  QVERIFY(waveform);
+  QStringList steps;
+  for (QLabel *l : waveform->findChildren<QLabel *>("homeStep"))
+    steps << l->text();
+  QCOMPARE(steps, (QStringList{"CASES", "TDVMS", "FEATURES", "COMPARE"}));
+  QStringList pills;
+  for (Pill *p : waveform->findChildren<Pill *>())
+    pills << p->text();
+  QCOMPARE(pills.size(), 2); // cases and data; features has no recipe
+  QVERIFY2(pills[0].contains("1 case"), qPrintable(pills.join('|')));
+  QVERIFY2(pills[1].contains("1 station"), qPrintable(pills.join('|')));
+  // "Go to the module" opens the group.
+  for (QPushButton *b : waveform->findChildren<QPushButton *>("goToModule"))
+    b->click();
+  QCOMPARE(w.currentPage(), groups::kWaveform);
+}
+
+void TstShell::activeCaseIsSharedByThePages() {
+  QSettings settings(dir_->filePath("s.ini"), QSettings::IniFormat);
+  StudyStore other(&settings);
+  StudyStore withSettings(&settings);
+  auto *active = new study::ActiveCase(&withSettings);
+  QCOMPARE(study::ActiveCase::of(&withSettings), active);
+  QCOMPARE(study::ActiveCase::of(&other), nullptr);
+  QVERIFY(active->caseId().isEmpty());
+  QSignalSpy changed(active, &study::ActiveCase::changed);
+
+  // A study with two cases: the first is active, at its first station.
+  QVERIFY(withSettings.create(dir_->filePath("study"), "Two"));
+  QVERIFY(withSettings.update([](Study &st) {
+    study::Case a = sampleStudy(st.dir).cases.first();
+    a.id = "a";
+    a.stations << study::StationRef{"AAA", 38, 39}
+               << study::StationRef{"BBB", 38, 39};
+    study::Case b = a;
+    b.id = "b";
+    b.name = "Second";
+    b.stations = {study::StationRef{"BBB", 38, 39},
+                  study::StationRef{"CCC", 38, 39}};
+    st.cases << a << b;
+  }));
+  QCOMPARE(active->caseId(), QStringLiteral("a"));
+  QCOMPARE(active->station(), QStringLiteral("AAA"));
+  QVERIFY(changed.size() >= 1);
+
+  ContextBar bar(&withSettings, active);
+  StudyInputsBar inputs(&withSettings, &settings, "test/useStudy",
+                        StudyInputsBar::Needs::CaseAndStation, QString());
+  bar.show();
+  inputs.show();
+  QSignalSpy told(&inputs, &StudyInputsBar::inputsChanged);
+  QCOMPARE(inputs.activeCase(), active);
+  auto *barCase = bar.findChild<QComboBox *>("contextCase");
+  auto *barStation = bar.findChild<QComboBox *>("contextStation");
+  auto *inCase = inputs.findChild<QComboBox *>("studyCase");
+  auto *inStation = inputs.findChild<QComboBox *>("studyStation");
+  QVERIFY(barCase && barStation && inCase && inStation);
+  QCOMPARE(barCase->currentData().toString(), QStringLiteral("a"));
+  QCOMPARE(inCase->currentData().toString(), QStringLiteral("a"));
+
+  // Chosen in the context bar: the page's bar follows, and tells its page
+  // once.
+  barCase->setCurrentIndex(barCase->findData("b"));
+  QCOMPARE(active->caseId(), QStringLiteral("b"));
+  QCOMPARE(active->station(), QStringLiteral("BBB")); // b's first
+  QCOMPARE(inCase->currentData().toString(), QStringLiteral("b"));
+  QCOMPARE(inStation->currentData().toString(), QStringLiteral("BBB"));
+  QCOMPARE(inputs.currentCase()->id, QStringLiteral("b"));
+  QCOMPARE(told.size(), 1);
+  // Chosen in the page's bar: the context bar follows.
+  inStation->setCurrentIndex(inStation->findData("CCC"));
+  QCOMPARE(active->station(), QStringLiteral("CCC"));
+  QCOMPARE(barStation->currentData().toString(), QStringLiteral("CCC"));
+  QCOMPARE(inputs.currentStation()->code, QStringLiteral("CCC"));
+  QCOMPARE(told.size(), 2);
+  inCase->setCurrentIndex(inCase->findData("a"));
+  QCOMPARE(active->caseId(), QStringLiteral("a"));
+  QCOMPARE(active->station(), QStringLiteral("AAA")); // a has no CCC
+  QCOMPARE(barCase->currentData().toString(), QStringLiteral("a"));
+  QCOMPARE(told.size(), 3);
+  active->set("b", "CCC");
+  QCOMPARE(active->station(), QStringLiteral("CCC"));
+  active->set("no-such-case");
+  QCOMPARE(active->caseId(), QStringLiteral("b"));
+  QCOMPARE(told.size(), 4);
+
+  // The study changes: what is gone falls back to the first case; the
+  // page's bar is told once, by the study's change.
+  told.clear();
+  QVERIFY(withSettings.update(
+      [](Study &st) { st.cases.removeIf([](auto &c) { return c.id == "b"; }); }));
+  QCOMPARE(active->caseId(), QStringLiteral("a"));
+  QCOMPARE(active->station(), QStringLiteral("AAA"));
+  QCOMPARE(inCase->currentData().toString(), QStringLiteral("a"));
+  QCOMPARE(barCase->count(), 1);
+  QCOMPARE(told.size(), 1);
+
+  // Unticked, the page's bar shows the choice but tells its page nothing.
+  inputs.findChild<QCheckBox *>("useStudy")->setChecked(false);
+  told.clear();
+  active->setStation("BBB");
+  QCOMPARE(inStation->currentData().toString(), QStringLiteral("BBB"));
+  QCOMPARE(told.size(), 0);
+  // The page can leave the choice to a context bar above it.
+  inputs.setPickersVisible(false);
+  QVERIFY(!inCase->isVisibleTo(&inputs) && !inStation->isVisibleTo(&inputs));
+  QVERIFY(bar.isVisible() && inputs.isVisible());
+
+  // No study: nothing is active, and both bars hide.
+  withSettings.close();
+  QVERIFY(active->caseId().isEmpty());
+  QVERIFY(active->currentCase() == nullptr);
+  QVERIFY(bar.isHidden());
+  QVERIFY(inputs.isHidden());
+}
+
+void TstShell::widgetsOfTheLook() {
+  QSettings settings(dir_->filePath("s.ini"), QSettings::IniFormat);
+  Theme theme(&settings);
+  // A pill: the state's glyph before the text, the state's name for the
+  // style sheet.
+  Pill pill(Pill::Kind::Stale, QStringLiteral("2 stale"));
+  QCOMPARE(pill.text(), QStringLiteral("↻ 2 stale"));
+  QCOMPARE(pill.property("kind").toString(), QStringLiteral("stale"));
+  pill.set(Pill::Kind::Ok, QStringLiteral("4 / 4"));
+  QCOMPARE(pill.text(), QStringLiteral("✓ 4 / 4"));
+  QCOMPARE(pill.kind(), Pill::Kind::Ok);
+  pill.set(Pill::Kind::Failed, QStringLiteral("plain"), false);
+  QCOMPARE(pill.text(), QStringLiteral("plain"));
+  QCOMPARE(pill.objectName(), QStringLiteral("pill"));
+
+  // A card: no header row until it has something to show in it.
+  Card card;
+  card.show();
+  QVERIFY(!card.header()->isVisible());
+  card.setTitle(QStringLiteral("Cases"));
+  QVERIFY(card.header()->isVisible());
+  auto *action = new QPushButton(QStringLiteral("Add"));
+  card.addAction(action);
+  QCOMPARE(action->parentWidget(), card.header());
+  auto *body = new QLabel(QStringLiteral("body"));
+  card.body()->addWidget(body);
+  QVERIFY(card.isAncestorOf(body));
+  card.setStripe(QStringLiteral("orange"));
+  QCOMPARE(card.property("stripe").toString(), QStringLiteral("orange"));
+
+  // The step strip: "CURRENT STEP" unless told otherwise, and its buttons
+  // in the look asked for.
+  StepStrip strip;
+  auto *caption = strip.findChild<QLabel *>("stepCaption");
+  QVERIFY(caption);
+  QCOMPARE(caption->text(), QStringLiteral("CURRENT STEP"));
+  strip.setCaption(QStringLiteral("Current step · recipe 2"));
+  QCOMPARE(caption->text(), QStringLiteral("CURRENT STEP · RECIPE 2"));
+  QPushButton *next = strip.addButton(QStringLiteral("Next →"), ui::Look::Dark);
+  QCOMPARE(next->property("look").toString(), QStringLiteral("dark"));
+  ui::setLook(next, ui::Look::Primary);
+  QVERIFY(next->property("primary").toBool());
+  QVERIFY(next->property("look").toString().isEmpty());
+
+  // A tile puts its caption in capitals, as the language writes them.
+  StatTile tile(QStringLiteral("cases"));
+  tile.setValue(QStringLiteral("4"));
+  tile.setCaption(QStringLiteral("cases"));
+  QCOMPARE(tile.captionLabel()->text(), QStringLiteral("CASES"));
+  I18n i18n(&settings);
+  i18n.setLanguage(QStringLiteral("tr"));
+  QCOMPARE(ui::caps(QStringLiteral("istasyon")), QStringLiteral("İSTASYON"));
+  i18n.setLanguage(QStringLiteral("en"));
+  QCOMPARE(ui::caps(QStringLiteral("istasyon")), QStringLiteral("ISTASYON"));
 }
 
 void TstShell::windowComesBackWhereItCanBeReached() {

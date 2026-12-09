@@ -39,6 +39,7 @@ class TdvmsModule : public Module {
 public:
   using Module::Module;
   QString id() const override { return QStringLiteral("tdvms"); }
+  QString group() const override { return groups::kWaveform; }
   QString title() const override { return tr("Data"); }
   QString description() const override {
     return tr("AFAD/TDVMS download campaigns and FDSN pulls");

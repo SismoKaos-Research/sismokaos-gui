@@ -1,5 +1,6 @@
-// The study workflow's pages: Cases, Runs and Compare. Each is a Module in
-// the sidebar's Study section; all three work on the study that is open
+// The study workflow's pages: Cases, Runs and Compare. Each is a Module of
+// the Study section, a step of a group page (Cases and Compare of the
+// waveform module, Runs of Home); all three work on the study that is open
 // (AppContext::study).
 #pragma once
 
@@ -12,6 +13,7 @@ class CasesModule : public Module {
 public:
   using Module::Module;
   QString id() const override { return QStringLiteral("cases"); }
+  QString group() const override { return groups::kWaveform; }
   QString title() const override { return tr("Cases"); }
   QString description() const override {
     return tr("The earthquakes of this study and the places each one is "
@@ -26,6 +28,7 @@ class RunsModule : public Module {
 public:
   using Module::Module;
   QString id() const override { return QStringLiteral("runs"); }
+  QString group() const override { return groups::kHome; }
   QString title() const override { return tr("Runs"); }
   QString description() const override {
     return tr("Which recipe has been run on which case, and what is missing");
@@ -39,6 +42,7 @@ class CompareModule : public Module {
 public:
   using Module::Module;
   QString id() const override { return QStringLiteral("compare"); }
+  QString group() const override { return groups::kWaveform; }
   QString title() const override { return tr("Compare"); }
   QString description() const override {
     return tr("One recipe across every case: scores first, then any series "

@@ -41,7 +41,8 @@ void StudySwitcher::changeEvent(QEvent *e) {
 }
 
 void StudySwitcher::refresh() {
-  setText(store_->isOpen() ? tr("Study: %1  ▾").arg(store_->study().name)
+  // Under the "Study" caption of the sidebar's study card.
+  setText(store_->isOpen() ? store_->study().name + QStringLiteral("  ▾")
                            : tr("No study open  ▾"));
   setToolTip(store_->isOpen() ? store_->study().dir : QString());
   // A study that has just been opened: are its inputs where it says?

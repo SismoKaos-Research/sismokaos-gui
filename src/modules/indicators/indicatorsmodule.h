@@ -42,6 +42,7 @@ class IndicatorsModule : public Module {
 public:
   using Module::Module;
   QString id() const override { return QStringLiteral("indicators"); }
+  QString group() const override { return groups::kCatalog; }
   QString title() const override { return tr("Indicators"); }
   QString description() const override {
     return tr("Sliding-window seismicity indicators from an earthquake "

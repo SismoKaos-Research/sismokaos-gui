@@ -1,5 +1,6 @@
-// The study selector in the page header: the open study's name, and a menu
-// to open a recent study, open a folder, start a new study or close.
+// The study selector in the sidebar's study card: the open study's name,
+// and a menu to open a recent study, open a folder, start a new study or
+// close.
 #pragma once
 
 #include <QToolButton>

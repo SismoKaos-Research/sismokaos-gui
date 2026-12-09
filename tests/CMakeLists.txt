@@ -75,7 +75,7 @@ target_link_libraries(tst_maps PRIVATE skg_core skg_studyui skg_mod_study skg_mo
 skg_test(tst_help tst_help.cpp)
 target_link_libraries(tst_help PRIVATE skg_core skg_mod_study skg_mod_tdvms skg_mod_features skg_mod_classification skg_mod_analysis skg_mod_indicators skg_mod_earlywarning skg_mod_settings Qt6::Widgets)
 skg_test(tst_shell tst_shell.cpp)
-target_link_libraries(tst_shell PRIVATE skg_shell skg_core skg_mod_study Qt6::Widgets Qt6::Network)
+target_link_libraries(tst_shell PRIVATE skg_shell skg_core skg_mod_study skg_mod_home skg_studyui Qt6::Widgets Qt6::Network)
 target_compile_definitions(tst_shell PRIVATE SKG_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 skg_test(tst_correctness tst_correctness.cpp)
 target_link_libraries(tst_correctness PRIVATE miniz)

@@ -64,6 +64,7 @@ class AnalysisModule : public Module {
 public:
   using Module::Module;
   QString id() const override { return QStringLiteral("analysis"); }
+  QString group() const override { return groups::kCatalog; }
   QString title() const override { return tr("Analysis"); }
   QString description() const override {
     return tr("Earthquakes and faults around a station, labelled feature "

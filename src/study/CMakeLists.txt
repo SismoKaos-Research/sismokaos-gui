@@ -5,6 +5,7 @@
 qt_add_library(skg_study STATIC
   study.cpp   study.h
   store.cpp   store.h
+  activecase.cpp activecase.h
   runs.cpp    runs.h
   compare.cpp compare.h
   runinfo.cpp runinfo.h

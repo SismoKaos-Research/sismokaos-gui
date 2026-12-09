@@ -31,6 +31,7 @@ class FeaturesModule : public Module {
 public:
   using Module::Module;
   QString id() const override { return QStringLiteral("features"); }
+  QString group() const override { return groups::kWaveform; }
   QString title() const override { return tr("Features"); }
   QString description() const override {
     return tr("Preprocessing and feature extraction from miniSEED, with the "

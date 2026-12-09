@@ -11,9 +11,11 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
+#include <QScopedValueRollback>
 #include <QSignalBlocker>
 
 #include "core/ui.h"
+#include "study/activecase.h"
 #include "study/runs.h"
 #include "study/store.h"
 
@@ -22,8 +24,9 @@ namespace skg {
 StudyInputsBar::StudyInputsBar(study::StudyStore *store, QSettings *settings,
                                const QString &settingsKey, Needs needs,
                                const QString &recipeTool, QWidget *parent)
-    : QFrame(parent), store_(store), settings_(settings), key_(settingsKey),
-      needs_(needs), tool_(recipeTool) {
+    : QFrame(parent), store_(store), active_(study::ActiveCase::of(store)),
+      settings_(settings), key_(settingsKey), needs_(needs),
+      tool_(recipeTool) {
   setObjectName(QStringLiteral("studyInputs"));
   use_ = new QCheckBox(this);
   use_->setObjectName(QStringLiteral("useStudy"));
@@ -59,12 +62,26 @@ StudyInputsBar::StudyInputsBar(study::StudyStore *store, QSettings *settings,
     refill();
     emit inputsChanged();
   });
+  // With an active case, a choice here is made there too (and does not come
+  // back through followActive()).
   connect(case_, &QComboBox::currentIndexChanged, this, [this] {
+    if (active_) {
+      const QScopedValueRollback<bool> mine(choosing_, true);
+      active_->set(case_->currentData().toString());
+    }
     refill();
     emit inputsChanged();
   });
-  connect(station_, &QComboBox::currentIndexChanged, this,
-          &StudyInputsBar::inputsChanged);
+  connect(station_, &QComboBox::currentIndexChanged, this, [this] {
+    if (active_) {
+      const QScopedValueRollback<bool> mine(choosing_, true);
+      active_->setStation(station_->currentData().toString());
+    }
+    emit inputsChanged();
+  });
+  if (active_)
+    connect(active_, &study::ActiveCase::changed, this,
+            &StudyInputsBar::followActive);
   connect(recipe_, &QPushButton::clicked, this,
           &StudyInputsBar::recipeRequested);
   if (store_)
@@ -126,7 +143,9 @@ void StudyInputsBar::refill() {
   if (!open)
     return;
   const study::Study &s = store_->study();
-  const QString keepCase = case_->currentData().toString();
+  // The active case, when there is one; else what was chosen here.
+  const QString keepCase =
+      active_ ? active_->caseId() : case_->currentData().toString();
   {
     const QSignalBlocker block(case_);
     case_->clear();
@@ -135,7 +154,8 @@ void StudyInputsBar::refill() {
     const int i = case_->findData(keepCase);
     case_->setCurrentIndex(i >= 0 ? i : (s.cases.isEmpty() ? -1 : 0));
   }
-  const QString keepStation = station_->currentData().toString();
+  const QString keepStation =
+      active_ ? active_->station() : station_->currentData().toString();
   {
     const QSignalBlocker block(station_);
     station_->clear();
@@ -149,6 +169,32 @@ void StudyInputsBar::refill() {
   case_->setEnabled(on && case_->count() > 0);
   station_->setEnabled(on && station_->count() > 0);
   use_->setText(tr("Use the inputs of the study \"%1\"").arg(s.name));
+  caseLabel_->setVisible(pickers_);
+  case_->setVisible(pickers_);
+  const bool withStation = pickers_ && needs_ == Needs::CaseAndStation;
+  stationLabel_->setVisible(withStation);
+  station_->setVisible(withStation);
+}
+
+void StudyInputsBar::followActive() {
+  // A change of the study: the store's own signal refreshes the bar; a
+  // choice made here has told the page already.
+  if (active_->following() || choosing_)
+    return;
+  const QString caseBefore = case_->currentData().toString();
+  const QString stationBefore = station_->currentData().toString();
+  refill();
+  const bool moved =
+      case_->currentData().toString() != caseBefore ||
+      (needs_ == Needs::CaseAndStation &&
+       station_->currentData().toString() != stationBefore);
+  if (moved && use_->isChecked())
+    emit inputsChanged();
+}
+
+void StudyInputsBar::setPickersVisible(bool on) {
+  pickers_ = on;
+  refill();
 }
 
 QString StudyInputsBar::addRecipe(study::StudyStore *store, const QString &tool,
