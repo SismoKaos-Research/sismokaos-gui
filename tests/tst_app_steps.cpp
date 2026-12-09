@@ -9,6 +9,8 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScrollBar>
+#include <QStackedWidget>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -360,22 +362,21 @@ void TstAppSteps::theWindowFitsTheSmallestScreen() {
                       .arg(id, language)
                       .arg(window_->width())
                       .arg(window_->height());
-    }
-    // A step may scroll down, but nothing is cut off at the right: each
-    // fits the width a step has there (the window less the sidebar and the
-    // margins).
-    for (const QString &group : window_->pageIds()) {
-      GroupPage *page = window_->page(group);
-      for (int i = 0; page && i < page->count(); ++i) {
-        const QWidget *w = page->step(i).widget;
-        const int least =
-            std::max(w->minimumSizeHint().width(), w->minimumWidth());
-        if (least > 980)
-          tooBig << QStringLiteral("%1 (%2) needs %3 px across (%4)")
-                        .arg(page->step(i).id, language)
-                        .arg(least)
-                        .arg(widestPath(w));
-      }
+      // A step may scroll down, but nothing is cut off at the right: its
+      // scroll area (app/grouppage.cpp) has nothing to scroll across.
+      GroupPage *page = window_->page(window_->currentPage());
+      QVERIFY(page);
+      const auto *stack =
+          page->findChild<QStackedWidget *>(QStringLiteral("steps"));
+      const auto *scroll =
+          stack ? qobject_cast<const QScrollArea *>(stack->currentWidget())
+                : nullptr;
+      QVERIFY(scroll);
+      if (const int over = scroll->horizontalScrollBar()->maximum(); over > 0)
+        tooBig << QStringLiteral("%1 (%2) is %3 px too wide (%4)")
+                      .arg(id, language)
+                      .arg(over)
+                      .arg(widestPath(page->step(page->current()).widget));
     }
     QVERIFY2(tooBig.isEmpty(), qPrintable(tooBig.join(QStringLiteral("; "))));
   }

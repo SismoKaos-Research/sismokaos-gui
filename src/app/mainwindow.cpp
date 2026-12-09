@@ -153,6 +153,7 @@ MainWindow::MainWindow(AppContext ctx, ModuleRegistry &modules, I18n *i18n,
     if (!target.isEmpty())
       showModule(target);
   });
+  headerLayout->addSpacing(16); // the wrapped description keeps off it
   headerLayout->addWidget(next_, 0, Qt::AlignVCenter);
   headerLayout->addSpacing(14);
   headerExtras_ = new QHBoxLayout;
