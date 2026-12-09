@@ -1129,6 +1129,10 @@ void TstShell::sidebarPagesAndSteps() {
   QVERIFY(w.page(groups::kMl)->contextBar());
   QVERIFY(!w.page(groups::kHome)->contextBar());
   QVERIFY(!w.page("settings")->contextBar());
+  // A step finds the bar over it.
+  QCOMPARE(ContextBar::forWidget(w.findChild<QLabel *>("page-features")),
+           w.page(groups::kWaveform)->contextBar());
+  QVERIFY(!ContextBar::forWidget(w.findChild<QLabel *>("page-settings")));
   // Others can list a group's steps (Home's cards do).
   const QList<StepInfo> steps = s.nav->steps(groups::kCatalog);
   QCOMPARE(steps.size(), 2);

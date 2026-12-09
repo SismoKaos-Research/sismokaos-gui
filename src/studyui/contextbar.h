@@ -46,6 +46,11 @@ public:
   // Another widget at the right end.
   void addWidget(QWidget *w);
 
+  // The context bar over the page that `w` is on, or null (no bar there, or
+  // `w` not on a page yet: a step's widget is put on its page after it is
+  // made, so ask from showEvent() or later, not from the constructor).
+  static ContextBar *forWidget(const QWidget *w);
+
 protected:
   void changeEvent(QEvent *e) override;
 

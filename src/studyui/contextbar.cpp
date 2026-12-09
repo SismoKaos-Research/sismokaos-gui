@@ -100,6 +100,14 @@ void ContextBar::addWidget(QWidget *w) {
   row_->addWidget(w, 0, Qt::AlignVCenter);
 }
 
+ContextBar *ContextBar::forWidget(const QWidget *w) {
+  // The page (app/grouppage.h) holds its bar as a direct child.
+  for (const QWidget *p = w; p; p = p->parentWidget())
+    if (p->objectName() == QLatin1String("groupPage"))
+      return p->findChild<ContextBar *>(QString(), Qt::FindDirectChildrenOnly);
+  return nullptr;
+}
+
 void ContextBar::refill() {
   const bool open = store_ && active_ && store_->isOpen();
   setVisible(open);
