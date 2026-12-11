@@ -5,9 +5,9 @@
 #include <QAbstractTableModel>
 #include <QWidget>
 
-#include <memory>
+#include <vector>
 
-#include "modules/analysis/analysismodule.h"
+#include "api/catalogservice.h"
 
 class QTableView;
 class QLabel;
@@ -36,27 +36,22 @@ public:
     ColumnCount
   };
   explicit EventsModel(QObject *parent = nullptr);
-  void setEvents(const std::vector<analysis::EventAtStation> &events,
-                 const analysis::FaultIndex *faults, const QString &lang);
+  void setEvents(std::vector<api::CatalogService::StationEvent> rows,
+                 const QString &lang);
   int rowCount(const QModelIndex &parent = {}) const override;
   int columnCount(const QModelIndex &parent = {}) const override;
   QVariant data(const QModelIndex &index, int role) const override;
   QVariant headerData(int section, Qt::Orientation o, int role) const override;
 
 private:
-  struct Row {
-    analysis::EventAtStation e;
-    QString faultName, faultDir;
-    double faultKm = -1;
-  };
-  std::vector<Row> rows_;
+  std::vector<api::CatalogService::StationEvent> rows_;
   QString lang_;
 };
 
 class CatalogPane : public QWidget {
   Q_OBJECT
 public:
-  CatalogPane(std::shared_ptr<AnalysisState> state, QWidget *parent = nullptr);
+  CatalogPane(api::CatalogService *cat, QWidget *parent = nullptr);
   void refresh();
 
 protected:
@@ -67,7 +62,7 @@ private:
   void exportMap(bool svg);
   void exportTable();
 
-  std::shared_ptr<AnalysisState> state_;
+  api::CatalogService *cat_;
   EventsModel *model_;
   QTableView *table_;
   QLabel *summary_, *faultInfo_;

@@ -25,19 +25,14 @@
 #include <algorithm>
 #include <cmath>
 
+#include "api/backend.h"
 #include "core/card.h"
 #include "core/defaults.h"
 #include "core/flowlayout.h"
 #include "core/theme.h"
 #include "core/ui.h"
-#include "jobs/jobmodel.h"
-#include "jobs/taskjob.h"
 #include "modules/map/quakemap.h"
-#include "study/catalogs.h"
-#include "study/store.h"
 #include "studyui/geomap.h"
-#include "tdvms/catalog.h"
-#include "tdvms/stationdates.h"
 
 namespace skg {
 
@@ -45,10 +40,6 @@ using namespace mapdata;
 
 namespace {
 
-const QString kMinMag = QStringLiteral("map/minMagnitude");
-const QString kWindow = QStringLiteral("map/window");
-const QString kSpeed = QStringLiteral("map/speed");
-const QString kLayers = QStringLiteral("map/layers");
 // How many earthquakes of an area are listed for ticking.
 constexpr int kAreaRows = 300;
 
@@ -139,7 +130,7 @@ void YearHistogram::paintEvent(QPaintEvent *) {
     const int year = first_ + int(k);
     const double h =
         std::max(2.0, double(height()) * counts_[k] / std::max(1, top));
-    p.setBrush(year == year_                                ? now
+    p.setBrush(year == year_                           ? now
                : year >= windowFirst_ && year <= year_ ? in
                                                        : out);
     p.drawRect(QRectF(k * w, height() - h, std::max(1.0, w - gap), h));
@@ -171,7 +162,8 @@ bool YearHistogram::event(QEvent *e) {
 // ---- the page ----
 
 MapPage::MapPage(AppContext ctx, QWidget *parent)
-    : QWidget(parent), ctx_(ctx) {
+    : QWidget(parent), ctx_(ctx), svc_(&ctx.api->map()),
+      quakes_(svc_->quakes()), stations_(svc_->stations()) {
   setObjectName(QStringLiteral("mapPage"));
   Theme *theme = ctx_.theme ? ctx_.theme : Theme::current();
 
@@ -297,9 +289,9 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
   dateBox->addWidget(date_);
   dateBox->addWidget(shown_);
   controls->addLayout(dateBox);
-  for (auto [label, box] : {std::pair<QLabel *, QComboBox *>{windowLabel_,
-                                                             window_},
-                            {speedLabel_, speed_}}) {
+  for (auto [label, box] :
+       {std::pair<QLabel *, QComboBox *>{windowLabel_, window_},
+        {speedLabel_, speed_}}) {
     auto *l = new QVBoxLayout;
     l->setSpacing(2);
     l->addWidget(label);
@@ -397,22 +389,15 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
   layout->setContentsMargins(0, 0, 0, 0);
   layout->addWidget(scroll);
 
-  // ---- settings ----
-  QSettings *s = ctx_.settings;
-  minMag_->setValue(s ? s->value(kMinMag, 4.0).toDouble() : 4.0);
-  window_->setCurrentIndex(std::max(
-      0, window_->findData(s ? s->value(kWindow, int(Window::LastFiveYears))
-                                   .toInt()
-                             : int(Window::LastFiveYears))));
-  speed_->setCurrentIndex(
-      std::max(0, speed_->findData(s ? s->value(kSpeed, 1.0).toDouble() : 1.0)));
-  if (s) {
-    const QString layers = s->value(kLayers, QStringLiteral("qsfc")).toString();
-    quakeChip_->setChecked(layers.contains(QLatin1Char('q')));
-    stationChip_->setChecked(layers.contains(QLatin1Char('s')));
-    faultChip_->setChecked(layers.contains(QLatin1Char('f')));
-    countryChip_->setChecked(layers.contains(QLatin1Char('c')));
-  }
+  // ---- the view, as remembered ----
+  const api::MapService::View v = svc_->view();
+  minMag_->setValue(v.minMag);
+  window_->setCurrentIndex(std::max(0, window_->findData(int(v.window))));
+  speed_->setCurrentIndex(std::max(0, speed_->findData(v.speed)));
+  quakeChip_->setChecked(v.layers.contains(QLatin1Char('q')));
+  stationChip_->setChecked(v.layers.contains(QLatin1Char('s')));
+  faultChip_->setChecked(v.layers.contains(QLatin1Char('f')));
+  countryChip_->setChecked(v.layers.contains(QLatin1Char('c')));
   map_->setWindow(window());
   map_->setSpeed(speed());
   map_->setMinMagnitude(minMag_->value());
@@ -423,44 +408,28 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
   connect(pick_, &QPushButton::toggled, this, [this](bool on) {
     map_->setTool(on ? QuakeMap::Tool::Pick : QuakeMap::Tool::Area);
   });
-  const auto saveLayers = [this] {
+  const auto layersChanged = [this] {
     map_->setLayers(quakeChip_->isChecked(), stationChip_->isChecked());
     map_->setBaseLayers(countryChip_->isChecked(), faultChip_->isChecked());
-    if (ctx_.settings) {
-      QString l;
-      if (quakeChip_->isChecked())
-        l += QLatin1Char('q');
-      if (stationChip_->isChecked())
-        l += QLatin1Char('s');
-      if (faultChip_->isChecked())
-        l += QLatin1Char('f');
-      if (countryChip_->isChecked())
-        l += QLatin1Char('c');
-      ctx_.settings->setValue(kLayers, l);
-    }
+    saveView();
     refreshTime();
   };
   for (QPushButton *b : {quakeChip_, stationChip_, faultChip_, countryChip_})
-    connect(b, &QPushButton::toggled, this, saveLayers);
+    connect(b, &QPushButton::toggled, this, layersChanged);
   connect(minMag_, &QDoubleSpinBox::valueChanged, this, [this](double m) {
-    if (ctx_.settings)
-      ctx_.settings->setValue(kMinMag, m);
+    saveView();
     map_->setMinMagnitude(m);
     refreshFilter();
   });
-  connect(clear_, &QPushButton::clicked, this, [this] {
-    selected_.clear();
-    setArea(std::nullopt);
-    refreshSelection();
-  });
+  connect(clear_, &QPushButton::clicked, svc_, &api::MapService::clear);
   connect(fit_, &QPushButton::clicked, map_, &QuakeMap::fitData);
   connect(map_, &QuakeMap::quakeClicked, this, &MapPage::toggleQuake);
   connect(map_, &QuakeMap::areaDrawn, this,
           [this](const GeoBox &b) { setArea(b); });
   connect(hist_, &YearHistogram::yearClicked, this, [this](int year) {
-    const double end = double(
-        QDateTime(QDate(year, 12, 31), QTime(23, 59, 59), QTimeZone::UTC)
-            .toSecsSinceEpoch());
+    const double end =
+        double(QDateTime(QDate(year, 12, 31), QTime(23, 59, 59), QTimeZone::UTC)
+                   .toSecsSinceEpoch());
     setTime(std::min(end, dayEnd(slider_->maximum())));
   });
   connect(slider_, &QSlider::valueChanged, this, [this](int day) {
@@ -468,15 +437,13 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
       setTime(dayEnd(day));
   });
   connect(window_, &QComboBox::currentIndexChanged, this, [this] {
-    if (ctx_.settings)
-      ctx_.settings->setValue(kWindow, int(window()));
+    saveView();
     map_->setWindow(window());
     refreshTime();
     refreshArea();
   });
   connect(speed_, &QComboBox::currentIndexChanged, this, [this] {
-    if (ctx_.settings)
-      ctx_.settings->setValue(kSpeed, speed());
+    saveView();
     map_->setSpeed(speed());
   });
   timer_.setInterval(50);
@@ -490,14 +457,18 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
           [this](QListWidgetItem *item) {
             const int i = item->data(Qt::UserRole).toInt();
             const bool on = item->checkState() == Qt::Checked;
-            if (on != selected_.contains(i))
+            if (on != svc_->picks().contains(i))
               toggleQuake(i);
           });
-  if (ctx_.study)
-    connect(ctx_.study, &study::StudyStore::changed, this, [this] {
-      if (shownOnce_ && studyKey() != loadedKey_)
-        reload();
-    });
+  // What the service holds, drawn.
+  connect(svc_, &api::MapService::loaded, this, &MapPage::takeData);
+  connect(svc_, &api::MapService::loadingChanged, this, &MapPage::retranslate);
+  connect(svc_, &api::MapService::picksChanged, this,
+          &MapPage::refreshSelection);
+  connect(svc_, &api::MapService::areaChanged, this, [this] {
+    map_->setArea(svc_->area());
+    refreshArea();
+  });
   if (ctx_.nav)
     connect(ctx_.nav, &Navigator::requested, this,
             [this](const QString &id, const QVariantMap &args) {
@@ -510,10 +481,37 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
   if (theme)
     connect(theme, &Theme::changed, this, [this] { retranslate(); });
 
+  map_->setData(quakes_.get(), stations_.get());
+  map_->setArea(svc_->area());
+  if (svc_->started())
+    takeData();
   retranslate();
   refreshSelection();
   refreshArea();
 }
+
+void MapPage::saveView() {
+  api::MapService::View v;
+  v.minMag = minMag_->value();
+  v.window = window();
+  v.speed = speed();
+  v.layers.clear();
+  if (quakeChip_->isChecked())
+    v.layers += QLatin1Char('q');
+  if (stationChip_->isChecked())
+    v.layers += QLatin1Char('s');
+  if (faultChip_->isChecked())
+    v.layers += QLatin1Char('f');
+  if (countryChip_->isChecked())
+    v.layers += QLatin1Char('c');
+  svc_->setView(v);
+}
+
+QString MapPage::source() const { return svc_->source(); }
+
+QList<int> MapPage::selection() const { return svc_->picks(); }
+
+std::optional<GeoBox> MapPage::area() const { return svc_->area(); }
 
 void MapPage::showEvent(QShowEvent *e) {
   QWidget::showEvent(e);
@@ -521,128 +519,35 @@ void MapPage::showEvent(QShowEvent *e) {
     return;
   shownOnce_ = true;
   // Read when first shown, not while the application starts.
-  QTimer::singleShot(0, this, [this] { reload(); });
-}
-
-QString MapPage::studyKey() const {
-  if (!ctx_.study || !ctx_.study->isOpen())
-    return QStringLiteral("builtin");
-  const study::Study &s = ctx_.study->study();
-  QString key = s.catalog.isEmpty()
-                    ? QStringLiteral("builtin")
-                    : s.catalogPath() + QLatin1Char('|') +
-                          QString::number(s.catalogUtcOffsetHours);
-  for (const study::ExtraStation &x : s.extraStations)
-    key += QLatin1Char('|') + x.network + QLatin1Char('.') + x.code;
-  return key;
-}
-
-void MapPage::reload(bool wait) {
-  const QString key = studyKey();
-  loadedKey_ = key;
-  // The stations: quick to read.
-  QList<study::ExtraStation> extra;
-  if (ctx_.study && ctx_.study->isOpen())
-    extra = ctx_.study->study().extraStations;
-  stations_ = mapStations(tdvms::loadStations(),
-                          tdvms::StationDates::shared(), extra);
-  const bool studyCatalog = ctx_.study && ctx_.study->isOpen() &&
-                            !ctx_.study->study().catalog.isEmpty();
-  if (!studyCatalog) {
-    const study::BuiltInCatalog b = study::builtInCatalog();
-    take(study::builtInEvents(),
-         tr("built-in list (M ≥ %1 · %2–%3)")
-             .arg(b.minMagnitude, 0, 'f', 1)
-             .arg(b.first.year())
-             .arg(b.last.year()));
-    return;
-  }
-  const study::Study &s = ctx_.study->study();
-  const QString path = s.catalogPath();
-  const double offset = s.catalogUtcOffsetHours;
-  const QString name = QFileInfo(path).fileName();
-  const auto read = [path, offset] {
-    return analysis::loadEvents(path, offset);
-  };
-  if (wait || !ctx_.jobs) {
-    try {
-      take(read(), tr("the study's catalog (%1)").arg(name));
-    } catch (const std::exception &e) {
-      take(study::builtInEvents(),
-           tr("built-in list: the study's catalog cannot be read (%1)")
-               .arg(QString::fromUtf8(e.what())));
-    }
-    return;
-  }
-  // A dense catalog takes seconds to read: as a job.
-  loading_ = true;
-  retranslate();
-  auto result = std::make_shared<std::vector<analysis::Event>>();
-  auto error = std::make_shared<QString>();
-  QPointer<MapPage> self(this);
-  Job *job = ctx_.jobs->add(new TaskJob(
-      tr("Read the map's catalog"), QStringLiteral("map"), name,
-      [read, result, error](TaskContext &ctx) -> int {
-        try {
-          *result = read();
-          ctx.log(QStringLiteral("%1 events").arg(result->size()));
-          return 0;
-        } catch (const std::exception &e) {
-          *error = QString::fromUtf8(e.what());
-          ctx.log(*error);
-          return 1;
-        }
-      }));
-  connect(job, &Job::stateChanged, this, [self, job, result, error, name, key] {
-    if (!self || job->state() == Job::State::Running ||
-        job->state() == Job::State::Queued)
-      return;
-    if (self->loadedKey_ != key)
-      return; // a later reload took over
-    self->loading_ = false;
-    if (error->isEmpty() && job->state() == Job::State::Done)
-      self->take(std::move(*result),
-                 tr("the study's catalog (%1)").arg(name));
-    else
-      self->take(study::builtInEvents(),
-                 tr("built-in list: the study's catalog cannot be read (%1)")
-                     .arg(error->isEmpty() ? tr("stopped") : *error));
+  QTimer::singleShot(0, this, [this] {
+    if (!svc_->started())
+      svc_->load();
   });
 }
 
-void MapPage::take(std::vector<analysis::Event> events,
-                   const QString &source) {
+void MapPage::reload(bool wait) { svc_->load(wait); }
+
+void MapPage::takeData() {
   setPlaying(false);
-  // Keep the selection across a reload where the same earthquakes are there.
-  QStringList keep;
-  for (int i : std::as_const(selected_))
-    keep << quakes_.id[size_t(i)];
-  quakes_ = QuakeSet::from(std::move(events));
-  sourceText_ = source;
-  selected_.clear();
-  for (const QString &id : std::as_const(keep)) {
-    const int i = quakes_.indexOf(id);
-    if (i >= 0)
-      selected_ << i;
-  }
-  map_->setData(&quakes_, &stations_);
-  map_->setSelection(QSet<int>(selected_.begin(), selected_.end()));
+  quakes_ = svc_->quakes();
+  stations_ = svc_->stations();
+  map_->setData(quakes_.get(), stations_.get());
   {
     const QSignalBlocker block(slider_);
-    if (quakes_.empty()) {
+    if (quakes_->empty()) {
       slider_->setRange(0, 0);
     } else {
-      slider_->setRange(int(std::floor(quakes_.epoch.front() / 86400.0)),
-                        int(std::floor(quakes_.epoch.back() / 86400.0)));
+      slider_->setRange(int(std::floor(quakes_->epoch.front() / 86400.0)),
+                        int(std::floor(quakes_->epoch.back() / 86400.0)));
     }
   }
-  first_->setText(quakes_.empty() ? QString()
-                                  : QString::number(quakes_.firstYear));
-  last_->setText(quakes_.empty() ? QString()
-                                 : QString::number(quakes_.lastYear));
+  first_->setText(quakes_->empty() ? QString()
+                                   : QString::number(quakes_->firstYear));
+  last_->setText(quakes_->empty() ? QString()
+                                  : QString::number(quakes_->lastYear));
   map_->fitData();
   refreshFilter();
-  setTime(quakes_.empty() ? 0 : dayEnd(slider_->maximum()));
+  setTime(quakes_->empty() ? 0 : dayEnd(slider_->maximum()));
   refreshSelection();
   retranslate();
 }
@@ -669,7 +574,7 @@ void MapPage::setPlaying(bool on) {
   if (on == timer_.isActive())
     return;
   if (on) {
-    if (quakes_.empty())
+    if (quakes_->empty())
       return;
     // From the start again when at the end.
     if (slider_->value() >= slider_->maximum())
@@ -697,13 +602,7 @@ void MapPage::step() {
 }
 
 void MapPage::refreshFilter() {
-  const double m = minMag_->value();
-  const int n = quakes_.size();
-  cumulative_.assign(size_t(n + 1), 0);
-  for (int i = 0; i < n; ++i)
-    cumulative_[size_t(i + 1)] =
-        cumulative_[size_t(i)] + (quakes_.mag[size_t(i)] >= m ? 1 : 0);
-  hist_->setCounts(quakes_.firstYear, yearHistogram(quakes_, m));
+  hist_->setCounts(quakes_->firstYear, svc_->yearCounts(minMag_->value()));
   refreshTime();
   refreshArea();
 }
@@ -715,21 +614,14 @@ void MapPage::refreshTime() {
                                QLatin1String("tr")
                            ? QLocale::Turkish
                            : QLocale::English);
-  date_->setText(quakes_.empty()
+  date_->setText(quakes_->empty()
                      ? QStringLiteral("—")
                      : locale.toString(at.date(), QStringLiteral("MMM yyyy")));
   const double from = windowStart(t_, window());
-  const auto [b, e] = quakes_.range(from, t_);
-  const int nq =
-      quakeChip_->isChecked() && !cumulative_.empty()
-          ? cumulative_[size_t(e)] - cumulative_[size_t(b)]
-          : 0;
-  int ns = 0;
-  if (stationChip_->isChecked()) {
-    const qint64 day = at.date().toJulianDay();
-    for (const MapStation &s : stations_)
-      ns += s.at(day) != Operating::No ? 1 : 0;
-  }
+  const int nq = quakeChip_->isChecked()
+                     ? svc_->quakesShown(t_, window(), minMag_->value())
+                     : 0;
+  const int ns = stationChip_->isChecked() ? svc_->stationsShown(t_) : 0;
   shown_->setText(tr("%n earthquake(s)", nullptr, nq) + QStringLiteral(" · ") +
                   tr("%n station(s) shown", nullptr, ns));
   const int windowFirst =
@@ -737,60 +629,47 @@ void MapPage::refreshTime() {
                                 qint64(std::max(from, -6.0e10)), QTimeZone::UTC)
                                 .date()
                                 .year()
-                          : quakes_.firstYear;
+                          : quakes_->firstYear;
   hist_->setPosition(at.date().year(), windowFirst);
 }
 
-void MapPage::toggleQuake(int index) {
-  if (index < 0 || index >= quakes_.size())
-    return;
-  if (selected_.contains(index))
-    selected_.removeAll(index);
-  else
-    selected_ << index;
-  refreshSelection();
-}
+void MapPage::toggleQuake(int index) { svc_->togglePick(index); }
 
-void MapPage::setArea(const std::optional<GeoBox> &box) {
-  area_ = box;
-  map_->setArea(box);
-  refreshArea();
-}
+void MapPage::setArea(const std::optional<GeoBox> &box) { svc_->setArea(box); }
 
 void MapPage::refreshSelection() {
-  map_->setSelection(QSet<int>(selected_.begin(), selected_.end()));
-  selCard_->setHint(tr("(%1)").arg(selected_.size()));
-  selEmpty_->setVisible(selected_.isEmpty());
-  addCases_->setEnabled(!selected_.isEmpty());
+  const QList<int> picks = svc_->picks();
+  map_->setSelection(QSet<int>(picks.begin(), picks.end()));
+  selCard_->setHint(tr("(%1)").arg(picks.size()));
+  selEmpty_->setVisible(picks.isEmpty());
+  addCases_->setEnabled(!picks.isEmpty());
   // The rows again (a selection is short).
   while (QLayoutItem *item = selRowsLayout_->takeAt(0)) {
     delete item->widget();
     delete item;
   }
-  for (int i : std::as_const(selected_)) {
+  const QuakeSet &q = *quakes_;
+  for (int i : picks) {
     const size_t k = size_t(i);
     auto *row = new QFrame(selRows_);
     row->setObjectName(QStringLiteral("selectedQuake"));
     auto *rl = new QHBoxLayout(row);
     rl->setContentsMargins(0, 8, 0, 8);
     rl->setSpacing(12);
-    auto *pill = new QLabel(
-        tr("M %1").arg(double(quakes_.mag[k]), 0, 'f', 1), row);
+    auto *pill = new QLabel(tr("M %1").arg(double(q.mag[k]), 0, 'f', 1), row);
     pill->setObjectName(QStringLiteral("magPill"));
     auto *text = new QVBoxLayout;
     text->setSpacing(1);
-    auto *place = new QLabel(quakes_.place[k].isEmpty() ? tr("(no place name)")
-                                                        : quakes_.place[k],
-                             row);
+    auto *place = new QLabel(
+        q.place[k].isEmpty() ? tr("(no place name)") : q.place[k], row);
     place->setObjectName(QStringLiteral("selectedPlace"));
-    const NearCount near = stationsNear(stations_, quakes_.lat[k],
-                                        quakes_.lon[k], quakes_.epoch[k]);
-    auto *line = new QLabel(
-        tr("%1 UTC · %2 km · operating stations within 100 km: %3")
-            .arg(utc(quakes_.epoch[k]))
-            .arg(double(quakes_.depth[k]), 0, 'f', 1)
-            .arg(near.text()),
-        row);
+    const NearCount near = svc_->near(i);
+    auto *line =
+        new QLabel(tr("%1 UTC · %2 km · operating stations within 100 km: %3")
+                       .arg(utc(q.epoch[k]))
+                       .arg(double(q.depth[k]), 0, 'f', 1)
+                       .arg(near.text()),
+                   row);
     line->setObjectName(QStringLiteral("mapNote"));
     line->setWordWrap(true);
     text->addWidget(place);
@@ -800,8 +679,7 @@ void MapPage::refreshSelection() {
     ui::setCompact(remove);
     remove->setAccessibleName(tr("Remove from the selection"));
     remove->setToolTip(tr("Remove from the selection"));
-    connect(remove, &QPushButton::clicked, this,
-            [this, i] { toggleQuake(i); });
+    connect(remove, &QPushButton::clicked, this, [this, i] { toggleQuake(i); });
     rl->addWidget(pill, 0, Qt::AlignTop);
     rl->addLayout(text, 1);
     rl->addWidget(remove, 0, Qt::AlignTop);
@@ -811,46 +689,45 @@ void MapPage::refreshSelection() {
   const QSignalBlocker block(areaList_);
   for (int r = 0; r < areaList_->count(); ++r) {
     QListWidgetItem *item = areaList_->item(r);
-    item->setCheckState(selected_.contains(item->data(Qt::UserRole).toInt())
+    item->setCheckState(picks.contains(item->data(Qt::UserRole).toInt())
                             ? Qt::Checked
                             : Qt::Unchecked);
   }
 }
 
 void MapPage::refreshArea() {
-  areaEmpty_->setVisible(!area_);
-  areaBody_->setVisible(bool(area_));
-  useFilter_->setEnabled(bool(area_));
-  if (!area_) {
+  const std::optional<GeoBox> area = svc_->area();
+  areaEmpty_->setVisible(!area);
+  areaBody_->setVisible(bool(area));
+  useFilter_->setEnabled(bool(area));
+  if (!area) {
     areaList_->clear();
     return;
   }
-  const GeoBox &b = *area_;
-  tileValue_[0]->setText(tr("%1–%2° N")
-                             .arg(b.latMin, 0, 'f', 2)
-                             .arg(b.latMax, 0, 'f', 2));
-  tileValue_[1]->setText(tr("%1–%2° E")
-                             .arg(b.lonMin, 0, 'f', 2)
-                             .arg(b.lonMax, 0, 'f', 2));
-  const std::vector<int> in =
-      quakesInBox(quakes_, b, t_, window(), minMag_->value());
+  const GeoBox &b = *area;
+  tileValue_[0]->setText(
+      tr("%1–%2° N").arg(b.latMin, 0, 'f', 2).arg(b.latMax, 0, 'f', 2));
+  tileValue_[1]->setText(
+      tr("%1–%2° E").arg(b.lonMin, 0, 'f', 2).arg(b.lonMax, 0, 'f', 2));
+  const std::vector<int> in = svc_->quakesIn(b, t_, window(), minMag_->value());
   tileValue_[2]->setText(QString::number(in.size()));
-  tileValue_[3]->setText(QString::number(stationsInBox(stations_, b)));
+  tileValue_[3]->setText(QString::number(svc_->stationsIn(b)));
+  const QList<int> picks = svc_->picks();
+  const QuakeSet &q = *quakes_;
   const QSignalBlocker block(areaList_);
   areaList_->clear();
   const int shown = std::min<int>(kAreaRows, int(in.size()));
   for (int r = 0; r < shown; ++r) {
     const size_t k = size_t(in[size_t(r)]);
-    auto *item = new QListWidgetItem(
-        QStringLiteral("M %1   %2   %3")
-            .arg(double(quakes_.mag[k]), 0, 'f', 1)
-            .arg(utc(quakes_.epoch[k], "yyyy-MM-dd"))
-            .arg(quakes_.place[k]),
-        areaList_);
+    auto *item = new QListWidgetItem(QStringLiteral("M %1   %2   %3")
+                                         .arg(double(q.mag[k]), 0, 'f', 1)
+                                         .arg(utc(q.epoch[k], "yyyy-MM-dd"))
+                                         .arg(q.place[k]),
+                                     areaList_);
     item->setData(Qt::UserRole, in[size_t(r)]);
     item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
-    item->setCheckState(selected_.contains(in[size_t(r)]) ? Qt::Checked
-                                                          : Qt::Unchecked);
+    item->setCheckState(picks.contains(in[size_t(r)]) ? Qt::Checked
+                                                      : Qt::Unchecked);
   }
   areaNote_->setText(
       (int(in.size()) > shown
@@ -861,38 +738,34 @@ void MapPage::refreshArea() {
 }
 
 void MapPage::addAsCases() {
-  if (selected_.isEmpty())
-    return;
-  if (!ctx_.study || !ctx_.study->isOpen()) {
-    QMessageBox box(QMessageBox::Information, tr("Add as cases"),
-                    tr("Cases belong to a study. Make a new study (or open "
-                       "one) first; then pick the earthquakes again and add "
-                       "them."),
-                    QMessageBox::Cancel, this);
-    QPushButton *make = box.addButton(tr("New study…"), QMessageBox::AcceptRole);
-    box.setObjectName(QStringLiteral("needStudy"));
-    box.exec();
-    if (box.clickedButton() == make && ctx_.nav)
-      ctx_.nav->show(kNavNewStudy);
+  QVariantList events;
+  api::Error error;
+  if (svc_->casesArgs(&events, &error)) {
+    if (ctx_.nav)
+      ctx_.nav->show(QStringLiteral("cases"),
+                     {{QStringLiteral("addEvents"), events}});
     return;
   }
-  QList<int> order = selected_;
-  std::sort(order.begin(), order.end(), [this](int a, int b) {
-    return quakes_.epoch[size_t(a)] < quakes_.epoch[size_t(b)];
-  });
-  QVariantList events;
-  for (int i : std::as_const(order))
-    events << quakes_.eventArgs(i);
-  if (ctx_.nav)
-    ctx_.nav->show(QStringLiteral("cases"),
-                   {{QStringLiteral("addEvents"), events}});
+  if (error.code != api::errors::kNoStudy)
+    return; // nothing picked
+  QMessageBox box(QMessageBox::Information, tr("Add as cases"),
+                  tr("Cases belong to a study. Make a new study (or open "
+                     "one) first; then pick the earthquakes again and add "
+                     "them."),
+                  QMessageBox::Cancel, this);
+  QPushButton *make = box.addButton(tr("New study…"), QMessageBox::AcceptRole);
+  box.setObjectName(QStringLiteral("needStudy"));
+  box.exec();
+  if (box.clickedButton() == make && ctx_.nav)
+    ctx_.nav->show(kNavNewStudy);
 }
 
 void MapPage::useAsCatalogFilter() {
-  if (!area_ || !ctx_.nav)
+  const std::optional<GeoBox> area = svc_->area();
+  if (!area || !ctx_.nav)
     return;
   ctx_.nav->show(QStringLiteral("analysis.catalog"),
-                 {{QStringLiteral("area"), area_->toArgs()}});
+                 {{QStringLiteral("area"), area->toArgs()}});
 }
 
 void MapPage::changeEvent(QEvent *e) {
@@ -903,8 +776,8 @@ void MapPage::changeEvent(QEvent *e) {
 
 void MapPage::retranslate() {
   mapCard_->setTitle(tr("Earthquakes and stations"));
-  mapCard_->setHint(loading_ ? tr("Reading the study's catalog…")
-                             : tr("Catalog: %1").arg(sourceText_));
+  mapCard_->setHint(svc_->loading() ? tr("Reading the study's catalog…")
+                                    : tr("Catalog: %1").arg(svc_->source()));
   pick_->setText(tr("Pick one by one"));
   draw_->setText(tr("Draw an area"));
   quakeChip_->setText(tr("● Earthquakes"));
@@ -988,9 +861,8 @@ void MapPage::retranslate() {
               tr("Shows or hides the stations: those operating at the time "
                  "bar's date, filled; those whose dates are not known, "
                  "hollow."));
-  ui::setHelp(faultChip_,
-              tr("Shows or hides the fault layer shipped with the "
-                 "application (EFSM20 seismogenic sources)."));
+  ui::setHelp(faultChip_, tr("Shows or hides the fault layer shipped with the "
+                             "application (EFSM20 seismogenic sources)."));
   ui::setHelp(countryChip_, tr("Shows or hides the country outlines."));
   ui::setHelp(minMag_, tr("Only earthquakes of at least this magnitude are "
                           "drawn, counted and listed."));

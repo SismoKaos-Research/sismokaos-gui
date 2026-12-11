@@ -14,11 +14,8 @@
 #include <QVariantMap>
 #include <QWidget>
 
-#include <vector>
-
-#include "analysis/events.h"
+#include "api/catalogservice.h"
 #include "core/module.h"
-#include "modules/analysis/analysismodule.h"
 
 class QCheckBox;
 class QComboBox;
@@ -44,23 +41,20 @@ class CatalogEventsModel : public QAbstractTableModel {
 public:
   enum Column { Time, Lat, Lon, Depth, Mag, Place, ColumnCount };
   explicit CatalogEventsModel(QObject *parent = nullptr);
-  void setEvents(std::vector<analysis::Event> events);
+  void setEvents(api::CatalogEvents events);
   int rowCount(const QModelIndex &parent = {}) const override;
   int columnCount(const QModelIndex &parent = {}) const override;
   QVariant data(const QModelIndex &index, int role) const override;
   QVariant headerData(int section, Qt::Orientation o, int role) const override;
 
 private:
-  std::vector<analysis::Event> events_;
+  api::CatalogEvents events_;
 };
 
 class CatalogStep : public QWidget {
   Q_OBJECT
 public:
-  // `shared` null: the step makes the one the other steps share.
-  CatalogStep(AppContext ctx, AnalysisShared *shared,
-              QWidget *parent = nullptr);
-  AnalysisShared *shared() const { return shared_; }
+  explicit CatalogStep(AppContext ctx, QWidget *parent = nullptr);
 
   // The filter the fields describe.
   CatalogFilter filter() const;
@@ -78,7 +72,8 @@ protected:
 private:
   void retranslate();
   void loadSettings();
-  void saveSettings();
+  // The fields from the service's filter.
+  void loadFilter();
   void applyStudyInputs();
   void pushCatalog();
   void apply();
@@ -88,7 +83,7 @@ private:
   void exportCsv();
 
   AppContext ctx_;
-  AnalysisShared *shared_;
+  api::CatalogService *cat_;
   StudyInputsBar *studyBar_;
   StepStrip *strip_;
   QPushButton *toIndicators_, *toRegions_;

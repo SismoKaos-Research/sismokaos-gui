@@ -5,10 +5,7 @@
 
 #include <QWidget>
 
-#include <memory>
-
-#include "core/module.h"
-#include "modules/analysis/analysismodule.h"
+#include "api/catalogservice.h"
 
 class QComboBox;
 class QDateEdit;
@@ -25,8 +22,7 @@ class FigureView;
 class FiguresPane : public QWidget {
   Q_OBJECT
 public:
-  FiguresPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
-              QWidget *parent = nullptr);
+  explicit FiguresPane(api::CatalogService *cat, QWidget *parent = nullptr);
   void refresh();
 
 protected:
@@ -39,9 +35,10 @@ private:
   void exportShown(bool svg);
   void exportAllDaily();
   void updateControls();
+  // The figure the controls describe.
+  api::CatalogService::Figure figure() const;
 
-  AppContext ctx_;
-  std::shared_ptr<AnalysisState> state_;
+  api::CatalogService *cat_;
   QComboBox *column_, *mode_, *channel_;
   QDateEdit *day_;
   QSpinBox *windowDays_, *dpi_;

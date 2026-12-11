@@ -4,10 +4,7 @@
 
 #include <QWidget>
 
-#include <memory>
-
-#include "core/module.h"
-#include "modules/analysis/analysismodule.h"
+#include "api/catalogservice.h"
 
 class QLabel;
 class QPushButton;
@@ -21,8 +18,7 @@ class NpyModel;
 class LabelsPane : public QWidget {
   Q_OBJECT
 public:
-  LabelsPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
-             QWidget *parent = nullptr);
+  explicit LabelsPane(api::CatalogService *cat, QWidget *parent = nullptr);
   void refresh();
 
 protected:
@@ -32,8 +28,7 @@ private:
   void retranslate();
   void run();
 
-  AppContext ctx_;
-  std::shared_ptr<AnalysisState> state_;
+  api::CatalogService *cat_;
   QLabel *info_, *result_;
   QDoubleSpinBox *winSec_;
   QPushButton *run_;

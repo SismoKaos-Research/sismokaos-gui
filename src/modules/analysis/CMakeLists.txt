@@ -9,7 +9,7 @@ qt_add_library(skg_mod_analysis STATIC
   gridpane.cpp       gridpane.h
   regionspane.cpp    regionspane.h
 )
-target_link_libraries(skg_mod_analysis PUBLIC skg_core skg_analysis skg_cbi skg_study skg_studyui skg_jobs skg_mod_features PRIVATE skg_warnings)
+target_link_libraries(skg_mod_analysis PUBLIC skg_core skg_analysis skg_cbi skg_study skg_studyui skg_jobs skg_api skg_mod_features PRIVATE skg_warnings)
 list(APPEND SKG_MODULE_TARGETS skg_mod_analysis)
 list(APPEND SKG_TRANSLATED_TARGETS skg_mod_analysis)
 set(SKG_MODULE_TARGETS ${SKG_MODULE_TARGETS} PARENT_SCOPE)

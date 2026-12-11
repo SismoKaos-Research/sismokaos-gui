@@ -164,8 +164,8 @@ void QuakeMap::project() const {
 
 void QuakeMap::buildSprites(qreal dpr) {
   Theme *t = Theme::current();
-  const QColor grey = t ? t->color(QStringLiteral("neutralText"))
-                        : QColor(0x47, 0x55, 0x69);
+  const QColor grey =
+      t ? t->color(QStringLiteral("neutralText")) : QColor(0x47, 0x55, 0x69);
   const QColor orange =
       t ? t->color(QStringLiteral("orange")) : QColor(0xea, 0x58, 0x0c);
   const QColor station =
@@ -207,14 +207,14 @@ void QuakeMap::buildSprites(qreal dpr) {
     fill.setAlphaF(0.75f);
     p.setPen(QPen(rim, 0.6));
     p.setBrush(fill);
-    p.drawPolygon(triangle(QPointF(kStationCell / 2, kStationCell / 2 + 0.6),
-                           kStationR));
+    p.drawPolygon(
+        triangle(QPointF(kStationCell / 2, kStationCell / 2 + 0.6), kStationR));
     QColor line = station;
     line.setAlphaF(0.75f);
     p.setPen(QPen(line, 0.9));
     p.setBrush(Qt::NoBrush);
-    p.drawPolygon(triangle(
-        QPointF(kStationCell * 1.5, kStationCell / 2 + 0.6), kStationR));
+    p.drawPolygon(triangle(QPointF(kStationCell * 1.5, kStationCell / 2 + 0.6),
+                           kStationR));
   }
   stationSprites_ = st;
 }
@@ -351,7 +351,8 @@ void QuakeMap::paintLayers(QPainter &p) {
       if (i < 0 || i >= quakes_->size())
         continue;
       const QPointF &at = quakePx_[size_t(i)];
-      const double r = std::max(3.0, mapdata::quakeRadius(quakes_->mag[size_t(i)])) + 2;
+      const double r =
+          std::max(3.0, mapdata::quakeRadius(quakes_->mag[size_t(i)])) + 2;
       p.setPen(QPen(halo, 4.5));
       p.drawEllipse(at, r, r);
       p.setPen(QPen(strong, 2.2));
@@ -389,7 +390,8 @@ int QuakeMap::quakeAt(const QPointF &px) const {
       continue;
     const QPointF d = quakePx_[k] - px;
     const double dist = std::hypot(d.x(), d.y());
-    const double reach = std::max(mapdata::quakeRadius(quakes_->mag[k]), 2.5) + 3.0;
+    const double reach =
+        std::max(mapdata::quakeRadius(quakes_->mag[k]), 2.5) + 3.0;
     // Later ones are drawn over earlier ones: ties go to the later.
     if (dist <= reach && dist <= bestD) {
       bestD = dist;
@@ -451,7 +453,7 @@ void QuakeMap::mouseMoveEvent(QMouseEvent *e) {
   }
   GeoMap::mouseMoveEvent(e);
   if (!isPanning() && e->buttons() == Qt::NoButton)
-    setCursor(tool_ == Tool::Area          ? Qt::CrossCursor
+    setCursor(tool_ == Tool::Area           ? Qt::CrossCursor
               : quakeAt(e->position()) >= 0 ? Qt::PointingHandCursor
                                             : Qt::ArrowCursor);
 }

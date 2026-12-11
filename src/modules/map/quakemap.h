@@ -23,7 +23,7 @@
 #include <optional>
 #include <vector>
 
-#include "modules/map/mapdata.h"
+#include "api/mapservice.h"
 #include "studyui/geomap.h"
 
 namespace skg {
@@ -98,8 +98,7 @@ private:
   qreal spriteDpr_ = 0;
   QColor spriteInk_[3];
   // Frame buffers, reused.
-  std::vector<QPainter::PixmapFragment> greyFrags_, orangeFrags_,
-      stationFrags_;
+  std::vector<QPainter::PixmapFragment> greyFrags_, orangeFrags_, stationFrags_;
   QImage dotLayer_; // the small earthquakes of a frame
   std::vector<int> rings_;
 

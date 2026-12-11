@@ -3,6 +3,8 @@
 #include <QPaintEvent>
 #include <QPainter>
 
+#include <algorithm>
+
 namespace skg {
 
 FigureView::FigureView(QWidget *parent) : QWidget(parent) {
@@ -13,50 +15,38 @@ FigureView::FigureView(QWidget *parent) : QWidget(parent) {
   setPalette(pal);
 }
 
-void FigureView::setFigure(const analysis::DrawFn &draw, const QSize &natural) {
-  draw_ = draw;
-  natural_ = natural;
+void FigureView::setFile(const QString &path) {
+  setImage(path.isEmpty() ? QImage() : QImage(path));
+}
+
+void FigureView::setImage(const QImage &image) {
+  image_ = image;
   update();
 }
 
 void FigureView::clearFigure() {
-  draw_ = nullptr;
+  image_ = QImage();
   update();
-}
-
-QImage FigureView::render(double scale) const {
-  if (!draw_)
-    return {};
-  return analysis::renderImage(natural_ * scale, draw_);
-}
-
-bool FigureView::exportPng(const QString &path, double scale) const {
-  const QImage img = render(scale);
-  return !img.isNull() && img.save(path, "PNG");
-}
-
-bool FigureView::exportSvg(const QString &path) const {
-  return draw_ && analysis::renderSvg(path, natural_, draw_);
 }
 
 void FigureView::paintEvent(QPaintEvent *) {
   QPainter p(this);
   p.fillRect(rect(), Qt::white);
-  if (!draw_) {
+  if (image_.isNull()) {
     p.setPen(Qt::gray);
     p.drawText(rect(), Qt::AlignCenter, tr("No figure yet."));
     return;
   }
-  // Fit the natural aspect into the widget.
-  const double s = std::min(double(width()) / natural_.width(),
-                            double(height()) / natural_.height());
-  const QSizeF size(natural_.width() * s, natural_.height() * s);
+  // Fit the figure's aspect into the widget.
+  const QSize natural = image_.size();
+  const double s = std::min(double(width()) / natural.width(),
+                            double(height()) / natural.height());
+  const QSizeF size(natural.width() * s, natural.height() * s);
   const QRectF target(
       QPointF((width() - size.width()) / 2, (height() - size.height()) / 2),
       size);
-  p.setRenderHint(QPainter::Antialiasing);
-  p.setRenderHint(QPainter::TextAntialiasing);
-  draw_(p, target);
+  p.setRenderHint(QPainter::SmoothPixmapTransform);
+  p.drawImage(target, image_);
 }
 
 } // namespace skg

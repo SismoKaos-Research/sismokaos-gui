@@ -13,6 +13,9 @@
 // which the Cases page takes as {"addEvents": [...]}) and the drawn area a
 // catalog filter (the Catalog step takes {"area": [latMin, latMax, lonMin,
 // lonMax]}).
+//
+// The data, the picks, the area and the remembered view are MapService's
+// (api/mapservice.h); the page draws them and plays the time bar.
 #pragma once
 
 #include <QElapsedTimer>
@@ -20,11 +23,12 @@
 #include <QTimer>
 #include <QWidget>
 
+#include <memory>
 #include <optional>
 #include <vector>
 
+#include "api/mapservice.h"
 #include "core/module.h"
-#include "modules/map/mapdata.h"
 
 class QComboBox;
 class QDoubleSpinBox;
@@ -89,23 +93,23 @@ public:
   MapPage(AppContext ctx, QWidget *parent = nullptr);
 
   // For tests and for the page itself.
-  const mapdata::QuakeSet &quakes() const { return quakes_; }
+  const mapdata::QuakeSet &quakes() const { return *quakes_; }
   const std::vector<mapdata::MapStation> &stations() const {
-    return stations_;
+    return *stations_;
   }
   // Where the earthquakes come from, in words.
-  QString source() const { return sourceText_; }
+  QString source() const;
   QuakeMap *map() const { return map_; }
-  QList<int> selection() const { return selected_; }
-  std::optional<mapdata::GeoBox> area() const { return area_; }
+  QList<int> selection() const;
+  std::optional<mapdata::GeoBox> area() const;
   void toggleQuake(int index);
   void setArea(const std::optional<mapdata::GeoBox> &box);
   // The slider's date, UTC seconds.
   double time() const { return t_; }
   void setTime(double epoch);
   // Reads the earthquakes and the stations again (also done when first
-  // shown and when the study's catalog changes). `wait`: in this thread,
-  // not as a job.
+  // shown; the service follows the study's catalog). `wait`: in this
+  // thread, not as a job.
   void reload(bool wait = false);
   // What "Add as cases" and "Use as catalog filter" do.
   void addAsCases();
@@ -118,26 +122,25 @@ protected:
   void showEvent(QShowEvent *e) override;
 
 private:
-  QString studyKey() const;
-  void take(std::vector<analysis::Event> events, const QString &source);
+  // The service read its data again.
+  void takeData();
+  void saveView();
   void retranslate();
-  void refreshFilter();  // the magnitude filter changed
-  void refreshTime();    // the slider's date changed
+  void refreshFilter(); // the magnitude filter changed
+  void refreshTime();   // the slider's date changed
   void refreshSelection();
   void refreshArea();
-  void step();           // one frame of play
+  void step(); // one frame of play
   mapdata::Window window() const;
   double speed() const;
 
   AppContext ctx_;
-  mapdata::QuakeSet quakes_;
-  std::vector<mapdata::MapStation> stations_;
-  std::vector<int> cumulative_; // filtered earthquakes before index i
-  QString sourceText_, loadedKey_;
-  bool shownOnce_ = false, loading_ = false;
+  api::MapService *svc_;
+  // What the map draws, kept while it draws.
+  std::shared_ptr<const mapdata::QuakeSet> quakes_;
+  std::shared_ptr<const std::vector<mapdata::MapStation>> stations_;
+  bool shownOnce_ = false;
   double t_ = 0;
-  QList<int> selected_; // in the order picked
-  std::optional<mapdata::GeoBox> area_;
   QTimer timer_;
   QElapsedTimer clock_;
 

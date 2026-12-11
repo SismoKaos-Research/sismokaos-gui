@@ -356,10 +356,7 @@ void ExperimentsPane::showFile(QListWidgetItem *item) {
   }
   const QString path = item->data(Qt::UserRole).toString();
   if (path.endsWith(".png")) {
-    const QImage img(path);
-    figure_->setFigure(
-        [img](QPainter &p, const QRectF &r) { p.drawImage(r, img); },
-        img.size());
+    figure_->setFile(path);
     stack_->setCurrentWidget(figure_);
     return;
   }

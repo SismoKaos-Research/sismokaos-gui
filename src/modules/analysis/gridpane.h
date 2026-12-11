@@ -4,10 +4,7 @@
 
 #include <QWidget>
 
-#include <memory>
-
-#include "core/module.h"
-#include "modules/analysis/analysismodule.h"
+#include "api/catalogservice.h"
 
 class QListWidget;
 class QComboBox;
@@ -22,8 +19,7 @@ class FigureView;
 class GridPane : public QWidget {
   Q_OBJECT
 public:
-  GridPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
-           QWidget *parent = nullptr);
+  explicit GridPane(api::CatalogService *cat, QWidget *parent = nullptr);
   void refresh();
 
 protected:
@@ -34,15 +30,13 @@ private:
   void addTables();
   void build();
 
-  AppContext ctx_;
-  std::shared_ptr<AnalysisState> state_;
+  api::CatalogService *cat_;
   QListWidget *tables_;
   QPushButton *add_, *remove_, *build_, *save_;
   QComboBox *column_;
   QSpinBox *maxDays_;
   QLabel *note_;
   FigureView *view_;
-  QImage grid_;
 };
 
 } // namespace skg

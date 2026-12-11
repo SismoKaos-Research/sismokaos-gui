@@ -43,7 +43,9 @@
 #include "modules/analysis/catalogstep.h"
 #include "modules/indicators/indicatorsmodule.h"
 #include "modules/indicators/resultspane.h"
-#include "modules/map/mapdata.h"
+#include "api/backend.h"
+#include "api/catalogservice.h"
+#include "api/mapservice.h"
 #include "modules/map/mappage.h"
 #include "modules/map/quakemap.h"
 #include "study/runs.h"
@@ -170,6 +172,7 @@ private:
   std::unique_ptr<ToolRegistry> tools_;
   std::unique_ptr<study::StudyStore> store_;
   std::unique_ptr<Navigator> nav_;
+  std::unique_ptr<api::Backend> backend_;
   AppContext ctx_;
 };
 
@@ -184,12 +187,18 @@ void TstMapCatalog::init() {
   tools_ = std::make_unique<ToolRegistry>(settings_.get());
   store_ = std::make_unique<study::StudyStore>(settings_.get());
   nav_ = std::make_unique<Navigator>();
-  // No jobs: the pages read in this thread.
-  ctx_ = AppContext{nullptr, tools_.get(), settings_.get(), theme_.get(),
+  backend_ = std::make_unique<api::Backend>(
+      api::Backend::Parts{settings_.get(), jobs_.get(), store_.get(), nullptr});
+  // The pages ask the services; the tests read in this thread where they
+  // can (reload(true), want(true)).
+  ctx_ = AppContext{jobs_.get(), tools_.get(), settings_.get(), theme_.get(),
                     store_.get(), nav_.get()};
+  ctx_.api = backend_.get();
 }
 
 void TstMapCatalog::cleanup() {
+  QTRY_COMPARE_WITH_TIMEOUT(jobs_->runningCount(), 0, 30000);
+  backend_.reset();
   store_.reset();
   jobs_.reset();
 }
@@ -797,11 +806,12 @@ void TstMapCatalog::catalogStepTakesAnArea() {
                       dir_->filePath("own.csv")));
   settings_->setValue("analysis/catalogSource", int(CatalogSource::File));
   settings_->setValue("analysis/catalog", dir_->filePath("own.csv"));
-  CatalogStep step(ctx_, nullptr);
-  AnalysisShared *shared = step.shared();
-  QCOMPARE(int(shared->state->events.size()), 2506);
-  QVERIFY(shared->state->selectionReady);
-  QCOMPARE(shared->state->selected.size(), shared->state->events.size());
+  CatalogStep step(ctx_);
+  api::CatalogService &cat = backend_->catalog();
+  cat.want(true);
+  QCOMPARE(int(cat.events()->size()), 2506);
+  QVERIFY(cat.selectionReady());
+  QCOMPARE(cat.kept()->size(), cat.events()->size());
   auto *table = step.findChild<QTableView *>(QStringLiteral("catalogEvents"));
   QVERIFY(table);
   QCOMPARE(table->model()->rowCount(), 2506);
@@ -812,11 +822,10 @@ void TstMapCatalog::catalogStepTakesAnArea() {
                {{QStringLiteral("area"), QVariantList{38.3, 38.6, 39.0, 39.4}}});
     auto *zone = step.findChild<QComboBox *>(QStringLiteral("catalogZone"));
     QCOMPARE(zone->currentIndex(), 4);
-    QCOMPARE(shared->state->filter.selection.zone,
-             cbi::CatalogSelection::Zone::Rect);
-    const auto &kept = shared->state->selected;
+    QCOMPARE(cat.filter().selection.zone, cbi::CatalogSelection::Zone::Rect);
+    const auto &kept = *cat.kept();
     QVERIFY(!kept.empty());
-    QVERIFY(kept.size() < shared->state->events.size());
+    QVERIFY(kept.size() < cat.events()->size());
     for (const analysis::Event &e : kept)
       QVERIFY(e.lat >= 38.3 && e.lat <= 38.6 && e.lon >= 39.0 &&
               e.lon <= 39.4);
@@ -824,7 +833,7 @@ void TstMapCatalog::catalogStepTakesAnArea() {
   }
   // The real counts on the tiles.
   auto *count = step.findChild<QLabel *>(QStringLiteral("summaryCount"));
-  QCOMPARE(count->text(), QString::number(shared->state->selected.size()));
+  QCOMPARE(count->text(), QString::number(cat.kept()->size()));
   // What goes on to the Indicators: the file and the area.
   const QVariantMap args = step.indicatorsArgs();
   QCOMPARE(args.value("catalog").toString(), dir_->filePath("own.csv"));
@@ -832,7 +841,7 @@ void TstMapCatalog::catalogStepTakesAnArea() {
   QCOMPARE(args.value("area").toList(), (QVariantList{38.3, 38.6, 39.0, 39.4}));
   // The built-in list: no file to hand on.
   step.findChild<QRadioButton *>(QStringLiteral("sourceBuiltIn"))->click();
-  QCOMPARE(int(shared->state->events.size()), int(tdvms::loadEvents().size()));
+  QCOMPARE(int(cat.events()->size()), int(tdvms::loadEvents().size()));
   QVERIFY(!step.findChild<QPushButton *>(QStringLiteral("toIndicators"))
                ->isEnabled());
   // Sparse: the warning says so.

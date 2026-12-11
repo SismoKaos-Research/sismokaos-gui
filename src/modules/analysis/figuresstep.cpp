@@ -23,6 +23,7 @@
 #include <QVBoxLayout>
 
 #include "analysis/label.h"
+#include "api/backend.h"
 #include "core/card.h"
 #include "core/defaults.h"
 #include "core/stepstrip.h"
@@ -40,15 +41,11 @@
 namespace skg {
 
 namespace {
-const QString kTable = QStringLiteral("analysis/table");
 const QString kStations = QStringLiteral("analysis/stations");
-const QString kFaults = QStringLiteral("analysis/faults");
-const QString kEmbeddedStations = QStringLiteral(":/tdvms/data/stations.csv");
 } // namespace
 
-FiguresStep::FiguresStep(AnalysisShared *shared, QWidget *parent)
-    : QWidget(parent), shared_(shared), ctx_(shared->ctx),
-      state_(shared->state) {
+FiguresStep::FiguresStep(AppContext ctx, QWidget *parent)
+    : QWidget(parent), ctx_(ctx), cat_(&ctx.api->catalog()) {
   setObjectName(QStringLiteral("figuresStep"));
   strip_ = new StepStrip(this);
   toCatalog_ = strip_->addButton(QString(), ui::Look::Plain);
@@ -56,10 +53,9 @@ FiguresStep::FiguresStep(AnalysisShared *shared, QWidget *parent)
 
   inputsCard_ = new Card(this);
   inputsCard_->setIcon(QStringLiteral("station"));
-  studyBar_ = new StudyInputsBar(ctx_.study, ctx_.settings,
-                                 QStringLiteral("analysis/figures/useStudy"),
-                                 StudyInputsBar::Needs::CaseAndStation,
-                                 QString(), inputsCard_);
+  studyBar_ = new StudyInputsBar(
+      ctx_.study, ctx_.settings, QStringLiteral("analysis/figures/useStudy"),
+      StudyInputsBar::Needs::CaseAndStation, QString(), inputsCard_);
   studyBar_->setPickersVisible(false);
   follow_ = new QLabel(inputsCard_);
   follow_->setObjectName(QStringLiteral("cardText"));
@@ -112,10 +108,10 @@ FiguresStep::FiguresStep(AnalysisShared *shared, QWidget *parent)
   inputsCard_->body()->addLayout(form_);
   inputsCard_->body()->addWidget(status_);
 
-  catalogPane_ = new CatalogPane(state_, this);
-  labelsPane_ = new LabelsPane(ctx_, state_, this);
-  figuresPane_ = new FiguresPane(ctx_, state_, this);
-  gridPane_ = new GridPane(ctx_, state_, this);
+  catalogPane_ = new CatalogPane(cat_, this);
+  labelsPane_ = new LabelsPane(cat_, this);
+  figuresPane_ = new FiguresPane(cat_, this);
+  gridPane_ = new GridPane(cat_, this);
   tabs_ = new QTabWidget(this);
   tabs_->setObjectName(QStringLiteral("figuresTabs"));
   tabs_->addTab(figuresPane_, QString());
@@ -175,23 +171,26 @@ FiguresStep::FiguresStep(AnalysisShared *shared, QWidget *parent)
         tr("Shapefiles (*.shp);;All files (*)"));
     if (!p.isEmpty()) {
       faults_->setText(p);
-      if (shared_)
-        shared_->setFaults(p);
+      cat_->setFaults(p);
     }
   });
-  connect(faults_, &QLineEdit::editingFinished, this, [this] {
-    if (shared_)
-      shared_->setFaults(faults_->text());
-  });
+  connect(faults_, &QLineEdit::editingFinished, this,
+          [this] { cat_->setFaults(faults_->text()); });
   connect(toCatalog_, &QPushButton::clicked, this, [this] {
     if (ctx_.nav)
       ctx_.nav->show(QStringLiteral("analysis.catalog"));
   });
-  connect(shared, &AnalysisShared::changed, this, &FiguresStep::refreshPanes);
-  connect(shared, &AnalysisShared::catalogChanged, this,
+  connect(cat_, &api::CatalogService::stationChanged, this, [this] {
+    showMessage();
+    refreshPanes();
+    showStatus();
+  });
+  connect(cat_, &api::CatalogService::tableLoaded, this,
+          &FiguresStep::tableLoaded);
+  connect(cat_, &api::CatalogService::catalogChanged, this,
           &FiguresStep::retranslate);
-  connect(shared, &AnalysisShared::faultsChanged, this, [this] {
-    const QString p = ctx_.settings->value(kFaults).toString();
+  connect(cat_, &api::CatalogService::faultsChanged, this, [this] {
+    const QString p = cat_->savedFaultsPath();
     if (faults_->text() != p)
       faults_->setText(p);
   });
@@ -202,8 +201,8 @@ FiguresStep::FiguresStep(AnalysisShared *shared, QWidget *parent)
   lat_->setEnabled(false);
   lon_->setEnabled(false);
   stations_->setText(ctx_.settings->value(kStations).toString());
-  faults_->setText(ctx_.settings->value(kFaults).toString());
-  table_->setText(ctx_.settings->value(kTable).toString());
+  faults_->setText(cat_->savedFaultsPath());
+  table_->setText(cat_->savedTablePath());
   // The files named above are read when the step is first shown, as a job
   // (showEvent), not while the application starts.
   applyStudyInputs();
@@ -219,48 +218,11 @@ void FiguresStep::showEvent(QShowEvent *e) {
   if (shownOnce_)
     return;
   shownOnce_ = true;
-  if (shared_) {
-    shared_->ensureCatalog();
-    shared_->setFaults(faults_->text());
-  }
-  QTimer::singleShot(0, this, &FiguresStep::reloadInBackground);
-}
-
-void FiguresStep::reloadInBackground() {
-  auto pre = std::make_shared<Preloaded>();
-  pre->tablePath = table_->text().trimmed();
-  if (pre->tablePath.isEmpty() || !QFileInfo::exists(pre->tablePath)) {
-    resolveStation();
-    return;
-  }
-  if (!ctx_.jobs) {
-    loadTable();
-    return;
-  }
-  say(tr("Reading the feature table…"));
-  QPointer<FiguresStep> self(this);
-  ctx_.jobs->add(new TaskJob(
-      tr("Read the feature table"), QStringLiteral("analysis"),
-      QFileInfo(pre->tablePath).fileName(), [self, pre](TaskContext &ctx) {
-        try {
-          pre->table = analysis::loadTable(pre->tablePath);
-          ctx.log(QFileInfo(pre->tablePath).fileName());
-        } catch (const std::exception &e) {
-          // Read again by the step, which then says why in its own words.
-          ctx.log(QStringLiteral("%1: %2").arg(pre->tablePath, e.what()));
-        }
-        QMetaObject::invokeMethod(
-            self.data(),
-            [self, pre] {
-              if (!self)
-                return;
-              self->pre_ = pre;
-              self->loadTable();
-              self->pre_.reset();
-            },
-            Qt::QueuedConnection);
-        return 0;
-      }));
+  cat_->want();
+  cat_->setFaults(faults_->text());
+  // The files named above are read now, as a job (the service's), not
+  // while the application starts.
+  QTimer::singleShot(0, this, &FiguresStep::loadTable);
 }
 
 void FiguresStep::applyStudyInputs() {
@@ -290,7 +252,7 @@ void FiguresStep::applyStudyInputs() {
       table_->setText(table);
       if (shownOnce_)
         loadTable();
-      changed = false; // loadTable resolves the station too
+      changed = false; // reading the table resolves the station too
     }
   }
   if (changed && shownOnce_)
@@ -298,101 +260,46 @@ void FiguresStep::applyStudyInputs() {
   retranslate();
 }
 
-void FiguresStep::say(const QString &message, bool warning) {
-  status_->setText(message);
-  status_->setProperty("warning", warning);
+void FiguresStep::showMessage() {
+  status_->setText(cat_->stationMessage());
+  status_->setProperty("warning", cat_->stationMessageIsWarning());
   status_->style()->unpolish(status_);
   status_->style()->polish(status_);
 }
 
 void FiguresStep::loadTable() {
-  const QString path = table_->text().trimmed();
-  if (path.isEmpty() || !QFileInfo::exists(path)) {
-    state_->table = {};
-    state_->tablePath.clear();
-    resolveStation();
-    showStatus();
-    return;
+  // Read as a job; tableLoaded() follows (at once for an empty path).
+  cat_->setTable(table_->text(), !studyBar_->active());
+}
+
+void FiguresStep::tableLoaded() {
+  if (cat_->hasTable()) {
+    // The fx run metadata beside the table carries the station, the SCAP
+    // folder the table sits in names it otherwise.
+    if (!cat_->tableStation().isEmpty() && !studyBar_->active())
+      stationCode_->setText(cat_->tableStation());
+    if (stationCode_->text().isEmpty() && !cat_->folderStation().isEmpty())
+      stationCode_->setText(cat_->folderStation());
   }
-  QGuiApplication::setOverrideCursor(Qt::WaitCursor);
-  try {
-    if (pre_ && pre_->tablePath == path && pre_->table)
-      state_->table = std::move(*pre_->table);
-    else
-      state_->table = analysis::loadTable(path);
-    state_->tablePath = path;
-    if (!studyBar_->active())
-      ctx_.settings->setValue(kTable, path);
-    // The fx run metadata beside the table carries the station and window.
-    QString meta = path;
-    meta.replace(QRegularExpression(QStringLiteral(
-                     "_(chaos_)?features(_etiketli)?\\.(npy|csv)$")),
-                 QStringLiteral("_run_metadata.json"));
-    QFile f(meta);
-    if (meta != path && f.open(QIODevice::ReadOnly)) {
-      const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
-      const QString station =
-          o.value(QStringLiteral("station"))
-              .toString(o.value(QStringLiteral("STATION")).toString());
-      if (!station.isEmpty() && !studyBar_->active())
-        stationCode_->setText(station);
-      const double win =
-          o.value(QStringLiteral("win_sec"))
-              .toDouble(o.value(QStringLiteral("WIN_SEC")).toDouble(200));
-      state_->winSec = win > 0 ? win : 200;
-    }
-    if (stationCode_->text().isEmpty()) {
-      // SCAP-style tables sit under <results>/<STATION>/<event>/<channel>/.
-      const QStringList parts =
-          QFileInfo(path).absolutePath().split('/', Qt::SkipEmptyParts);
-      if (parts.size() >= 3 && parts.last().size() == 1)
-        stationCode_->setText(parts[parts.size() - 3]);
-    }
-    say(tr("%1: %n window(s), %2 columns", nullptr, state_->table.rows)
-            .arg(QFileInfo(path).fileName())
-            .arg(state_->table.fields.size()));
-  } catch (const std::exception &e) {
-    state_->table = {};
-    state_->tablePath.clear();
-    say(tr("Cannot read the table: %1").arg(QString::fromUtf8(e.what())), true);
-  }
-  QGuiApplication::restoreOverrideCursor();
-  resolveStation(); // recomputes
+  resolveStation();
   showStatus();
 }
 
 void FiguresStep::resolveStation() {
-  state_->station = stationCode_->text().trimmed().toUpper();
-  state_->position.reset();
+  std::optional<analysis::Station> position;
   if (manualPosition_->isChecked()) {
     analysis::Station s;
-    s.code = state_->station;
     s.lat = lat_->value();
     s.lon = lon_->value();
-    state_->position = s;
-  } else if (!state_->station.isEmpty()) {
-    const QString list = stations_->text().trimmed().isEmpty()
-                             ? kEmbeddedStations
-                             : stations_->text().trimmed();
-    try {
-      const auto stations = analysis::loadStations(list);
-      state_->position = analysis::findStation(stations, state_->station);
-      if (state_->position) {
-        const QSignalBlocker b1(lat_), b2(lon_);
-        lat_->setValue(state_->position->lat);
-        lon_->setValue(state_->position->lon);
-      } else
-        say(tr("Station %1 is not in %2; set its position by hand.")
-                .arg(state_->station, list),
-            true);
-    } catch (const std::exception &e) {
-      say(tr("Cannot read the station list: %1")
-              .arg(QString::fromUtf8(e.what())),
-          true);
-    }
+    position = s;
   }
-  if (shared_)
-    shared_->recompute();
+  const auto found =
+      cat_->setStation(stationCode_->text(), position, stations_->text());
+  if (found && !manualPosition_->isChecked()) {
+    const QSignalBlocker b1(lat_), b2(lon_);
+    lat_->setValue(found->lat);
+    lon_->setValue(found->lon);
+  }
 }
 
 void FiguresStep::refreshPanes() {
@@ -409,10 +316,10 @@ void FiguresStep::showStatus() {
   if (!bar)
     return;
   bar->setStationVisible(true);
-  if (state_->hasTable())
-    bar->setStatus(tr("feature table: %n window(s)", nullptr,
-                      state_->table.rows),
-                   Pill::Kind::Ok);
+  if (cat_->hasTable())
+    bar->setStatus(
+        tr("feature table: %n window(s)", nullptr, cat_->table()->rows),
+        Pill::Kind::Ok);
   else if (studyBar_->active())
     bar->setStatus(tr("no features run of this station yet"),
                    Pill::Kind::Missing);
@@ -422,7 +329,6 @@ void FiguresStep::showStatus() {
 
 void FiguresStep::changeEvent(QEvent *e) {
   if (e->type() == QEvent::LanguageChange) {
-    state_->lang = defaults::figureLanguage(ctx_.settings);
     retranslate();
     refreshPanes();
   }
@@ -434,7 +340,7 @@ void FiguresStep::retranslate() {
   strip_->setHint(tr("The earthquakes come from the catalog of the Catalog "
                      "step."));
   const QString catalog =
-      state_->catalogName.isEmpty() ? tr("none yet") : state_->catalogName;
+      cat_->name().isEmpty() ? tr("none yet") : cat_->name();
   toCatalog_->setText(tr("Catalog: %1 →").arg(catalog));
   toCatalog_->setToolTip(
       ui::helpText(tr("Opens the Catalog step, where the catalog is "
@@ -445,15 +351,14 @@ void FiguresStep::retranslate() {
     const study::Case *c = studyBar_->currentCase();
     const QString table = table_->text().trimmed();
     follow_->setText(
-        st && c
-            ? tr("Following the study: station %1 of %2; feature table %3.")
-                  .arg(st->code, c->name,
-                       table.isEmpty()
-                           ? tr("not made yet (run the Features step for "
-                                "this station)")
-                           : QFileInfo(table).fileName())
-            : tr("Following the study: choose a case with a station in the "
-                 "bar above."));
+        st && c ? tr("Following the study: station %1 of %2; feature table %3.")
+                      .arg(st->code, c->name,
+                           table.isEmpty()
+                               ? tr("not made yet (run the Features step for "
+                                    "this station)")
+                               : QFileInfo(table).fileName())
+                : tr("Following the study: choose a case with a station in the "
+                     "bar above."));
   }
   const auto label = [this](QWidget *field, const QString &text) {
     if (auto *l = qobject_cast<QLabel *>(form_->labelForField(field)))

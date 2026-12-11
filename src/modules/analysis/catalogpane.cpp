@@ -28,21 +28,11 @@ using namespace analysis;
 
 EventsModel::EventsModel(QObject *parent) : QAbstractTableModel(parent) {}
 
-void EventsModel::setEvents(const std::vector<EventAtStation> &events,
-                            const FaultIndex *faults, const QString &lang) {
+void EventsModel::setEvents(std::vector<api::CatalogService::StationEvent> rows,
+                            const QString &lang) {
   beginResetModel();
-  rows_.clear();
+  rows_ = std::move(rows);
   lang_ = lang;
-  for (const EventAtStation &e : events) {
-    Row r{e, {}, {}, -1};
-    if (faults && !faults->empty())
-      if (const auto n = faults->nearest(e.event.lat, e.event.lon)) {
-        r.faultName = n->fault->label();
-        r.faultKm = n->km;
-        r.faultDir = n->direction(lang);
-      }
-    rows_.push_back(std::move(r));
-  }
   endResetModel();
 }
 
@@ -57,7 +47,7 @@ QVariant EventsModel::data(const QModelIndex &index, int role) const {
   if (!index.isValid() ||
       (role != Qt::DisplayRole && role != Qt::TextAlignmentRole))
     return {};
-  const Row &r = rows_[size_t(index.row())];
+  const api::CatalogService::StationEvent &r = rows_[size_t(index.row())];
   if (role == Qt::TextAlignmentRole)
     return int((index.column() == Mag || index.column() == Depth ||
                 index.column() == Distance || index.column() == FaultKm)
@@ -85,7 +75,7 @@ QVariant EventsModel::data(const QModelIndex &index, int role) const {
   case FaultKm:
     return r.faultKm < 0 ? QString() : QString::number(r.faultKm, 'f', 1);
   case FaultDir:
-    return r.faultDir;
+    return r.faultSide;
   }
   return {};
 }
@@ -119,8 +109,8 @@ QVariant EventsModel::headerData(int section, Qt::Orientation o,
   return {};
 }
 
-CatalogPane::CatalogPane(std::shared_ptr<AnalysisState> state, QWidget *parent)
-    : QWidget(parent), state_(std::move(state)) {
+CatalogPane::CatalogPane(api::CatalogService *cat, QWidget *parent)
+    : QWidget(parent), cat_(cat) {
   model_ = new EventsModel(this);
   table_ = new QTableView(this);
   table_->setModel(model_);
@@ -146,8 +136,7 @@ CatalogPane::CatalogPane(std::shared_ptr<AnalysisState> state, QWidget *parent)
   exportSvg_ = new QPushButton(this);
   exportCsv_ = new QPushButton(this);
   auto *mapBar = new QHBoxLayout;
-  mapBar->addWidget(
-      ui::buddyLabel(tr("View half-width (km)"), extent_, this));
+  mapBar->addWidget(ui::buddyLabel(tr("View half-width (km)"), extent_, this));
   mapBar->addWidget(extent_);
   mapBar->addWidget(showFaults_);
   mapBar->addStretch(1);
@@ -187,10 +176,10 @@ CatalogPane::CatalogPane(std::shared_ptr<AnalysisState> state, QWidget *parent)
 }
 
 void CatalogPane::refresh() {
-  const AnalysisState &s = *state_;
-  model_->setEvents(s.eventsAtStation, s.faults.empty() ? nullptr : &s.faults,
-                    s.lang);
-  if (!s.position) {
+  const api::CatalogService &c = *cat_;
+  model_->setEvents(c.stationEvents(), c.lang());
+  const std::optional<Station> position = c.position();
+  if (!position) {
     summary_->setText(tr("Set the station (a feature table from the Features "
                          "tab names it) to see the events "
                          "around it."));
@@ -198,75 +187,70 @@ void CatalogPane::refresh() {
     map_->clearFigure();
     return;
   }
+  const auto at = [](double epoch) {
+    return QDateTime::fromMSecsSinceEpoch(qint64(epoch * 1000),
+                                          QTimeZone::utc())
+        .toString("yyyy-MM-dd HH:mm");
+  };
   QString text = tr("%1 at %2, %3")
-                     .arg(s.position->code)
-                     .arg(s.position->lat, 0, 'f', 4)
-                     .arg(s.position->lon, 0, 'f', 4);
-  if (s.spanEnd > s.spanStart)
+                     .arg(position->code)
+                     .arg(position->lat, 0, 'f', 4)
+                     .arg(position->lon, 0, 'f', 4);
+  if (c.spanEnd() > c.spanStart())
     text += tr("; table from %1 to %2 (UTC)")
-                .arg(QDateTime::fromMSecsSinceEpoch(qint64(s.spanStart * 1000),
-                                                    QTimeZone::utc())
-                         .toString("yyyy-MM-dd HH:mm"),
-                     QDateTime::fromMSecsSinceEpoch(qint64(s.spanEnd * 1000),
-                                                    QTimeZone::utc())
-                         .toString("yyyy-MM-dd HH:mm"));
-  if (s.events.empty())
+                .arg(at(c.spanStart()), at(c.spanEnd()));
+  if (c.events()->empty())
     text += tr("; no catalog loaded");
   else {
     text += tr("; %n event(s) in SCAP's bands", nullptr,
-               int(s.eventsAtStation.size()));
-    if (s.mainEvent)
+               int(c.eventsAtStation().size()));
+    if (const auto main = c.mainEvent())
       text += tr("; main event M%1 %2 at %3 km (%4)")
-                  .arg(s.mainEvent->event.mag, 0, 'f', 1)
-                  .arg(s.mainEvent->event.place)
-                  .arg(s.mainEvent->km, 0, 'f', 1)
-                  .arg(QDateTime::fromMSecsSinceEpoch(
-                           qint64(s.mainEvent->event.epoch * 1000),
-                           QTimeZone::utc())
-                           .toString("yyyy-MM-dd HH:mm"));
+                  .arg(main->event.mag, 0, 'f', 1)
+                  .arg(main->event.place)
+                  .arg(main->km, 0, 'f', 1)
+                  .arg(at(main->event.epoch));
     else
       text += tr("; no M5+ event in the period");
   }
   summary_->setText(text);
-  if (s.faults.empty())
+  if (c.faults().empty())
     faultInfo_->setText(tr("No fault lines loaded."));
-  else if (const auto n = s.faults.nearest(s.position->lat, s.position->lon))
+  else if (const auto n = c.stationFault())
     faultInfo_->setText(tr("Nearest fault to the station: %1, %2 km, station "
                            "lies %3 of it (%4, %5)")
-                            .arg(n->fault->label())
+                            .arg(n->name)
                             .arg(n->km, 0, 'f', 1)
-                            .arg(n->direction(s.lang),
-                                 Fault::typeName(n->fault->typeCode),
-                                 n->fault->slip));
-  MapSpec spec;
-  spec.lang = s.lang;
-  spec.station = *s.position;
-  spec.events = s.eventsAtStation;
-  spec.mainEvent = s.mainEvent;
-  spec.extentKm = extent_->value();
-  spec.faults = s.faults.empty() ? nullptr : &s.faults;
-  spec.showFaults = showFaults_->isChecked();
-  spec.title = s.position->code;
-  const auto faults = state_; // keeps the state alive for the lambda
-  map_->setFigure(
-      [spec, faults](QPainter &p, const QRectF &r) { drawMap(p, r, spec); },
-      QSize(800, 700));
+                            .arg(n->side, n->type, n->slip));
+  api::CatalogService::Figure f;
+  f.kind = api::CatalogService::Figure::Kind::StationMap;
+  f.extentKm = extent_->value();
+  f.showFaults = showFaults_->isChecked();
+  api::CatalogService::FigureFile out;
+  if (c.renderFigure(f, QString(), false, 2.0, &out, nullptr))
+    map_->setFile(out.path);
+  else
+    map_->clearFigure();
 }
 
 void CatalogPane::exportMap(bool svg) {
   if (!map_->hasFigure())
     return;
+  const QString station = cat_->station();
   const QString suggested =
       QStringLiteral("%1_map.%2")
-          .arg(state_->station.isEmpty() ? "station" : state_->station,
-               svg ? "svg" : "png");
+          .arg(station.isEmpty() ? QStringLiteral("station") : station,
+               svg ? QStringLiteral("svg") : QStringLiteral("png"));
   const QString path =
       QFileDialog::getSaveFileName(this, tr("Save the map"), suggested,
                                    svg ? tr("SVG (*.svg)") : tr("PNG (*.png)"));
   if (path.isEmpty())
     return;
-  const bool ok = svg ? map_->exportSvg(path) : map_->exportPng(path, 2.5);
-  if (!ok)
+  api::CatalogService::Figure f;
+  f.kind = api::CatalogService::Figure::Kind::StationMap;
+  f.extentKm = extent_->value();
+  f.showFaults = showFaults_->isChecked();
+  if (!cat_->renderFigure(f, path, svg, 2.5, nullptr, nullptr))
     QMessageBox::warning(this, tr("Export"),
                          tr("Could not write %1.").arg(path));
 }
@@ -276,31 +260,12 @@ void CatalogPane::exportTable() {
     return;
   const QString path = QFileDialog::getSaveFileName(
       this, tr("Save the event table"),
-      QStringLiteral("%1_events.csv").arg(state_->station), tr("CSV (*.csv)"));
+      QStringLiteral("%1_events.csv").arg(cat_->station()), tr("CSV (*.csv)"));
   if (path.isEmpty())
     return;
-  QSaveFile f(path);
-  if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+  if (!cat_->exportStationEvents(path, nullptr, nullptr))
     QMessageBox::warning(this, tr("Export"),
                          tr("Could not write %1.").arg(path));
-    return;
-  }
-  f.write("\xEF\xBB\xBF");
-  QStringList header;
-  for (int c = 0; c < model_->columnCount(); ++c)
-    header << model_->headerData(c, Qt::Horizontal, Qt::DisplayRole).toString();
-  f.write(header.join(',').toUtf8() + '\n');
-  for (int r = 0; r < model_->rowCount(); ++r) {
-    QStringList cells;
-    for (int c = 0; c < model_->columnCount(); ++c) {
-      QString v = model_->data(model_->index(r, c), Qt::DisplayRole).toString();
-      if (v.contains(',') || v.contains('"'))
-        v = '"' + v.replace('"', "\"\"") + '"';
-      cells << v;
-    }
-    f.write(cells.join(',').toUtf8() + '\n');
-  }
-  f.commit();
 }
 
 void CatalogPane::changeEvent(QEvent *e) {
@@ -324,8 +289,8 @@ void CatalogPane::retranslate() {
                               "the page on the map."));
   exportPng_->setToolTip(
       ui::helpText(tr("Saves the map as shown as a PNG picture.")));
-  exportSvg_->setToolTip(ui::helpText(
-      tr("Saves the map as shown as an SVG vector drawing.")));
+  exportSvg_->setToolTip(
+      ui::helpText(tr("Saves the map as shown as an SVG vector drawing.")));
   exportCsv_->setToolTip(ui::helpText(
       tr("Saves the listed events with their distance, direction and "
          "nearest fault as a CSV table.")));

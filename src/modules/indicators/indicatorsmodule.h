@@ -13,15 +13,15 @@
 // With a study open, "Run for this case" and "Run for every case" hand the
 // study's indicators recipe to the Runs page (Navigator::show("runs",
 // {"runRecipe": id[, "case": id]})).
+//
+// The settings, the runs and the results are the indicators service's
+// (api/indicatorsservice.h); the page sets, starts and shows.
 #pragma once
 
+#include <QVariantMap>
 #include <QWidget>
 
-#include <memory>
-
-#include <QVariantMap>
-
-#include "cbi/run.h"
+#include "api/indicatorsservice.h"
 #include "core/module.h"
 
 class QCheckBox;
@@ -43,12 +43,6 @@ class Job;
 class Pill;
 class StepStrip;
 class IndicatorsResultsPane;
-
-// What the panes share: the last run's result.
-struct IndicatorsState {
-  cbi::RunResult result;
-  bool hasResult = false;
-};
 
 class StudyInputsBar;
 
@@ -104,9 +98,10 @@ private:
   void runInStudy(bool everyCase);
   void showStatus();
   void applyStudyInputs();
+  // The fields from the service's settings, and back.
   void loadSettings();
-  void saveSettings();
-  bool options(cbi::RunOptions *o, QString *err) const;
+  api::IndicatorsService::Settings fields() const;
+  void saveSettings(bool remember = true);
   void browse(QLineEdit *edit, const QString &filter, bool dir = false);
   void describeCatalog();
   void estimateMc();
@@ -117,10 +112,8 @@ private:
   void say(const QString &message, bool warning = false);
 
   AppContext ctx_;
+  api::IndicatorsService *svc_;
   StudyInputsBar *studyBar_;
-  std::shared_ptr<IndicatorsState> state_;
-  Job *running_ = nullptr;
-  QString caseRunDir_; // the study run the results show, if any
 
   QLineEdit *catalog_, *zoneFile_, *strands_, *conversion_, *ma_, *outRoot_;
   QPushButton *catalogBrowse_, *zoneBrowse_, *conversionBrowse_, *outBrowse_,
@@ -146,9 +139,6 @@ private:
   Card *catalogCard_, *settingsCard_, *resultsCard_;
   QFrame *regionNote_;
   QLabel *regionText_;
-  // A region's own catalog (the Sub-regions step), read instead of the
-  // catalog field while set.
-  QString regionCatalog_, regionName_;
 };
 
 } // namespace skg

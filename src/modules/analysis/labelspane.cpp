@@ -20,9 +20,8 @@
 
 namespace skg {
 
-LabelsPane::LabelsPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
-                       QWidget *parent)
-    : QWidget(parent), ctx_(ctx), state_(std::move(state)) {
+LabelsPane::LabelsPane(api::CatalogService *cat, QWidget *parent)
+    : QWidget(parent), cat_(cat) {
   info_ = new QLabel(this);
   info_->setWordWrap(true);
   result_ = new QLabel(this);
@@ -53,16 +52,16 @@ LabelsPane::LabelsPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
 }
 
 void LabelsPane::refresh() {
-  const AnalysisState &s = *state_;
-  winSec_->setValue(s.winSec);
-  const bool ready = s.hasTable() && !s.events.empty();
+  const api::CatalogService &c = *cat_;
+  winSec_->setValue(c.winSec());
+  const bool ready = c.hasTable() && !c.events()->empty();
   run_->setEnabled(ready);
-  if (!s.hasTable())
+  if (!c.hasTable())
     info_->setText(tr("Load a feature table first."));
-  else if (s.events.empty())
+  else if (c.events()->empty())
     info_->setText(tr("Load the earthquake catalog to label %1.")
-                       .arg(QFileInfo(s.tablePath).fileName()));
-  else if (!s.position)
+                       .arg(QFileInfo(c.tablePath()).fileName()));
+  else if (!c.position())
     info_->setText(tr("Without the station's position the labels carry "
                       "magnitudes and counts only; set the "
                       "station for distances and directions."));
@@ -71,52 +70,31 @@ void LabelsPane::refresh() {
         tr("Every window gets the events whose origin time falls inside it: "
            "magnitude, position, "
            "distance and direction from %1, the distance class and a 0/1 flag.")
-            .arg(s.position->code));
+            .arg(c.position()->code));
 }
 
 void LabelsPane::run() {
-  AnalysisState &s = *state_;
-  if (!s.hasTable() || s.events.empty())
+  if (!cat_->hasTable() || cat_->events()->empty())
     return;
-  fx::NpyTable table = s.table;
-  analysis::LabelOptions opt;
-  opt.winSec = winSec_->value();
-  opt.lang = s.lang;
-  if (s.position) {
-    opt.stationLat = s.position->lat;
-    opt.stationLon = s.position->lon;
-  }
-  const analysis::LabelSummary sum =
-      analysis::labelWindows(table, s.events, opt);
-  QString base = s.tablePath;
-  base.replace(QRegularExpression(QStringLiteral("(_etiketli)?\\.(npy|csv)$")),
-               QString());
-  const QString csv = base + QStringLiteral("_etiketli.csv"),
-                npy = base + QStringLiteral("_etiketli.npy");
-  bool ok = analysis::writeCsv(csv, table);
-  try {
-    ok = fx::writeNpy(npy, table) && ok;
-  } catch (const std::exception &e) {
-    QMessageBox::warning(this, tr("Labels"), QString::fromUtf8(e.what()));
-    ok = false;
-  }
-  if (!ok) {
-    QMessageBox::warning(this, tr("Labels"),
-                         tr("Could not write %1.").arg(csv));
+  api::CatalogService::Labels out;
+  api::Error e;
+  if (!cat_->labelWindows(winSec_->value(), &out, &e)) {
+    QMessageBox::warning(this, tr("Labels"), e.message);
     return;
   }
   result_->setText(
       tr("%n window(s), %1 with events (%2%). Written: %3 and %4", nullptr,
-         sum.windows)
-          .arg(sum.withEvents)
-          .arg(sum.windows ? 100.0 * sum.withEvents / sum.windows : 0.0, 0, 'f',
+         out.windows)
+          .arg(out.withEvents)
+          .arg(out.windows ? 100.0 * out.withEvents / out.windows : 0.0, 0, 'f',
                1)
-          .arg(QFileInfo(csv).fileName(), QFileInfo(npy).fileName()));
+          .arg(QFileInfo(out.csvPath).fileName(),
+               QFileInfo(out.npyPath).fileName()));
   try {
-    model_->loadNpy(npy);
-  } catch (const std::exception &e) {
+    model_->loadNpy(out.npyPath);
+  } catch (const std::exception &ex) {
     result_->setText(result_->text() + QStringLiteral("\n") +
-                     QString::fromUtf8(e.what()));
+                     QString::fromUtf8(ex.what()));
   }
 }
 

@@ -2,17 +2,16 @@
 // older run can be opened too): one button per indicator (b-value,
 // a-value, ΔM, E^(1/2), η, μ, M_mean, and the rest) switching the figure,
 // the figure's variants (plain, each moving average, Bollinger bands), the
-// window table on demand, and the export of the shown figure.
+// window table on demand, and the export of the shown figure. The folder
+// shown, its table and figures are the indicators service's; the pane is
+// their view.
 #pragma once
 
 #include <QAbstractTableModel>
 #include <QList>
 #include <QWidget>
 
-#include <memory>
-
-#include "cbi/table.h"
-#include "modules/indicators/indicatorsmodule.h"
+#include "api/indicatorsservice.h"
 
 class QButtonGroup;
 class QComboBox;
@@ -27,30 +26,32 @@ class FigureView;
 class IndicatorTableModel : public QAbstractTableModel {
   Q_OBJECT
 public:
-  explicit IndicatorTableModel(QObject *parent = nullptr);
-  void setTable(cbi::IndicatorTable table);
+  IndicatorTableModel(const api::IndicatorsService *svc,
+                      QObject *parent = nullptr);
+  // The service shows another table.
+  void reset();
   int rowCount(const QModelIndex &parent = {}) const override;
   int columnCount(const QModelIndex &parent = {}) const override;
   QVariant data(const QModelIndex &index, int role) const override;
   QVariant headerData(int section, Qt::Orientation o, int role) const override;
 
 private:
-  cbi::IndicatorTable table_;
+  const cbi::IndicatorTable &table() const { return svc_->shown().table; }
+  const api::IndicatorsService *svc_;
 };
 
 class IndicatorsResultsPane : public QWidget {
   Q_OBJECT
 public:
-  IndicatorsResultsPane(std::shared_ptr<IndicatorsState> state,
-                        QWidget *parent = nullptr);
-  // Shows the state's result.
+  IndicatorsResultsPane(api::IndicatorsService *svc, QWidget *parent = nullptr);
+  // Shows what the service shows.
   void refresh();
   // Shows an output folder: its *_pencereler.csv and PNGs.
   void showFolder(const QString &dir);
   // Shows nothing: no table, no figure, "No run yet".
   void clear();
   // The folder shown, or empty.
-  QString shownFolder() const { return dir_; }
+  QString shownFolder() const { return svc_->shown().dir; }
   // The indicator buttons' keys, in order: the start of the figure names
   // each one shows ("" for the rest).
   static QStringList indicatorKeys();
@@ -58,26 +59,20 @@ public:
   void showIndicator(int index);
   // The figure shown, or empty.
   QString shownFigure() const { return shown_; }
-  int figureCount() const { return int(figures_.size()); }
+  int figureCount() const { return int(svc_->shown().figures.size()); }
 
 protected:
   void changeEvent(QEvent *e) override;
 
 private:
-  struct Figure {
-    QString label; // "b_value", "b_value  ·  MA 7"
-    QString key;   // the name without the run's prefix
-    QString path;
-  };
   void retranslate();
   void showFigure(const QString &path);
   void openFolder();
   void chooseFolder();
   void exportFigure();
 
-  std::shared_ptr<IndicatorsState> state_;
-  QString dir_, shown_;
-  QList<Figure> figures_;
+  api::IndicatorsService *svc_;
+  QString shown_;
   IndicatorTableModel *model_;
   QTableView *table_;
   QButtonGroup *chips_;

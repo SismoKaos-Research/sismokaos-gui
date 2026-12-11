@@ -162,10 +162,10 @@ void TstHelp::initTestCase() {
   jobs_ = std::make_unique<JobModel>();
   tools_ = std::make_unique<ToolRegistry>(settings_.get());
   store_ = std::make_unique<StudyStore>(settings_.get());
-  ctx_ = AppContext{jobs_.get(), tools_.get(), settings_.get(), theme_.get(),
-                    store_.get()};
   backend_ = std::make_unique<api::Backend>(
       api::Backend::Parts{settings_.get(), jobs_.get(), store_.get(), nullptr});
+  ctx_ = AppContext{jobs_.get(), tools_.get(), settings_.get(), theme_.get(),
+                    store_.get()};
   ctx_.api = backend_.get();
   const QString folder = dir_.filePath("study");
   QVERIFY(store_->create(folder, QStringLiteral("Help")));

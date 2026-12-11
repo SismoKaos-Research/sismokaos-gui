@@ -30,9 +30,8 @@ namespace skg {
 
 using namespace analysis;
 
-FiguresPane::FiguresPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
-                         QWidget *parent)
-    : QWidget(parent), ctx_(ctx), state_(std::move(state)) {
+FiguresPane::FiguresPane(api::CatalogService *cat, QWidget *parent)
+    : QWidget(parent), cat_(cat) {
   column_ = new QComboBox(this);
   column_->setMinimumWidth(160);
   mode_ = new QComboBox(this);
@@ -126,28 +125,30 @@ FiguresPane::FiguresPane(AppContext ctx, std::shared_ptr<AnalysisState> state,
 }
 
 void FiguresPane::refresh() {
-  const AnalysisState &s = *state_;
+  const api::CatalogService &c = *cat_;
   const QString keep = column_->currentText();
   const QSignalBlocker b(column_);
   column_->clear();
-  if (s.hasTable()) {
-    column_->addItems(plottableColumns(s.table));
+  if (c.hasTable()) {
+    column_->addItems(c.plottableColumns());
     const int i = column_->findText(keep);
     column_->setCurrentIndex(i >= 0 ? i : 0);
-    if (s.spanEnd > s.spanStart) {
+    if (c.spanEnd() > c.spanStart()) {
       const QDate first =
-          QDateTime::fromSecsSinceEpoch(qint64(s.spanStart), QTimeZone::utc())
+          QDateTime::fromSecsSinceEpoch(qint64(c.spanStart()), QTimeZone::utc())
               .date();
-      const QDate last =
-          QDateTime::fromSecsSinceEpoch(qint64(s.spanEnd - 1), QTimeZone::utc())
-              .date();
+      const QDate last = QDateTime::fromSecsSinceEpoch(qint64(c.spanEnd() - 1),
+                                                       QTimeZone::utc())
+                             .date();
+      const QSignalBlocker bd(day_);
       day_->setDateRange(first, last);
-      if (day_->date() < first || day_->date() > last)
-        day_->setDate(s.mainEvent ? QDateTime::fromSecsSinceEpoch(
-                                        qint64(s.mainEvent->event.epoch),
-                                        QTimeZone::utc())
-                                        .date()
-                                  : first);
+      if (day_->date() < first || day_->date() > last) {
+        const auto main = c.mainEvent();
+        day_->setDate(main ? QDateTime::fromSecsSinceEpoch(
+                                 qint64(main->event.epoch), QTimeZone::utc())
+                                 .date()
+                           : first);
+      }
     }
   }
   updateControls();
@@ -160,165 +161,73 @@ void FiguresPane::updateControls() {
   windowDays_->setVisible(mode == Centred);
   yMin_->setEnabled(!autoRange_->isChecked());
   yMax_->setEnabled(!autoRange_->isChecked());
-  const bool have = state_->hasTable() && column_->count() > 0;
+  const bool have = cat_->hasTable() && column_->count() > 0;
   exportPng_->setEnabled(have);
   exportSvg_->setEnabled(have);
   exportAll_->setEnabled(have);
 }
 
-void FiguresPane::redraw() {
-  const AnalysisState &s = *state_;
-  if (!s.hasTable() || column_->currentText().isEmpty()) {
-    view_->clearFigure();
-    note_->setText(tr("Load a feature table to draw its columns."));
-    return;
-  }
-  MetricSeries series;
-  try {
-    series = metricSeries(s.table, column_->currentText(), s.winSec);
-  } catch (const std::exception &e) {
-    note_->setText(QString::fromUtf8(e.what()));
-    view_->clearFigure();
-    return;
-  }
-  PlotStyle style;
-  style.lang = s.lang;
-  style.station = s.station;
-  style.channel = channel_->currentText().trimmed();
-  if (!autoRange_->isChecked())
-    style.yRange = YRange{yMin_->value(), yMax_->value()};
-  const auto events = s.eventsAtStation;
-  const auto main = s.mainEvent;
+api::CatalogService::Figure FiguresPane::figure() const {
+  using Kind = api::CatalogService::Figure::Kind;
+  api::CatalogService::Figure f;
   const int mode = mode_->currentData().toInt();
-  const auto days = daysOf(series);
-  QString note;
-  if (mode == Daily) {
-    const QDate day = day_->date();
-    view_->setFigure(
-        [series, day, events, style](QPainter &p, const QRectF &r) {
-          drawDaily(p, r, series, day, events, style);
-        },
-        dailySize(150));
-    const Areas a = areasOf(daySlice(series, day));
-    note = tr("%1: positive area %2, negative area %3 (value·minutes)")
-               .arg(day.toString(Qt::ISODate))
-               .arg(a.positive, 0, 'g', 4)
-               .arg(a.negative, 0, 'g', 4);
-  } else if (mode == Combined) {
-    view_->setFigure(
-        [series, days, events, main, style](QPainter &p, const QRectF &r) {
-          drawCombined(p, r, series, days, events, main, style);
-        },
-        combinedSize(150));
-    note = tr("%n day(s) end to end", nullptr, int(days.size()));
-  } else {
-    if (!main) {
-      view_->clearFigure();
-      note_->setText(
-          tr("No M5+ event in the period, so there is nothing to centre on."));
-      return;
-    }
-    const QDate eventDay = QDateTime::fromSecsSinceEpoch(
-                               qint64(main->event.epoch), QTimeZone::utc())
-                               .date();
-    const auto window = centredDays(eventDay, days, windowDays_->value());
-    const EventAtStation me = *main;
-    view_->setFigure(
-        [series, window, events, me, style](QPainter &p, const QRectF &r) {
-          drawCentred(p, r, series, window, events, me, style);
-        },
-        centredSize(150));
-    note = tr("%n day(s) around the M%1 of %2", nullptr, int(window.size()))
-               .arg(main->event.mag, 0, 'f', 1)
-               .arg(eventDay.toString(Qt::ISODate));
+  f.kind = mode == Daily      ? Kind::Daily
+           : mode == Combined ? Kind::Combined
+                              : Kind::Centred;
+  f.column = column_->currentText();
+  f.channel = channel_->currentText().trimmed();
+  f.day = day_->date();
+  f.windowDays = windowDays_->value();
+  if (!autoRange_->isChecked()) {
+    f.yMin = yMin_->value();
+    f.yMax = yMax_->value();
   }
-  if (s.events.empty())
-    note += tr(" (no catalog: no earthquakes drawn)");
-  note_->setText(note);
+  return f;
+}
+
+void FiguresPane::redraw() {
+  api::CatalogService::FigureFile out;
+  api::Error e;
+  if (!cat_->renderFigure(figure(), QString(), false, 2.0, &out, &e)) {
+    view_->clearFigure();
+    note_->setText(e.message);
+    return;
+  }
+  view_->setFile(out.path);
+  note_->setText(out.note);
 }
 
 void FiguresPane::exportShown(bool svg) {
   if (!view_->hasFigure())
     return;
+  const QString station = cat_->station();
   const QString stem =
       QStringLiteral("%1_%2_%3")
-          .arg(state_->station.isEmpty() ? "figure" : state_->station,
+          .arg(station.isEmpty() ? QStringLiteral("figure") : station,
                column_->currentText(), mode_->currentText().toLower());
   const QString path = QFileDialog::getSaveFileName(
-      this, tr("Save the figure"), stem + (svg ? ".svg" : ".png"),
+      this, tr("Save the figure"),
+      stem + (svg ? QStringLiteral(".svg") : QStringLiteral(".png")),
       svg ? tr("SVG (*.svg)") : tr("PNG (*.png)"));
   if (path.isEmpty())
     return;
-  const bool ok = svg ? view_->exportSvg(path)
-                      : view_->exportPng(path, dpi_->value() / 150.0);
-  if (!ok)
+  if (!cat_->renderFigure(figure(), path, svg, dpi_->value() / 150.0, nullptr,
+                          nullptr))
     QMessageBox::warning(this, tr("Export"),
                          tr("Could not write %1.").arg(path));
 }
 
 void FiguresPane::exportAllDaily() {
-  const AnalysisState &s = *state_;
-  if (!s.hasTable() || column_->currentText().isEmpty())
+  if (!cat_->hasTable() || column_->currentText().isEmpty())
     return;
   const QString dir = QFileDialog::getExistingDirectory(
       this, tr("Folder for the daily figures"),
-      QFileInfo(s.tablePath).absolutePath());
+      QFileInfo(cat_->tablePath()).absolutePath());
   if (dir.isEmpty())
     return;
-  MetricSeries series;
-  try {
-    series = metricSeries(s.table, column_->currentText(), s.winSec);
-  } catch (const std::exception &e) {
-    QMessageBox::warning(this, tr("Export"), QString::fromUtf8(e.what()));
-    return;
-  }
-  PlotStyle style;
-  style.lang = s.lang;
-  style.station = s.station;
-  style.channel = channel_->currentText().trimmed();
-  if (!autoRange_->isChecked())
-    style.yRange = YRange{yMin_->value(), yMax_->value()};
-  const auto events = s.eventsAtStation;
-  const auto main = s.mainEvent;
-  const double scale = dpi_->value() / 150.0;
-  const QString column = column_->currentText();
-  const QString prefix = QDir(dir).filePath(QStringLiteral("%1_%2%3").arg(
-      s.station.isEmpty() ? "figure" : s.station, column,
-      style.channel.isEmpty() ? "" : "_" + style.channel));
-  auto *job = new TaskJob(
-      tr("figures %1").arg(column), QStringLiteral("analysis"),
-      tr("daily figures of %1 into %2").arg(column, dir),
-      [=](TaskContext &ctx) -> int {
-        const auto days = daysOf(series);
-        int n = 0;
-        for (const QDate &d : days) {
-          if (ctx.cancelled())
-            return 130;
-          const QImage img = renderImage(
-              dailySize(150) * scale, [&](QPainter &p, const QRectF &r) {
-                drawDaily(p, r, series, d, events, style);
-              });
-          const QString path =
-              prefix + '_' + d.toString(QStringLiteral("yyyy_MM_dd")) + ".png";
-          if (!img.save(path)) {
-            ctx.log(tr("could not write %1").arg(path));
-            return 1;
-          }
-          ++n;
-          ctx.progress(double(n) / double(days.size()),
-                       d.toString(Qt::ISODate));
-        }
-        const QImage all = renderImage(
-            combinedSize(150) * scale, [&](QPainter &p, const QRectF &r) {
-              drawCombined(p, r, series, days, events, main, style);
-            });
-        all.save(prefix + QStringLiteral("_all_days.png"));
-        ctx.log(tr("%n daily figure(s) and the combined one written to %1",
-                   nullptr, n)
-                    .arg(dir));
-        return 0;
-      });
-  ctx_.jobs->add(job);
+  api::Error e;
+  if (!cat_->exportDailyFigures(figure(), dir, dpi_->value() / 150.0, &e))
+    QMessageBox::warning(this, tr("Export"), e.message);
 }
 
 void FiguresPane::changeEvent(QEvent *e) {
@@ -358,8 +267,8 @@ void FiguresPane::retranslate() {
                        "inch. Higher gives larger, sharper pictures."));
   exportPng_->setToolTip(
       ui::helpText(tr("Saves the figure shown as a PNG picture.")));
-  exportSvg_->setToolTip(ui::helpText(
-      tr("Saves the figure shown as an SVG vector drawing.")));
+  exportSvg_->setToolTip(
+      ui::helpText(tr("Saves the figure shown as an SVG vector drawing.")));
   exportAll_->setToolTip(ui::helpText(
       tr("Writes the figure of every day and the combined one into a "
          "folder, as a job.")));

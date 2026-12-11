@@ -1,8 +1,9 @@
-#include "studyui/studyinputs.h"
-#include "study/store.h"
-#include "study/runs.h"
-#include "core/defaults.h"
 #include "modules/indicators/indicatorsmodule.h"
+#include "api/backend.h"
+#include "core/defaults.h"
+#include "study/runs.h"
+#include "study/store.h"
+#include "studyui/studyinputs.h"
 
 #include "core/ui.h"
 
@@ -16,6 +17,7 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -26,7 +28,6 @@
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QSplitter>
-#include <QGridLayout>
 #include <QTimeZone>
 #include <QVBoxLayout>
 
@@ -36,12 +37,12 @@
 #include "cbi/decluster.h"
 #include "cbi/magnitudes.h"
 #include "cbi/zones.h"
-#include "jobs/jobmodel.h"
-#include "jobs/taskjob.h"
-#include "modules/indicators/resultspane.h"
 #include "core/card.h"
 #include "core/pill.h"
 #include "core/stepstrip.h"
+#include "jobs/jobmodel.h"
+#include "jobs/taskjob.h"
+#include "modules/indicators/resultspane.h"
 #include "studyui/contextbar.h"
 #include <QMessageBox>
 #include <QStyle>
@@ -49,9 +50,6 @@
 namespace skg {
 
 namespace {
-const QString kPrefix = QStringLiteral("indicators/");
-QString key(const char *name) { return kPrefix + QLatin1String(name); }
-
 QChar unitAt(const QComboBox *c) {
   return QLatin1Char("DWMY"[std::clamp(c->currentIndex(), 0, 3)]);
 }
@@ -62,7 +60,7 @@ QWidget *IndicatorsModule::createWidget(AppContext &ctx, QWidget *parent) {
 }
 
 IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
-    : QWidget(parent), ctx_(ctx), state_(std::make_shared<IndicatorsState>()) {
+    : QWidget(parent), ctx_(ctx), svc_(&ctx.api->indicators()) {
   auto edit = [this](QPushButton **browse) {
     auto *e = new QLineEdit(this);
     *browse = new QPushButton(QStringLiteral("…"), this);
@@ -187,10 +185,9 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
   // Catalog and events.
   catalogCard_ = new Card(this);
   catalogCard_->setIcon(QStringLiteral("catalog"));
-  studyBar_ = new StudyInputsBar(ctx_.study, ctx_.settings,
-                                 QStringLiteral("indicators/useStudy"),
-                                 StudyInputsBar::Needs::Case,
-                                 study::kToolIndicators, catalogCard_);
+  studyBar_ = new StudyInputsBar(
+      ctx_.study, ctx_.settings, QStringLiteral("indicators/useStudy"),
+      StudyInputsBar::Needs::Case, study::kToolIndicators, catalogCard_);
   studyBar_->setPickersVisible(false);
   regionNote_ = new QFrame(catalogCard_);
   regionNote_->setObjectName(QStringLiteral("infoNote"));
@@ -275,7 +272,7 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
 
   resultsCard_ = new Card(this);
   resultsCard_->setIcon(QStringLiteral("indicators"));
-  results_ = new IndicatorsResultsPane(state_, resultsCard_);
+  results_ = new IndicatorsResultsPane(svc_, resultsCard_);
   resultsCard_->body()->addWidget(results_, 1);
 
   auto *cards = new QHBoxLayout;
@@ -315,11 +312,8 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
   connect(bollinger_, &QCheckBox::toggled, this,
           &IndicatorsWidget::updateControls);
   connect(plots_, &QCheckBox::toggled, this, &IndicatorsWidget::updateControls);
-  connect(regionClear_, &QPushButton::clicked, this, [this] {
-    regionCatalog_.clear();
-    regionName_.clear();
-    updateControls();
-  });
+  connect(regionClear_, &QPushButton::clicked, svc_,
+          &api::IndicatorsService::clearRegion);
   connect(runCase_, &QPushButton::clicked, this, [this] { runInStudy(false); });
   connect(runAll_, &QPushButton::clicked, this, [this] { runInStudy(true); });
   connect(compare_, &QPushButton::clicked, this, [this] {
@@ -340,6 +334,23 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
 
   loadSettings();
   retranslate();
+  // What the service holds, shown.
+  connect(svc_, &api::IndicatorsService::settingsChanged, this,
+          &IndicatorsWidget::loadSettings);
+  connect(svc_, &api::IndicatorsService::changed, this, [this] {
+    updateControls();
+    showStatus();
+  });
+  connect(svc_, &api::IndicatorsService::said, this, &IndicatorsWidget::say);
+  connect(svc_, &api::IndicatorsService::logCleared, log_,
+          &QPlainTextEdit::clear);
+  connect(svc_, &api::IndicatorsService::logLines, this,
+          [this](const QStringList &lines) {
+            for (const QString &l : lines)
+              log_->appendPlainText(l);
+          });
+  connect(svc_, &api::IndicatorsService::shownChanged, results_,
+          &IndicatorsResultsPane::refresh);
   connect(studyBar_, &StudyInputsBar::inputsChanged, this,
           &IndicatorsWidget::applyStudyInputs);
   connect(studyBar_, &StudyInputsBar::recipeRequested, this, [this] {
@@ -356,60 +367,8 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
 }
 
 void IndicatorsWidget::takeArgs(const QVariantMap &args) {
-  if (args.isEmpty())
-    return;
-  const auto num = [&args](const char *k, QDoubleSpinBox *box) {
-    const QVariant v = args.value(QLatin1String(k));
-    if (v.isValid())
-      box->setValue(v.toDouble());
-  };
-  QStringList said;
-  if (args.contains(QStringLiteral("regionCatalog"))) {
-    regionCatalog_ = args.value(QStringLiteral("regionCatalog")).toString();
-    regionName_ = args.value(QStringLiteral("regionName")).toString();
-    zone_->setCurrentIndex(0); // the region's file is the selection
-  }
-  const QString catalog = args.value(QStringLiteral("catalog")).toString();
-  if (!catalog.isEmpty() && !catalog_->isReadOnly())
-    catalog_->setText(catalog);
-  static const QStringList zones{
-      QStringLiteral("none"), QStringLiteral("eafz"), QStringLiteral("geojson"),
-      QStringLiteral("circle"), QStringLiteral("rect")};
-  const int z = zones.indexOf(args.value(QStringLiteral("zone")).toString());
-  if (z >= 0)
-    zone_->setCurrentIndex(z);
-  if (args.contains(QStringLiteral("zoneFile")))
-    zoneFile_->setText(args.value(QStringLiteral("zoneFile")).toString());
-  if (args.contains(QStringLiteral("strands")))
-    strands_->setText(args.value(QStringLiteral("strands"))
-                          .toStringList()
-                          .join(QStringLiteral(", ")));
-  num("bufferKm", buffer_);
-  num("lat", lat_);
-  num("lon", lon_);
-  num("radiusKm", radius_);
-  const QVariantList area = args.value(QStringLiteral("area")).toList();
-  if (area.size() == 4) {
-    zone_->setCurrentIndex(4);
-    latMin_->setValue(std::min(area[0].toDouble(), area[1].toDouble()));
-    latMax_->setValue(std::max(area[0].toDouble(), area[1].toDouble()));
-    lonMin_->setValue(std::min(area[2].toDouble(), area[3].toDouble()));
-    lonMax_->setValue(std::max(area[2].toDouble(), area[3].toDouble()));
-  }
-  if (args.contains(QStringLiteral("start"))) {
-    const QDate d = args.value(QStringLiteral("start")).toDate();
-    useStart_->setChecked(d.isValid());
-    if (d.isValid())
-      start_->setDate(d);
-  } else if (args.contains(QStringLiteral("zone"))) {
-    useStart_->setChecked(false);
-  }
-  if (args.contains(QStringLiteral("homogenize")))
-    homogenize_->setChecked(args.value(QStringLiteral("homogenize")).toBool());
-  if (args.contains(QStringLiteral("decluster")))
-    decluster_->setChecked(args.value(QStringLiteral("decluster")).toBool());
-  saveSettings();
-  updateControls();
+  // The fields follow the service's settings (settingsChanged).
+  svc_->take(args);
 }
 
 QString IndicatorsWidget::recipeId() const {
@@ -422,10 +381,8 @@ void IndicatorsWidget::refreshStudyRuns() {
   {
     const QSignalBlocker block(recipe_);
     recipe_->clear();
-    if (open)
-      for (const study::Recipe &r : ctx_.study->study().recipes)
-        if (r.tool == study::kToolIndicators)
-          recipe_->addItem(r.name, r.id);
+    for (const study::Recipe *r : svc_->recipes())
+      recipe_->addItem(r->name, r->id);
     const int at = recipe_->findData(keep);
     if (at >= 0)
       recipe_->setCurrentIndex(at);
@@ -475,46 +432,38 @@ void IndicatorsWidget::runInStudy(bool everyCase) {
 }
 
 void IndicatorsWidget::showStatus() {
-  const bool open = ctx_.study && ctx_.study->isOpen();
-  const study::Recipe *r =
-      open ? ctx_.study->study().findRecipe(recipeId()) : nullptr;
-  strip_->setCaption(
-      r ? ui::caps(tr("Current step · recipe \"%1\" revision %2")
-                       .arg(r->name)
-                       .arg(r->revision))
-        : QString());
+  const study::Case *active = studyBar_->currentCase();
+  // Counted only while the step is on screen (it reads run records).
+  const api::IndicatorsService::Status st =
+      svc_->status(recipeId(), active ? active->id : QString(), isVisible());
+  const study::Recipe *r = st.recipe;
+  strip_->setCaption(r ? ui::caps(tr("Current step · recipe \"%1\" revision %2")
+                                      .arg(r->name)
+                                      .arg(r->revision))
+                       : QString());
   if (!r) {
     done_->setVisible(false);
   } else {
-    // Counted only while the step is on screen (it reads run records).
-    int done = 0, all = 0;
-    if (isVisible())
-      for (const study::Case &c : ctx_.study->study().cases) {
-        ++all;
-        if (study::cellOf(ctx_.study->study(), c, QString(), *r).state ==
-            study::CellState::Done)
-          ++done;
-      }
-    done_->set(done == all && all > 0 ? Pill::Kind::Ok : Pill::Kind::Missing,
-               tr("%1 / %2 cases done").arg(done).arg(all));
-    done_->setVisible(isVisible() && all > 0);
+    done_->set(st.done == st.all && st.all > 0 ? Pill::Kind::Ok
+                                               : Pill::Kind::Missing,
+               tr("%1 / %2 cases done").arg(st.done).arg(st.all));
+    done_->setVisible(isVisible() && st.all > 0);
   }
   if (!isVisible())
     return;
   if (ContextBar *bar = ContextBar::forWidget(this)) {
     bar->setStationVisible(false);
-    if (running_)
+    if (svc_->running())
       bar->setStatus(tr("running"), Pill::Kind::Running);
-    else if (state_->hasResult)
-      bar->setStatus(tr("%n window(s)", nullptr, state_->result.table.rows()),
+    else if (svc_->hasResult())
+      bar->setStatus(tr("%n window(s)", nullptr, svc_->shown().table.rows()),
                      Pill::Kind::Ok);
     else {
       // Nothing on the page yet: the active case's cell of the recipe.
-      const study::Case *c = r ? studyBar_->currentCase() : nullptr;
       QString text;
       Pill::Kind kind = Pill::Kind::Missing;
-      if (c)
-        switch (study::cellOf(ctx_.study->study(), *c, QString(), *r).state) {
+      if (r && st.caseState)
+        switch (*st.caseState) {
         case study::CellState::Done:
           text = tr("done");
           kind = Pill::Kind::Ok;
@@ -550,101 +499,28 @@ void IndicatorsWidget::showEvent(QShowEvent *e) {
 }
 
 void IndicatorsWidget::showCaseRun() {
-  // A run made on the page, or one opened by hand, stays where it is.
-  if (state_->hasResult || running_ ||
-      (!results_->shownFolder().isEmpty() &&
-       results_->shownFolder() != caseRunDir_))
-    return;
-  QString dir;
-  const bool open = ctx_.study && ctx_.study->isOpen();
-  const study::Recipe *r =
-      open && studyBar_->active()
-          ? ctx_.study->study().findRecipe(recipeId())
-          : nullptr;
-  if (const study::Case *c = r ? studyBar_->currentCase() : nullptr) {
-    const study::Cell cell =
-        study::cellOf(ctx_.study->study(), *c, QString(), *r);
-    if (cell.state == study::CellState::Done && cell.record) {
-      const QString rel =
-          cell.record->outputs.value(QStringLiteral("folder")).toString();
-      if (!rel.isEmpty())
-        dir = QDir(cell.dir).filePath(rel);
-    }
-  }
-  if (dir == caseRunDir_)
-    return;
-  caseRunDir_ = dir;
-  if (dir.isEmpty())
-    results_->clear();
-  else
-    results_->showFolder(dir);
+  // With the study's inputs used: the active case's finished run of the
+  // chosen recipe (the service keeps a run made here, or one opened by
+  // hand, where it is).
+  const study::Case *c =
+      studyBar_->active() ? studyBar_->currentCase() : nullptr;
+  svc_->showCaseRun(c ? recipeId() : QString(), c ? c->id : QString());
 }
 
 void IndicatorsWidget::applyStudyInputs() {
-  const study::Study *s = studyBar_->study();
-  // Held to the study: its catalog is the one read. A study with no
-  // catalog of its own (it picks cases from the built-in list of large
-  // earthquakes, far too few for indicators) leaves the field to the user.
-  const bool ownCatalog = s && !s->catalog.isEmpty();
-  catalog_->setReadOnly(ownCatalog);
-  catalogBrowse_->setEnabled(!ownCatalog);
-  if (!s)
-    return;
-  if (ownCatalog)
-    catalog_->setText(s->catalogPath());
-  if (const study::Case *c = studyBar_->currentCase()) {
-    // The case's zone: its circle, or its fault traces.
-    if (c->zone.kind == study::Zone::Kind::Fault) {
-      zone_->setCurrentIndex(c->zone.faultGeoJson.isEmpty() ? 1 : 2);
-      zoneFile_->setText(s->resolved(c->zone.faultGeoJson));
-      strands_->setText(c->zone.strands.join(QStringLiteral(", ")));
-      buffer_->setValue(c->zone.bufferKm);
-    } else {
-      zone_->setCurrentIndex(3);
-      regionCatalog_.clear();
-      lat_->setValue(c->lat);
-      lon_->setValue(c->lon);
-      radius_->setValue(c->zone.radiusKm);
-    }
-  }
+  const bool held =
+      svc_->followCase(studyBar_->study(), studyBar_->currentCase());
+  catalog_->setReadOnly(held);
+  catalogBrowse_->setEnabled(!held);
   updateControls();
   if (isVisible())
     showCaseRun();
 }
 
 QVariantMap IndicatorsWidget::recipeSettings(QString *error) const {
-  // A recipe counts its window and step in months.
-  if (unitAt(windowUnit_) != QLatin1Char('M') ||
-      unitAt(stepUnit_) != QLatin1Char('M')) {
-    if (error)
-      *error = tr("A study recipe takes the window and the step in months. "
-                  "Set both units to months first.");
-    return {};
-  }
-  QVariantList ma;
-  for (const QString &w : ma_->text().split(QLatin1Char(','))) {
-    bool ok = false;
-    const int n = w.trimmed().toInt(&ok);
-    if (ok && n > 0)
-      ma << n;
-  }
-  return {{QStringLiteral("mc"), mc_->value()},
-          {QStringLiteral("mag_bin"), magBin_->value()},
-          {QStringLiteral("window_months"), window_->value()},
-          {QStringLiteral("step_months"), step_->value()},
-          {QStringLiteral("half_gauss_sigma"), sigma_->value()},
-          {QStringLiteral("ma_windows"), ma},
-          {QStringLiteral("bollinger"), bollinger_->isChecked()},
-          {QStringLiteral("bb_window"), bbWindow_->value()},
-          {QStringLiteral("bb_k"), bbK_->value()},
-          {QStringLiteral("homogenize"), homogenize_->isChecked()},
-          {QStringLiteral("decluster"), decluster_->isChecked()},
-          {QStringLiteral("figures"), plots_->isChecked()},
-          {QStringLiteral("figure_dpi"), dpi_->value()},
-          {QStringLiteral("figure_language"),
-           defaults::figureLanguage(ctx_.settings)},
-          {QStringLiteral("label_mag"), labelMag_->value()},
-          {QStringLiteral("label_days"), labelDays_->value()}};
+  // The fields as they stand, not remembered.
+  svc_->setSettings(fields(), false);
+  return svc_->recipeSettings(error);
 }
 
 void IndicatorsWidget::changeEvent(QEvent *e) {
@@ -790,12 +666,11 @@ void IndicatorsWidget::retranslate() {
               tr("Keeps only the Gardner-Knopoff mainshocks and single "
                  "events, i.e. removes aftershock and foreshock sequences. "
                  "Most indicators then rest on far fewer events."));
-  ui::setHelp(mc_,
-              tr("The completeness magnitude: the magnitude above which "
-                 "the catalog is taken to hold every event. Events below "
-                 "it do not enter the b-value, the a-value and η. The "
-                 "original analysis used 1.3 for the EAFZ; with the 2014+ "
-                 "ML catalog use about 2.0."));
+  ui::setHelp(mc_, tr("The completeness magnitude: the magnitude above which "
+                      "the catalog is taken to hold every event. Events below "
+                      "it do not enter the b-value, the a-value and η. The "
+                      "original analysis used 1.3 for the EAFZ; with the 2014+ "
+                      "ML catalog use about 2.0."));
   ui::setHelp(magBin_, tr("The rounding of the catalog's magnitudes (0.1 "
                           "for AFAD). The b-value uses Mc minus half a "
                           "bin."));
@@ -846,156 +721,93 @@ void IndicatorsWidget::retranslate() {
 }
 
 void IndicatorsWidget::loadSettings() {
-  QSettings *s = ctx_.settings;
-  catalog_->setText(s->value(key("catalog")).toString());
-  zone_->setCurrentIndex(std::clamp(s->value(key("zone"), 1).toInt(), 0, 4));
-  latMin_->setValue(s->value(key("latMin"), 36.0).toDouble());
-  latMax_->setValue(s->value(key("latMax"), 40.0).toDouble());
-  lonMin_->setValue(s->value(key("lonMin"), 36.0).toDouble());
-  lonMax_->setValue(s->value(key("lonMax"), 41.0).toDouble());
-  zoneFile_->setText(s->value(key("zoneFile")).toString());
-  strands_->setText(s->value(key("strands")).toString());
-  buffer_->setValue(
-      s->value(key("bufferKm"), defaults::kFaultBufferKm).toDouble());
-  lat_->setValue(s->value(key("lat"), defaults::kCentreLat).toDouble());
-  lon_->setValue(s->value(key("lon"), defaults::kCentreLon).toDouble());
-  radius_->setValue(
-      s->value(key("radiusKm"), defaults::kZoneRadiusKm).toDouble());
-  useStart_->setChecked(s->value(key("useStart"), false).toBool());
-  start_->setDate(s->value(key("start"), QDate(2014, 1, 1)).toDate());
-  homogenize_->setChecked(s->value(key("homogenize"), false).toBool());
-  conversion_->setText(s->value(key("conversion")).toString());
-  decluster_->setChecked(s->value(key("decluster"), false).toBool());
-  mc_->setValue(s->value(key("mc"), 1.3).toDouble());
-  magBin_->setValue(s->value(key("magBin"), 0.1).toDouble());
-  window_->setValue(s->value(key("window"), 12).toInt());
-  windowUnit_->setCurrentIndex(s->value(key("windowUnit"), 2).toInt());
-  step_->setValue(s->value(key("step"), 1).toInt());
-  stepUnit_->setCurrentIndex(s->value(key("stepUnit"), 2).toInt());
-  sigma_->setValue(s->value(key("sigma"), 0.4).toDouble());
-  ma_->setText(s->value(key("ma"), QStringLiteral("7,15,23")).toString());
-  maCombined_->setChecked(s->value(key("maCombined"), false).toBool());
-  bollinger_->setChecked(s->value(key("bollinger"), false).toBool());
-  bbWindow_->setValue(s->value(key("bbWindow"), 20).toInt());
-  bbK_->setValue(s->value(key("bbK"), 2.0).toDouble());
-  labelMag_->setValue(
-      s->value(key("labelMag"), defaults::kRiskLabelMag).toDouble());
-  labelDays_->setValue(
-      s->value(key("labelDays"), defaults::kRiskLabelDays).toInt());
-  outRoot_->setText(
-      s->value(key("outRoot"), QDir::homePath() + QStringLiteral("/indicators"))
-          .toString());
-  plots_->setChecked(s->value(key("plots"), true).toBool());
-  dpi_->setValue(s->value(key("dpi"), defaults::kFigureDpi).toInt());
+  const api::IndicatorsService::Settings x = svc_->settings();
+  const auto unit = [](QChar u) {
+    return std::max(0, int(QStringLiteral("DWMY").indexOf(u)));
+  };
+  const QSignalBlocker b1(zone_), b2(useStart_), b3(homogenize_),
+      b4(bollinger_), b5(plots_);
+  catalog_->setText(x.catalog);
+  zone_->setCurrentIndex(std::clamp(int(x.zone), 0, 4));
+  latMin_->setValue(x.latMin);
+  latMax_->setValue(x.latMax);
+  lonMin_->setValue(x.lonMin);
+  lonMax_->setValue(x.lonMax);
+  zoneFile_->setText(x.zoneFile);
+  strands_->setText(x.strands);
+  buffer_->setValue(x.bufferKm);
+  lat_->setValue(x.lat);
+  lon_->setValue(x.lon);
+  radius_->setValue(x.radiusKm);
+  useStart_->setChecked(x.useStart);
+  start_->setDate(x.start);
+  homogenize_->setChecked(x.homogenize);
+  conversion_->setText(x.conversion);
+  decluster_->setChecked(x.decluster);
+  mc_->setValue(x.mc);
+  magBin_->setValue(x.magBin);
+  window_->setValue(x.window);
+  windowUnit_->setCurrentIndex(unit(x.windowUnit));
+  step_->setValue(x.step);
+  stepUnit_->setCurrentIndex(unit(x.stepUnit));
+  sigma_->setValue(x.sigma);
+  ma_->setText(x.ma);
+  maCombined_->setChecked(x.maCombined);
+  bollinger_->setChecked(x.bollinger);
+  bbWindow_->setValue(x.bbWindow);
+  bbK_->setValue(x.bbK);
+  labelMag_->setValue(x.labelMag);
+  labelDays_->setValue(x.labelDays);
+  outRoot_->setText(x.outRoot);
+  plots_->setChecked(x.plots);
+  dpi_->setValue(x.dpi);
+  updateControls();
 }
 
-void IndicatorsWidget::saveSettings() {
-  QSettings *s = ctx_.settings;
-  s->setValue(key("catalog"), catalog_->text());
-  s->setValue(key("zone"), zone_->currentIndex());
-  s->setValue(key("latMin"), latMin_->value());
-  s->setValue(key("latMax"), latMax_->value());
-  s->setValue(key("lonMin"), lonMin_->value());
-  s->setValue(key("lonMax"), lonMax_->value());
-  s->setValue(key("zoneFile"), zoneFile_->text());
-  s->setValue(key("strands"), strands_->text());
-  s->setValue(key("bufferKm"), buffer_->value());
-  s->setValue(key("lat"), lat_->value());
-  s->setValue(key("lon"), lon_->value());
-  s->setValue(key("radiusKm"), radius_->value());
-  s->setValue(key("useStart"), useStart_->isChecked());
-  s->setValue(key("start"), start_->date());
-  s->setValue(key("homogenize"), homogenize_->isChecked());
-  s->setValue(key("conversion"), conversion_->text());
-  s->setValue(key("decluster"), decluster_->isChecked());
-  s->setValue(key("mc"), mc_->value());
-  s->setValue(key("magBin"), magBin_->value());
-  s->setValue(key("window"), window_->value());
-  s->setValue(key("windowUnit"), windowUnit_->currentIndex());
-  s->setValue(key("step"), step_->value());
-  s->setValue(key("stepUnit"), stepUnit_->currentIndex());
-  s->setValue(key("sigma"), sigma_->value());
-  s->setValue(key("ma"), ma_->text());
-  s->setValue(key("maCombined"), maCombined_->isChecked());
-  s->setValue(key("bollinger"), bollinger_->isChecked());
-  s->setValue(key("bbWindow"), bbWindow_->value());
-  s->setValue(key("bbK"), bbK_->value());
-  s->setValue(key("labelMag"), labelMag_->value());
-  s->setValue(key("labelDays"), labelDays_->value());
-  s->setValue(key("outRoot"), outRoot_->text());
-  s->setValue(key("plots"), plots_->isChecked());
-  s->setValue(key("dpi"), dpi_->value());
-}
-
-bool IndicatorsWidget::options(cbi::RunOptions *o, QString *err) const {
-  o->catalogPath = regionCatalog_.isEmpty() ? catalog_->text().trimmed()
-                                            : regionCatalog_;
-  if (o->catalogPath.isEmpty() || !QFileInfo::exists(o->catalogPath)) {
-    *err = tr("Choose a catalog file first.");
-    return false;
-  }
+api::IndicatorsService::Settings IndicatorsWidget::fields() const {
   using Zone = cbi::CatalogSelection::Zone;
   const Zone zones[5] = {Zone::None, Zone::Eafz, Zone::GeoJson, Zone::Circle,
                          Zone::Rect};
-  o->selection.zone = zones[std::clamp(zone_->currentIndex(), 0, 4)];
-  o->selection.zoneFile = zoneFile_->text().trimmed();
-  if (o->selection.zone == Zone::GeoJson && o->selection.zoneFile.isEmpty()) {
-    *err = tr("Choose the fault GeoJSON file.");
-    return false;
-  }
-  o->selection.strands.clear();
-  for (const QString &s : strands_->text().split(QLatin1Char(',')))
-    if (!s.trimmed().isEmpty())
-      o->selection.strands << s.trimmed();
-  o->selection.bufferKm = buffer_->value();
-  o->selection.centerLat = lat_->value();
-  o->selection.centerLon = lon_->value();
-  o->selection.radiusKm = radius_->value();
-  o->selection.latMin = std::min(latMin_->value(), latMax_->value());
-  o->selection.latMax = std::max(latMin_->value(), latMax_->value());
-  o->selection.lonMin = std::min(lonMin_->value(), lonMax_->value());
-  o->selection.lonMax = std::max(lonMin_->value(), lonMax_->value());
-  if (useStart_->isChecked())
-    o->selection.start =
-        QDateTime(start_->date(), QTime(0, 0), QTimeZone::utc());
-  else
-    o->selection.start.reset();
-  o->selection.homogenize = homogenize_->isChecked();
-  o->selection.conversionFile = conversion_->text().trimmed();
-  o->selection.decluster = decluster_->isChecked();
-  o->config.mc = mc_->value();
-  o->config.magBin = magBin_->value();
-  o->config.window = cbi::Duration{window_->value(), unitAt(windowUnit_)};
-  o->config.step = cbi::Duration{step_->value(), unitAt(stepUnit_)};
-  o->config.halfGaussSigma = sigma_->value();
-  o->maWindows.clear();
-  for (const QString &s : ma_->text().split(QLatin1Char(','))) {
-    if (s.trimmed().isEmpty())
-      continue;
-    bool ok = false;
-    const int w = s.trimmed().toInt(&ok);
-    if (!ok || w <= 0) {
-      *err = tr("Moving averages: comma-separated positive counts, e.g. "
-                "7,15,23.");
-      return false;
-    }
-    o->maWindows.push_back(w);
-  }
-  o->maCombined = maCombined_->isChecked();
-  o->bollinger = bollinger_->isChecked();
-  o->bbWindow = bbWindow_->value();
-  o->bbK = bbK_->value();
-  o->labelMag = labelMag_->value();
-  o->labelDays = labelDays_->value();
-  o->outRoot = outRoot_->text().trimmed();
-  if (o->outRoot.isEmpty()) {
-    *err = tr("Choose the output root folder.");
-    return false;
-  }
-  o->plots = plots_->isChecked();
-  o->dpi = dpi_->value();
-  o->lang = defaults::figureLanguage(ctx_.settings);
-  return true;
+  api::IndicatorsService::Settings x;
+  x.catalog = catalog_->text();
+  x.zone = zones[std::clamp(zone_->currentIndex(), 0, 4)];
+  x.latMin = latMin_->value();
+  x.latMax = latMax_->value();
+  x.lonMin = lonMin_->value();
+  x.lonMax = lonMax_->value();
+  x.zoneFile = zoneFile_->text();
+  x.strands = strands_->text();
+  x.bufferKm = buffer_->value();
+  x.lat = lat_->value();
+  x.lon = lon_->value();
+  x.radiusKm = radius_->value();
+  x.useStart = useStart_->isChecked();
+  x.start = start_->date();
+  x.homogenize = homogenize_->isChecked();
+  x.conversion = conversion_->text();
+  x.decluster = decluster_->isChecked();
+  x.mc = mc_->value();
+  x.magBin = magBin_->value();
+  x.window = window_->value();
+  x.windowUnit = unitAt(windowUnit_);
+  x.step = step_->value();
+  x.stepUnit = unitAt(stepUnit_);
+  x.sigma = sigma_->value();
+  x.ma = ma_->text();
+  x.maCombined = maCombined_->isChecked();
+  x.bollinger = bollinger_->isChecked();
+  x.bbWindow = bbWindow_->value();
+  x.bbK = bbK_->value();
+  x.labelMag = labelMag_->value();
+  x.labelDays = labelDays_->value();
+  x.outRoot = outRoot_->text();
+  x.plots = plots_->isChecked();
+  x.dpi = dpi_->value();
+  return x;
+}
+
+void IndicatorsWidget::saveSettings(bool remember) {
+  svc_->setSettings(fields(), remember);
 }
 
 void IndicatorsWidget::browse(QLineEdit *edit, const QString &filter,
@@ -1013,100 +825,17 @@ void IndicatorsWidget::browse(QLineEdit *edit, const QString &filter,
 }
 
 void IndicatorsWidget::describeCatalog() {
-  cbi::RunOptions o;
-  QString err;
-  if (!options(&o, &err)) {
-    say(err, true);
-    return;
-  }
-  saveSettings();
-  // Reading a national catalog takes seconds: not on the interface's thread.
-  say(tr("Reading the catalog…"));
-  QPointer<IndicatorsWidget> self(this);
-  ctx_.jobs->add(new TaskJob(
-      tr("Describe the catalog"), QStringLiteral("cbi"),
-      QFileInfo(o.catalogPath).fileName(), [self, o](TaskContext &ctx) -> int {
-        QStringList lines;
-        QString summary;
-        bool failed = false;
-        try {
-          QStringList log;
-          const cbi::Catalog all = cbi::loadCatalog(o.catalogPath);
-          const cbi::Catalog sel = o.selection.apply(all, &log);
-          lines << tr("Catalog: %n event(s)", nullptr, int(all.size()));
-          lines << log << cbi::describeCatalog(sel, o.lang);
-          summary = tr("%n event(s) selected.", nullptr, int(sel.size()));
-        } catch (const std::exception &e) {
-          summary = QString::fromUtf8(e.what());
-          failed = true;
-        }
-        for (const QString &l : lines)
-          ctx.log(l);
-        ctx.log(summary);
-        QMetaObject::invokeMethod(
-            self.data(),
-            [self, lines, summary, failed] {
-              if (!self)
-                return;
-              for (const QString &l : lines)
-                self->log_->appendPlainText(l);
-              self->say(summary, failed);
-            },
-            Qt::QueuedConnection);
-        return failed ? 1 : 0;
-      }));
+  saveSettings(false);
+  svc_->describe(nullptr); // its end comes as said() and logLines()
 }
 
 void IndicatorsWidget::estimateMc() {
-  cbi::RunOptions o;
-  QString err;
-  if (!options(&o, &err)) {
-    say(err, true);
-    return;
-  }
-  say(tr("Reading the catalog…"));
-  QPointer<IndicatorsWidget> self(this);
-  ctx_.jobs->add(new TaskJob(
-      tr("Estimate Mc"), QStringLiteral("cbi"),
-      QFileInfo(o.catalogPath).fileName(), [self, o](TaskContext &ctx) -> int {
-        QString summary;
-        bool failed = false;
-        double mc = 0;
-        try {
-          const cbi::Catalog sel =
-              o.selection.apply(cbi::loadCatalog(o.catalogPath));
-          if (sel.empty()) {
-            summary = tr("No event matches the selection.");
-            failed = true;
-          } else {
-            mc = cbi::maxCurvatureMc(sel.magnitudes(), o.config.magBin);
-            summary = tr("Mc by maximum curvature + 0.2: %1 (%n event(s))",
-                         nullptr, int(sel.size()))
-                          .arg(QString::number(mc, 'f', 2));
-          }
-        } catch (const std::exception &e) {
-          summary = QString::fromUtf8(e.what());
-          failed = true;
-        }
-        ctx.log(summary);
-        QMetaObject::invokeMethod(
-            self.data(),
-            [self, summary, failed, mc] {
-              if (!self)
-                return;
-              if (!failed) {
-                self->mc_->setValue(mc);
-                self->saveSettings();
-              }
-              self->say(summary, failed);
-            },
-            Qt::QueuedConnection);
-        return failed ? 1 : 0;
-      }));
+  saveSettings(false);
+  svc_->estimateMc(nullptr);
 }
 
 void IndicatorsWidget::fitConversion() {
-  if (running_)
+  if (svc_->running())
     return;
   const QString national = QFileDialog::getOpenFileName(
       this, tr("National AFAD catalog to calibrate on"),
@@ -1120,109 +849,22 @@ void IndicatorsWidget::fitConversion() {
       tr("JSON (*.json)"));
   if (out.isEmpty())
     return;
-  log_->clear();
-  auto *job =
-      new TaskJob(tr("Magnitude calibration"), QStringLiteral("cbi"),
-                  tr("Rate matching on %1").arg(QFileInfo(national).fileName()),
-                  [national, out](TaskContext &ctx) -> int {
-                    try {
-                      QStringList log;
-                      const cbi::MagnitudeConversion conv =
-                          cbi::calibrateAfadConversion(
-                              cbi::loadCatalog(national), 20, &log);
-                      for (const QString &l : log)
-                        ctx.log(l);
-                      if (!conv.save(out)) {
-                        ctx.log(QStringLiteral("cannot write ") + out);
-                        return 1;
-                      }
-                      ctx.log(QStringLiteral("[OK] ") + out);
-                      return 0;
-                    } catch (const std::exception &e) {
-                      ctx.log(QString::fromUtf8(e.what()));
-                      return 1;
-                    }
-                  });
-  running_ = ctx_.jobs->add(job);
-  connect(running_, &Job::lineReceived, this,
-          [this](const QString &l) { log_->appendPlainText(l); });
-  connect(running_, &Job::stateChanged, this, [this, out] {
-    if (running_ && running_->state() != Job::State::Running) {
-      if (running_->state() == Job::State::Done) {
-        conversion_->setText(out);
-        homogenize_->setChecked(true);
-        saveSettings();
-      }
-      running_ = nullptr;
-      updateControls();
-    }
-  });
-  updateControls();
+  saveSettings(false);
+  svc_->fitConversion(national, out, nullptr);
 }
 
 void IndicatorsWidget::startRun() {
-  if (running_)
+  if (svc_->running())
     return;
-  cbi::RunOptions o;
-  QString err;
-  if (!options(&o, &err)) {
-    say(err, true);
-    return;
-  }
-  saveSettings();
-  log_->clear();
-  std::shared_ptr<IndicatorsState> state = state_;
-  auto *job = new TaskJob(
-      tr("Indicators %1").arg(QFileInfo(o.catalogPath).completeBaseName()),
-      QStringLiteral("cbi"),
-      tr("%1, window %2, step %3")
-          .arg(o.selection.tag(), o.config.window.text(), o.config.step.text()),
-      [o, state](TaskContext &ctx) -> int {
-        cbi::RunHooks hooks;
-        hooks.log = [&](const QString &m) { ctx.log(m); };
-        hooks.shouldStop = [&] { return ctx.cancelled(); };
-        hooks.progress = [&](int done, int total, const QString &what) {
-          if (total > 0)
-            ctx.progress(double(done) / total, what);
-        };
-        try {
-          state->result = cbi::runIndicators(o, hooks);
-          state->hasResult = true;
-          return state->result.stopped ? 1 : 0;
-        } catch (const std::exception &e) {
-          ctx.log(QStringLiteral("[ERROR] ") + QString::fromUtf8(e.what()));
-          return 1;
-        }
-      });
-  running_ = ctx_.jobs->add(job);
-  connect(running_, &Job::lineReceived, this,
-          [this](const QString &l) { log_->appendPlainText(l); });
-  connect(running_, &Job::stateChanged, this, [this] {
-    if (running_ && running_->state() != Job::State::Running) {
-      const bool ok = running_->state() == Job::State::Done;
-      running_ = nullptr;
-      if (state_->hasResult) {
-        results_->refresh();
-      }
-      say(ok ? tr("Done: %1").arg(state_->result.outDir)
-             : tr("The run did not finish; see the log."),
-          !ok);
-      updateControls();
-      showStatus();
-    }
-  });
-  say(tr("Running…"));
-  updateControls();
+  saveSettings(false); // the service remembers them when the run starts
+  svc_->run(nullptr);
   showStatus();
 }
 
-void IndicatorsWidget::stop() {
-  if (running_)
-    running_->cancel();
-}
+void IndicatorsWidget::stop() { svc_->stop(); }
 
 void IndicatorsWidget::updateControls() {
-  const bool idle = running_ == nullptr;
+  const bool idle = !svc_->running();
   run_->setEnabled(idle);
   fit_->setEnabled(idle);
   stop_->setEnabled(!idle);
@@ -1234,11 +876,12 @@ void IndicatorsWidget::updateControls() {
   circleRow_->setEnabled(z == 3);
   areaRow_->setVisible(z == 4);
   areaLabel_->setVisible(z == 4);
-  regionNote_->setVisible(!regionCatalog_.isEmpty());
+  const QString region = svc_->regionCatalog();
+  regionNote_->setVisible(!region.isEmpty());
   regionText_->setText(
       tr("Catalog: %1, the region's own events (%2). The catalog field "
          "below is not read meanwhile.")
-          .arg(regionName_, QFileInfo(regionCatalog_).fileName()));
+          .arg(svc_->regionName(), QFileInfo(region).fileName()));
   start_->setEnabled(useStart_->isChecked());
   conversion_->setEnabled(homogenize_->isChecked());
   conversionBrowse_->setEnabled(homogenize_->isChecked());

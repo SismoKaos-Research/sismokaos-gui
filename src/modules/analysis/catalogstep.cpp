@@ -26,6 +26,7 @@
 
 #include <algorithm>
 
+#include "api/backend.h"
 #include "cbi/magnitudes.h"
 #include "core/card.h"
 #include "core/defaults.h"
@@ -93,14 +94,14 @@ QString utc(double epoch, const char *format) {
 CatalogEventsModel::CatalogEventsModel(QObject *parent)
     : QAbstractTableModel(parent) {}
 
-void CatalogEventsModel::setEvents(std::vector<analysis::Event> events) {
+void CatalogEventsModel::setEvents(api::CatalogEvents events) {
   beginResetModel();
   events_ = std::move(events);
   endResetModel();
 }
 
 int CatalogEventsModel::rowCount(const QModelIndex &parent) const {
-  return parent.isValid() ? 0 : int(events_.size());
+  return parent.isValid() || !events_ ? 0 : int(events_->size());
 }
 
 int CatalogEventsModel::columnCount(const QModelIndex &parent) const {
@@ -110,7 +111,7 @@ int CatalogEventsModel::columnCount(const QModelIndex &parent) const {
 QVariant CatalogEventsModel::data(const QModelIndex &index, int role) const {
   if (!index.isValid())
     return {};
-  const analysis::Event &e = events_[size_t(index.row())];
+  const analysis::Event &e = (*events_)[size_t(index.row())];
   if (role == Qt::TextAlignmentRole)
     return int(index.column() == Place ? Qt::AlignLeft | Qt::AlignVCenter
                                        : Qt::AlignRight | Qt::AlignVCenter);
@@ -171,10 +172,8 @@ QVariant CatalogEventsModel::headerData(int section, Qt::Orientation o,
 
 // ---- the step ----
 
-CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
-                         QWidget *parent)
-    : QWidget(parent), ctx_(ctx),
-      shared_(shared ? shared : new AnalysisShared(ctx, this)) {
+CatalogStep::CatalogStep(AppContext ctx, QWidget *parent)
+    : QWidget(parent), ctx_(ctx), cat_(&ctx.api->catalog()) {
   setObjectName(QStringLiteral("catalogStep"));
   strip_ = new StepStrip(this);
   toIndicators_ = strip_->addButton(QString(), ui::Look::Outline);
@@ -185,9 +184,9 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
   // ---- settings card ----
   settingsCard_ = new Card(this);
   settingsCard_->setIcon(QStringLiteral("settings"));
-  studyBar_ = new StudyInputsBar(ctx_.study, ctx_.settings, key("useStudy"),
-                                 StudyInputsBar::Needs::Case, QString(),
-                                 settingsCard_);
+  studyBar_ =
+      new StudyInputsBar(ctx_.study, ctx_.settings, key("useStudy"),
+                         StudyInputsBar::Needs::Case, QString(), settingsCard_);
   studyBar_->setPickersVisible(false);
   follow_ = new QLabel(settingsCard_);
   follow_->setObjectName(QStringLiteral("cardText"));
@@ -372,16 +371,16 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
     // would stall the page.
     const QFontMetrics fm(table_->font());
     const int pad = 30;
-    table_->setColumnWidth(CatalogEventsModel::Time,
-                           fm.horizontalAdvance(QStringLiteral(
-                               "0000-00-00 00:00")) + pad);
+    table_->setColumnWidth(
+        CatalogEventsModel::Time,
+        fm.horizontalAdvance(QStringLiteral("0000-00-00 00:00")) + pad);
     for (int c : {int(CatalogEventsModel::Lat), int(CatalogEventsModel::Lon),
                   int(CatalogEventsModel::Depth)})
       table_->setColumnWidth(
           c, fm.horizontalAdvance(QStringLiteral("Longitude (km)")) + pad);
     table_->setColumnWidth(CatalogEventsModel::Mag,
-                           fm.horizontalAdvance(QStringLiteral("M 0.0")) +
-                               pad + 10);
+                           fm.horizontalAdvance(QStringLiteral("M 0.0")) + pad +
+                               10);
   }
   table_->setSelectionBehavior(QAbstractItemView::SelectRows);
   table_->setMinimumHeight(220);
@@ -413,11 +412,11 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
       pushCatalog();
     });
   connect(fileBrowse_, &QPushButton::clicked, this, [this] {
-    const QString p = ui::pickFile(
-        this, ctx_.settings, QStringLiteral("analysis/catalog"),
-        tr("Choose the earthquake catalog"),
-        tr("Catalogs (*.csv *.csv.gz);;All files (*)"),
-        QFileInfo(file_->text()).absolutePath());
+    const QString p =
+        ui::pickFile(this, ctx_.settings, QStringLiteral("analysis/catalog"),
+                     tr("Choose the earthquake catalog"),
+                     tr("Catalogs (*.csv *.csv.gz);;All files (*)"),
+                     QFileInfo(file_->text()).absolutePath());
     if (p.isEmpty())
       return;
     file_->setText(p);
@@ -458,21 +457,27 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
     if (ctx_.nav)
       ctx_.nav->show(QStringLiteral("indicators"), indicatorsArgs());
   });
-  connect(shared_, &AnalysisShared::catalogChanged, this, [this] {
+  connect(cat_, &api::CatalogService::catalogChanged, this, [this] {
     updateControls();
     showStatus();
   });
-  connect(shared_, &AnalysisShared::selectionChanged, this,
+  connect(cat_, &api::CatalogService::loadingChanged, this,
+          &CatalogStep::showStatus);
+  connect(cat_, &api::CatalogService::selectionChanged, this,
           &CatalogStep::showSelection);
-  connect(shared_, &AnalysisShared::messageChanged, this, [this] {
-    status_->setText(shared_->message());
-    status_->setProperty("warning", shared_->messageIsWarning());
+  connect(cat_, &api::CatalogService::filterChanged, this,
+          &CatalogStep::loadFilter);
+  connect(cat_, &api::CatalogService::messageChanged, this, [this] {
+    status_->setText(cat_->message());
+    status_->setProperty("warning", cat_->messageIsWarning());
     status_->style()->unpolish(status_);
     status_->style()->polish(status_);
   });
   connect(studyBar_, &StudyInputsBar::inputsChanged, this,
           &CatalogStep::applyStudyInputs);
-  connect(shared_, &AnalysisShared::catalogRequested, this,
+  // Another step wants the catalog before this one was shown: this step's
+  // choice is the one read.
+  connect(cat_, &api::CatalogService::choiceNeeded, this,
           &CatalogStep::pushCatalog);
   if (ctx_.nav)
     connect(ctx_.nav, &Navigator::requested, this,
@@ -480,7 +485,8 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
               if (id != QLatin1String("analysis.catalog") &&
                   id != QLatin1String("analysis"))
                 return;
-              const QVariantList a = args.value(QStringLiteral("area")).toList();
+              const QVariantList a =
+                  args.value(QStringLiteral("area")).toList();
               if (a.size() == 4)
                 setArea(a[0].toDouble(), a[1].toDouble(), a[2].toDouble(),
                         a[3].toDouble());
@@ -494,69 +500,42 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
 }
 
 void CatalogStep::loadSettings() {
-  QSettings *s = ctx_.settings;
-  if (!s)
-    return;
-  const QSignalBlocker b1(srcFile_), b2(srcBuiltIn_), b3(srcStudy_),
-      b4(tz_), b5(zone_);
-  const auto src = CatalogSource(std::clamp(
-      s->value(key("catalogSource"), int(CatalogSource::File)).toInt(), 0, 2));
-  (src == CatalogSource::BuiltIn ? srcBuiltIn_
-   : src == CatalogSource::Study ? srcStudy_
-                                 : srcFile_)
+  const QSignalBlocker b1(srcFile_), b2(srcBuiltIn_), b3(srcStudy_), b4(tz_);
+  const api::CatalogService::Choice c = cat_->savedChoice();
+  (c.source == CatalogSource::BuiltIn ? srcBuiltIn_
+   : c.source == CatalogSource::Study ? srcStudy_
+                                      : srcFile_)
       ->setChecked(true);
-  file_->setText(s->value(key("catalog")).toString());
-  tz_->setCurrentIndex(
-      std::max(0, tz_->findData(s->value(key("catalogTz"), 0.0).toDouble())));
-  from_->setDate(s->value(key("filter/from"), kAnyDate).toDate());
-  to_->setDate(s->value(key("filter/to"), kAnyDate).toDate());
-  minMag_->setValue(s->value(key("filter/minMag"), 0.0).toDouble());
-  maxDepth_->setValue(s->value(key("filter/maxDepth"), 0.0).toDouble());
-  zone_->setCurrentIndex(
-      std::clamp(s->value(key("filter/zone"), 0).toInt(), 0, 4));
-  zoneFile_->setText(s->value(key("filter/zoneFile")).toString());
-  strands_->setText(s->value(key("filter/strands")).toString());
-  buffer_->setValue(
-      s->value(key("filter/bufferKm"), defaults::kFaultBufferKm).toDouble());
-  lat_->setValue(s->value(key("filter/lat"), defaults::kCentreLat).toDouble());
-  lon_->setValue(s->value(key("filter/lon"), defaults::kCentreLon).toDouble());
-  radius_->setValue(
-      s->value(key("filter/radiusKm"), defaults::kZoneRadiusKm).toDouble());
-  latMin_->setValue(s->value(key("filter/latMin"), 36.0).toDouble());
-  latMax_->setValue(s->value(key("filter/latMax"), 40.0).toDouble());
-  lonMin_->setValue(s->value(key("filter/lonMin"), 36.0).toDouble());
-  lonMax_->setValue(s->value(key("filter/lonMax"), 41.0).toDouble());
-  decluster_->setChecked(s->value(key("filter/decluster"), false).toBool());
-  homogenize_->setChecked(s->value(key("filter/homogenize"), false).toBool());
+  file_->setText(c.path);
+  tz_->setCurrentIndex(std::max(0, tz_->findData(c.utcOffsetHours)));
+  loadFilter();
 }
 
-void CatalogStep::saveSettings() {
-  QSettings *s = ctx_.settings;
-  if (!s)
-    return;
-  // What the study decides is not the user's own choice: kept apart.
-  if (!studyBar_->active()) {
-    s->setValue(key("catalogSource"), int(source()));
-    s->setValue(key("catalog"), file_->text().trimmed());
-    s->setValue(key("catalogTz"), tz_->currentData().toDouble());
-  }
-  s->setValue(key("filter/from"), from_->date());
-  s->setValue(key("filter/to"), to_->date());
-  s->setValue(key("filter/minMag"), minMag_->value());
-  s->setValue(key("filter/maxDepth"), maxDepth_->value());
-  s->setValue(key("filter/zone"), zone_->currentIndex());
-  s->setValue(key("filter/zoneFile"), zoneFile_->text());
-  s->setValue(key("filter/strands"), strands_->text());
-  s->setValue(key("filter/bufferKm"), buffer_->value());
-  s->setValue(key("filter/lat"), lat_->value());
-  s->setValue(key("filter/lon"), lon_->value());
-  s->setValue(key("filter/radiusKm"), radius_->value());
-  s->setValue(key("filter/latMin"), latMin_->value());
-  s->setValue(key("filter/latMax"), latMax_->value());
-  s->setValue(key("filter/lonMin"), lonMin_->value());
-  s->setValue(key("filter/lonMax"), lonMax_->value());
-  s->setValue(key("filter/decluster"), decluster_->isChecked());
-  s->setValue(key("filter/homogenize"), homogenize_->isChecked());
+void CatalogStep::loadFilter() {
+  const CatalogFilter f = cat_->filter();
+  const cbi::CatalogSelection &s = f.selection;
+  const QSignalBlocker b(zone_);
+  zone_->setCurrentIndex(
+      int(std::find(std::begin(kZones), std::end(kZones), s.zone) -
+          std::begin(kZones)) %
+      5);
+  from_->setDate(f.from.value_or(kAnyDate));
+  to_->setDate(f.to.value_or(kAnyDate));
+  minMag_->setValue(f.minMag);
+  maxDepth_->setValue(f.maxDepthKm);
+  zoneFile_->setText(s.zoneFile);
+  strands_->setText(s.strands.join(QStringLiteral(", ")));
+  buffer_->setValue(s.bufferKm);
+  lat_->setValue(s.centerLat);
+  lon_->setValue(s.centerLon);
+  radius_->setValue(s.radiusKm);
+  latMin_->setValue(s.latMin);
+  latMax_->setValue(s.latMax);
+  lonMin_->setValue(s.lonMin);
+  lonMax_->setValue(s.lonMax);
+  decluster_->setChecked(s.decluster);
+  homogenize_->setChecked(s.homogenize);
+  updateControls();
 }
 
 CatalogSource CatalogStep::source() const {
@@ -602,51 +581,17 @@ CatalogFilter CatalogStep::filter() const {
 
 void CatalogStep::setArea(double latMin, double latMax, double lonMin,
                           double lonMax) {
-  {
-    const QSignalBlocker b(zone_);
-    zone_->setCurrentIndex(4);
-  }
-  latMin_->setValue(std::min(latMin, latMax));
-  latMax_->setValue(std::max(latMin, latMax));
-  lonMin_->setValue(std::min(lonMin, lonMax));
-  lonMax_->setValue(std::max(lonMin, lonMax));
+  // The rest of the fields as they stand, then the area: the service keeps
+  // its events and the fields follow its filter.
+  api::Error e;
+  if (!cat_->setFilter(filter(), false, &e) ||
+      !cat_->applyArea(latMin, latMax, lonMin, lonMax, &e))
+    status_->setText(e.message);
   updateControls();
-  apply();
 }
 
 QVariantMap CatalogStep::indicatorsArgs() const {
-  const CatalogFilter f = filter();
-  const cbi::CatalogSelection &s = f.selection;
-  QVariantMap a;
-  if (source() != CatalogSource::BuiltIn && !shared_->state->catalogFile.isEmpty())
-    a.insert(QStringLiteral("catalog"), shared_->state->catalogFile);
-  static const char *names[] = {"none", "eafz", "geojson", "circle", "rect"};
-  a.insert(QStringLiteral("zone"),
-           QLatin1String(names[std::clamp(zone_->currentIndex(), 0, 4)]));
-  switch (s.zone) {
-  case Zone::Eafz:
-  case Zone::GeoJson:
-    a.insert(QStringLiteral("zoneFile"), s.zoneFile);
-    a.insert(QStringLiteral("strands"), s.strands);
-    a.insert(QStringLiteral("bufferKm"), s.bufferKm);
-    break;
-  case Zone::Circle:
-    a.insert(QStringLiteral("lat"), s.centerLat);
-    a.insert(QStringLiteral("lon"), s.centerLon);
-    a.insert(QStringLiteral("radiusKm"), s.radiusKm);
-    break;
-  case Zone::Rect:
-    a.insert(QStringLiteral("area"),
-             QVariantList{s.latMin, s.latMax, s.lonMin, s.lonMax});
-    break;
-  case Zone::None:
-    break;
-  }
-  if (f.from)
-    a.insert(QStringLiteral("start"), *f.from);
-  a.insert(QStringLiteral("homogenize"), s.homogenize);
-  a.insert(QStringLiteral("decluster"), s.decluster);
-  return a;
+  return cat_->indicatorsArgs();
 }
 
 void CatalogStep::applyStudyInputs() {
@@ -682,31 +627,24 @@ void CatalogStep::applyStudyInputs() {
 }
 
 void CatalogStep::pushCatalog() {
-  const CatalogSource src = source();
-  QString file;
-  double tz = tz_->currentData().toDouble();
-  if (src == CatalogSource::Study && ctx_.study && ctx_.study->isOpen()) {
-    file = ctx_.study->study().catalogPath();
-    tz = ctx_.study->study().catalogUtcOffsetHours;
-  } else if (src == CatalogSource::File) {
-    file = file_->text().trimmed();
-  }
-  saveSettings();
+  api::CatalogService::Choice c;
+  c.source = source();
+  c.utcOffsetHours = tz_->currentData().toDouble();
+  c.path = file_->text().trimmed(); // read for a file of one's own only
+  // The fields as they stand are the filter the catalog is read with.
+  cat_->setFilter(filter(), false, nullptr);
+  // What the study decides is not the user's own choice: kept apart. The
+  // service reads it at once when a step already wanted the catalog.
+  cat_->choose(c, !studyBar_->active());
   // Read when a step is in use, not while the application starts.
-  if (!isVisible() && !shared_->catalogWanted() && ctx_.jobs)
-    return;
-  shared_->state->filter = filter();
-  shared_->setCatalog(src, file, tz);
+  if (isVisible() && !cat_->wanted())
+    cat_->want();
 }
 
 void CatalogStep::apply() {
-  saveSettings();
-  if (filter().selection.zone == Zone::GeoJson &&
-      filter().selection.zoneFile.isEmpty()) {
-    status_->setText(tr("Choose the fault GeoJSON file."));
-    return;
-  }
-  shared_->applyFilter(filter());
+  api::Error e;
+  if (!cat_->setFilter(filter(), true, &e))
+    status_->setText(e.message);
 }
 
 void CatalogStep::updateControls() {
@@ -727,8 +665,7 @@ void CatalogStep::updateControls() {
   form_->setRowVisible(buffer_, z == 1 || z == 2);
   form_->setRowVisible(circleRow_, z == 3);
   form_->setRowVisible(areaRow_, z == 4);
-  const bool file = src != CatalogSource::BuiltIn &&
-                    !shared_->state->catalogFile.isEmpty();
+  const bool file = cat_->canHandOn();
   toIndicators_->setEnabled(file);
   toIndicators_->setToolTip(ui::helpText(
       file ? tr("Opens the Indicators step with this catalog and this "
@@ -737,53 +674,46 @@ void CatalogStep::updateControls() {
            : tr("The indicators need a catalog file with the small "
                 "earthquakes; the built-in list holds only those of M 5 "
                 "and more. Choose a file, or the study's catalog.")));
-  apply_->setEnabled(!shared_->filtering());
+  apply_->setEnabled(!cat_->filtering());
 }
 
 void CatalogStep::showSelection() {
-  const AnalysisState &s = *shared_->state;
   updateControls();
-  model_->setEvents(s.selected);
-  const int n = int(s.selected.size());
-  tileValue_[0]->setText(shared_->filtering() ? QStringLiteral("…")
-                                              : QString::number(n));
+  const api::CatalogEvents kept = cat_->kept();
+  model_->setEvents(kept);
+  const api::CatalogService::Summary sm = cat_->summary();
+  const int n = sm.kept;
+  tileValue_[0]->setText(cat_->filtering() ? QStringLiteral("…")
+                                           : QString::number(n));
   if (n > 0) {
-    std::vector<double> mags;
-    mags.reserve(s.selected.size());
-    double lo = s.selected.front().epoch, hi = lo;
-    for (const analysis::Event &e : s.selected) {
-      mags.push_back(e.mag);
-      lo = std::min(lo, e.epoch);
-      hi = std::max(hi, e.epoch);
-    }
-    tileValue_[1]->setText(QString::number(cbi::maxCurvatureMc(mags), 'f', 1));
-    tileValue_[2]->setText(QStringLiteral("%1 – %2")
-                               .arg(utc(lo, "yyyy-MM"), utc(hi, "yyyy-MM")));
-    const study::CatalogSummary cs = study::summarize(s.selected);
-    sparse_->setVisible(cs.ok && cs.floor > defaults::kSparseCatalogMag);
+    tileValue_[1]->setText(sm.mc ? QString::number(*sm.mc, 'f', 1)
+                                 : QStringLiteral("—"));
+    tileValue_[2]->setText(QStringLiteral("%1 – %2").arg(
+        utc(sm.first, "yyyy-MM"), utc(sm.last, "yyyy-MM")));
+    sparse_->setVisible(sm.sparse);
     sparseText_->setText(
         tr("<b>Sparse:</b> the kept events start at about magnitude %1 (%n "
            "event(s)). Fine for choosing cases; the indicators and the "
            "calibration of the features need the small earthquakes too: use "
            "a full catalog (an AFAD export) for those.",
-           nullptr, cs.events)
-            .arg(cs.floor, 0, 'f', 1));
+           nullptr, sm.floorEvents)
+            .arg(sm.floor, 0, 'f', 1));
   } else {
     tileValue_[1]->setText(QStringLiteral("—"));
     tileValue_[2]->setText(QStringLiteral("—"));
     sparse_->setVisible(false);
   }
   saveCsv_->setEnabled(n > 0);
-  if (s.events.empty())
-    note_->setText(s.catalogName.isEmpty()
+  if (sm.total == 0)
+    note_->setText(cat_->name().isEmpty()
                        ? tr("No catalog yet: choose one on the left.")
-                       : tr("%1 holds no events.").arg(s.catalogName));
+                       : tr("%1 holds no events.").arg(cat_->name()));
   else
     note_->setText(tr("%1 of the %2 events of %3 · %4")
                        .arg(n)
-                       .arg(s.events.size())
-                       .arg(s.catalogName)
-                       .arg(s.filter.text()));
+                       .arg(sm.total)
+                       .arg(cat_->name())
+                       .arg(cat_->filter().text()));
   showStatus();
 }
 
@@ -794,27 +724,25 @@ void CatalogStep::showStatus() {
   if (!bar)
     return;
   bar->setStationVisible(false);
-  const AnalysisState &s = *shared_->state;
-  if (shared_->catalogLoading() || shared_->filtering())
+  if (cat_->loading() || cat_->filtering())
     bar->setStatus(tr("reading the catalog"), Pill::Kind::Running);
-  else if (s.events.empty())
+  else if (cat_->events()->empty())
     bar->setStatus(tr("no catalog"), Pill::Kind::Missing);
   else
-    bar->setStatus(tr("%n event(s) kept", nullptr, int(s.selected.size())),
+    bar->setStatus(tr("%n event(s) kept", nullptr, int(cat_->kept()->size())),
                    Pill::Kind::Ok);
 }
 
 void CatalogStep::showEvent(QShowEvent *e) {
   QWidget::showEvent(e);
-  if (!shared_->catalogWanted())
-    QMetaObject::invokeMethod(shared_, &AnalysisShared::ensureCatalog,
-                              Qt::QueuedConnection);
+  if (!cat_->wanted())
+    QMetaObject::invokeMethod(
+        cat_, [cat = cat_] { cat->want(); }, Qt::QueuedConnection);
   showStatus();
 }
 
 void CatalogStep::exportCsv() {
-  const AnalysisState &s = *shared_->state;
-  if (s.selected.empty())
+  if (cat_->kept()->empty())
     return;
   const QString path = ui::pickSaveFile(
       this, ctx_.settings, QStringLiteral("analysis/selection"),
@@ -822,14 +750,13 @@ void CatalogStep::exportCsv() {
       tr("CSV (*.csv)"));
   if (path.isEmpty())
     return;
-  try {
-    analysis::writeAfadCsv(s.selected, path);
-    status_->setText(tr("%n event(s) written to %1.", nullptr,
-                        int(s.selected.size()))
+  int n = 0;
+  api::Error e;
+  if (cat_->exportCsv(path, &n, &e))
+    status_->setText(tr("%n event(s) written to %1.", nullptr, n)
                          .arg(QDir::toNativeSeparators(path)));
-  } catch (const std::exception &e) {
-    QMessageBox::warning(this, tr("Export"), QString::fromUtf8(e.what()));
-  }
+  else
+    QMessageBox::warning(this, tr("Export"), e.message);
 }
 
 void CatalogStep::changeEvent(QEvent *e) {
@@ -886,11 +813,10 @@ void CatalogStep::retranslate() {
   to_->setSpecialValueText(tr("to the last event"));
   minMag_->setSpecialValueText(tr("every magnitude"));
   maxDepth_->setSpecialValueText(tr("every depth"));
-  const QStringList zones{tr("Whole catalog"),
-                          tr("Near the East Anatolian Fault Zone"),
-                          tr("Near a fault trace (GeoJSON file)"),
-                          tr("Within a circle"),
-                          tr("Within an area drawn on the map")};
+  const QStringList zones{
+      tr("Whole catalog"), tr("Near the East Anatolian Fault Zone"),
+      tr("Near a fault trace (GeoJSON file)"), tr("Within a circle"),
+      tr("Within an area drawn on the map")};
   for (int i = 0; i < zones.size(); ++i)
     zone_->setItemText(i, zones[i]);
   zoneFile_->setPlaceholderText(tr("LineString features; \"strand\" optional"));

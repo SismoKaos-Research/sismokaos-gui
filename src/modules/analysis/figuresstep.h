@@ -10,16 +10,15 @@
 // and station (the station's place from the study, the table from the
 // study's features run of it) and their fields are hidden; the study bar's
 // tick brings them back.
+//
+// The table, the station and what follows from them are the catalog
+// service's (api/catalogservice.h); the step chooses and shows.
 #pragma once
 
-#include <QPointer>
 #include <QWidget>
 
-#include <memory>
-#include <optional>
-
+#include "api/catalogservice.h"
 #include "core/module.h"
-#include "modules/analysis/analysismodule.h"
 
 class QCheckBox;
 class QDoubleSpinBox;
@@ -42,31 +41,25 @@ class StudyInputsBar;
 class FiguresStep : public QWidget {
   Q_OBJECT
 public:
-  FiguresStep(AnalysisShared *shared, QWidget *parent = nullptr);
+  explicit FiguresStep(AppContext ctx, QWidget *parent = nullptr);
 
 protected:
   void changeEvent(QEvent *e) override;
   void showEvent(QShowEvent *e) override;
 
 private:
-  // What a background job read ahead of loadTable().
-  struct Preloaded {
-    QString tablePath;
-    std::optional<fx::NpyTable> table;
-  };
-  void reloadInBackground();
   void applyStudyInputs();
   void retranslate();
   void loadTable();
+  // The service read a table: its station, unless the study names it.
+  void tableLoaded();
   void resolveStation();
-  void say(const QString &message, bool warning = false);
+  void showMessage();
   void refreshPanes();
   void showStatus();
 
-  QPointer<AnalysisShared> shared_;
   AppContext ctx_;
-  std::shared_ptr<AnalysisState> state_;
-  std::shared_ptr<Preloaded> pre_;
+  api::CatalogService *cat_;
   bool shownOnce_ = false;
   StudyInputsBar *studyBar_;
   StepStrip *strip_;
