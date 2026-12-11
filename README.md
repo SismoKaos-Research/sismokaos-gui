@@ -1118,9 +1118,11 @@ open requests per address. The application turns this into a campaign:
    too.
 2. **Mailbox…** Enter the IMAP host, user and password of the mailbox the
    portal will write to. For Gmail this is an *app password*, not the account
-   password. *Check login* logs in once and reports how many messages the
-   inbox holds. The dialog also sets the default number of slots and an
-   optional notification target: an ntfy topic URL
+   password. Once saved, the password is never shown again: the field says
+   so and stays empty, and leaving it empty keeps the saved one. *Check
+   login* logs in once and reports how many messages the inbox holds. The
+   dialog also sets the default number of slots and an optional notification
+   target: an ntfy topic URL
    (`https://ntfy.sh/your-topic`), or `desktop` for a system notification
    when a run needs attention. The values are written to `mailbox.env` and
    `settings.env` in the config directory, readable by you only.

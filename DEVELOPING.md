@@ -29,7 +29,7 @@ Formatting is LLVM style with the repository's `.clang-format`.
 
 ```
 src/jobs/      Job, ProcessJob (QProcess + progress parsing), TaskJob (worker thread),
-               JobModel, JobsPanel
+               JobModel (skg_jobs, no Widgets); JobsPanel (skg_jobsui)
 src/text/      decoding catalog text (UTF-8, else Windows-1254) and restoring place names an
                event service damaged (QtCore only; data/ holds the GeoNames place list)
 src/tools/     ToolDesc, ToolRegistry: descriptors and resolution of external CLIs
@@ -52,6 +52,12 @@ src/study/     studies (library, no Widgets): study.toml, cases, recipes, the op
                run.json, cell states, span coverage); what ran and what a study takes on
                disk (runinfo.h); the scan cache (scancache.h); what Compare reads
                (compare.h)
+src/api/       the application's logic and state as services, one per area (study,
+               cases, runs, catalog, map, indicators, tdvms, features, classification,
+               compare, home, settings, earlyWarning) behind one Dispatcher; reached as
+               C++ by the window (AppContext::api) and as JSON by skg-core and the tests.
+               No Widgets here or below (checked at configure time). See docs/API.md
+src/server/    skg-core, the headless host of the API: JSON-RPC 2.0 over stdin/stdout
 src/studyui/   widgets the study pages and the tool pages share: the map (geomap.h),
                station coverage (coveragemap.h), the study bar of the tool pages
                (studyinputs.h), the context bar over a group's steps (contextbar.h)
@@ -62,7 +68,9 @@ src/core/      Module interface, AppContext, Navigator, WorkQueue, ModuleRegistr
                StepStrip, Pill, StatTile, FlowLayout
 src/modules/   one directory per module (its steps or its page), each its own static
                library target: home, map, analysis, indicators, study (Cases, Runs,
-               Compare), tdvms, features, classification, earlywarning, settings
+               Compare), tdvms, features, classification, earlywarning, settings. A
+               page lays out, takes input and shows what its service (src/api) gives;
+               the logic is the service's
 src/app/       the skg_shell library (MainWindow, GroupPage, UpdateCheck, JobNotifier,
                diagnostics), skg_appmodules (registerModules(): every module in its
                order) and main()
@@ -75,9 +83,11 @@ packaging/     desktop entry and icon; ayzek/ holds the Meson driver and zig cro
                geonames/ the one that made src/text/data/places.tsv;
                efsm20/ the script that made data/faults/faults_tr.geojson;
                check_package.sh, which fails a package that lacks a data file or ayzek
-tests/         QtTest suites and their fixtures (tests/data)
+tests/         QtTest suites and their fixtures (tests/data); tst_api_* drive the services
+               through the dispatcher, checking every answer's shape (apitest.h)
 translations/  sismokaos-gui_tr.ts, sismokaos-gui_en.ts, GLOSSARY.md (the Turkish terms)
-docs/          release notes of pre-releases
+docs/          API.md (the rules of src/api), api.d.ts (the API as TypeScript, generated),
+               release notes of pre-releases
                install.sh / install.ps1 live at the root
 .github/       CI on every push; the release workflow on tags
 ```
@@ -418,6 +428,11 @@ the cases that tick it); its `Hooks` replace the real run in tests.
   page drops when the main window announces the end of the job anyway.
 
 ## Adding a page (module)
+
+**Where the logic goes.** What a page decides, keeps, checks or starts
+belongs to its area's service in `src/api`, not to the widget: the page calls
+the service and redraws on its signals, so another front end (through
+skg-core) can do all the page does. `docs/API.md` has the rules and the steps.
 
 **Pages, groups and steps.** The sidebar lists pages. Most of the work is in
 four *group pages*, each a row of numbered step tabs over one context bar:

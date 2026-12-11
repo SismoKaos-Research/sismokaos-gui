@@ -69,9 +69,9 @@ third, and would need no C++ changes to reach anything the window can do.
 | Missing numbers | `null` (NaN depth, unknown magnitude) |
 | Paths | absolute, in the platform's own form; a study's stored relative paths come with their resolved form beside them (`catalog` / `catalogPath`) |
 | Ids | strings for study objects (case, recipe ids); numbers for jobs |
-| Big tables | as columns (`{ time: number[], lat: number[], … }`), not arrays of objects, when they can have more than a few thousand rows (catalogues, the map's quakes) |
+| Big tables | as columns, not arrays of objects, when they can have more than a few thousand rows (catalogues, the map's quakes, comparison series): `{ epoch: number[], lat: number[], … }`. A time column is `epoch`, UTC seconds, so it is never mistaken for the ISO strings above |
 | Figures | drawn by the backend into files (PNG or SVG); the answer gives the path |
-| Text for people | translated into the application's language by the backend (`tr()`), like everything else the window shows |
+| Text for people | translated into the application's language by the backend, like everything else the window shows: `tr("…")` in the service, or, for a text that keeps the translation it had on a page, a class with `Q_DECLARE_TR_FUNCTIONS(skg::ThatPage)` and `ThatPageText::tr("…")`. Never a helper that takes the text as a parameter: `lupdate` cannot see through it, the translation is dropped and the text shows in English (`tst_translatable` fails on one) |
 
 ### Errors
 
@@ -119,6 +119,9 @@ answer.
 3. Declare the method in `install()` with a one-sentence summary, the
    params type and the result type.
 4. Make the page call the C++ method. Delete the page's copy of the logic.
+   A service that reads something first or sends a first event does it in
+   `started()`, which runs once every service is installed; never from its
+   constructor, where its events are not declared yet.
 5. Test the method through the dispatcher in `tests/tst_api_<area>.cpp`,
    using `ApiFixture`, `API_CALL`, `API_FAILS` and `API_CLEAN` (see
    `tests/apitest.h`). Every answer and event is checked against its
@@ -150,5 +153,14 @@ A study is open in one process at a time. skg-core and the window take the
 same lock, so a front end that wants to open a study the window has open
 gets `study.locked`.
 
-Not done yet: skg-core is not packaged with releases, and it uses the
-system's language rather than the one chosen in the settings.
+skg-core speaks the language chosen in the settings (the window's, or those
+of `--settings`); `settings.setLanguage` switches it while it runs. Not done
+yet: skg-core is not packaged with releases.
+
+## The contract as TypeScript
+
+`docs/api.d.ts` is every method, event and type, generated from the
+declarations: `cmake --build <build dir> --target api_typescript` writes it
+again, and `tst_api_core` fails while it is out of date. A TypeScript front
+end compiles against it (`Methods["study.open"]["params"]`,
+`Events["job.changed"]`).
