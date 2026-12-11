@@ -31,6 +31,10 @@ public:
 
   // Declares the service's methods, events and types (once, by Backend).
   virtual void install(Dispatcher &d) = 0;
+  // Called once every service is installed, so every event is declared:
+  // where a service does its first reading or sends its first events.
+  // Nothing by default.
+  virtual void started() {}
 
 protected:
   Backend &backend() const { return backend_; }

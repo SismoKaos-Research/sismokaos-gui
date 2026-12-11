@@ -62,6 +62,8 @@ Backend::Backend(const Parts &parts, QObject *parent)
            features_, classification_, compare_, home_, settings_,
            earlyWarning_})
     s->install(*dispatcher_);
+  for (Service *s : findChildren<Service *>(Qt::FindDirectChildrenOnly))
+    s->started();
 }
 
 Backend::~Backend() {
