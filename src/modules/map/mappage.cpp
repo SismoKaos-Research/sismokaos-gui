@@ -483,7 +483,7 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
 
   map_->setData(quakes_.get(), stations_.get());
   map_->setArea(svc_->area());
-  if (svc_->started())
+  if (svc_->loadStarted())
     takeData();
   retranslate();
   refreshSelection();
@@ -520,7 +520,7 @@ void MapPage::showEvent(QShowEvent *e) {
   shownOnce_ = true;
   // Read when first shown, not while the application starts.
   QTimer::singleShot(0, this, [this] {
-    if (!svc_->started())
+    if (!svc_->loadStarted())
       svc_->load();
   });
 }

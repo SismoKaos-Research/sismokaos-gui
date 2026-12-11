@@ -177,7 +177,7 @@ public:
   quint64 load(bool wait = false);
   bool loading() const { return loading_; }
   // load() has been asked for once; the study is followed from then on.
-  bool started() const { return started_; }
+  bool loadStarted() const { return started_; }
   // Where the earthquakes come from, in words.
   QString source() const { return source_; }
   // The data the map draws; the page keeps the pointers while it draws.
