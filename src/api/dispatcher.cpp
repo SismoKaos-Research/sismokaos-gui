@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QEventLoop>
 #include <QJsonArray>
+#include <QRegularExpression>
 #include <QTimer>
 #include <QtLogging>
 
@@ -305,8 +306,11 @@ void Dispatcher::checkValue(const QString &typeText, const QJsonValue &value,
 
 QStringList Dispatcher::shapeProblems(const QString &type,
                                       const QJsonValue &value) const {
-  if (definitionOf(type).isEmpty() && !type.contains(QLatin1Char('{')) &&
-      !type.endsWith(QStringLiteral("[]")))
+  // A bare name (not a primitive, a union, a list or an object) must be a
+  // declared type: a typo there would check nothing.
+  static const QRegularExpression bareName(
+      QStringLiteral("^[A-Z][A-Za-z0-9]*$"));
+  if (bareName.match(type.trimmed()).hasMatch() && definitionOf(type).isEmpty())
     return {QStringLiteral("%1: no such type").arg(type)};
   QStringList problems;
   checkValue(type, value, type, 0, &problems);

@@ -140,6 +140,12 @@ private slots:
              QStringList());
     QVERIFY(!d.shapeProblems(QStringLiteral("Job[]"), job).isEmpty());
     QCOMPARE(d.shapeProblems(QStringLiteral("NoSuchType"), job).size(), 1);
+    // Primitives, "X | null" and Record<…> are fine as a whole result.
+    QCOMPARE(d.shapeProblems(QStringLiteral("string"), QJsonValue(QStringLiteral("x"))), QStringList());
+    QCOMPARE(d.shapeProblems(QStringLiteral("Job | null"), QJsonValue()), QStringList());
+    QCOMPARE(d.shapeProblems(QStringLiteral("Job | null"), job), QStringList());
+    QVERIFY(!d.shapeProblems(QStringLiteral("Job | null"), bad).isEmpty());
+    QCOMPARE(d.shapeProblems(QStringLiteral("Record<string, unknown>"), job), QStringList());
   }
 
   void paramsAndErrors() {
