@@ -25,6 +25,7 @@
 
 #include "api/backend.h"
 #include "api/dispatcher.h"
+#include "api/language.h"
 #include "api/rpc.h"
 #include "study/scancache.h"
 
@@ -113,6 +114,10 @@ int main(int argc, char *argv[]) {
     writeLine(QJsonDocument(d.describe()).toJson(QJsonDocument::Indented));
     return 0;
   }
+
+  // The language chosen in the settings (the window's, or this file's),
+  // like the window; settings.setLanguage switches it.
+  skg::api::Language::instance().applySaved(settings.get());
 
   skg::api::RpcSession session(&d);
   QObject::connect(&session, &skg::api::RpcSession::send, &app, &writeLine);

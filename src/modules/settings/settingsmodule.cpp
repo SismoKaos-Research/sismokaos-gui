@@ -5,57 +5,61 @@
 
 #include "core/theme.h"
 
-#include "core/appsettings.h"
-#include "core/keepawake.h"
+#include "api/backend.h"
+#include "api/settingsservice.h"
 
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
-#include <QStandardPaths>
-#include <QToolButton>
+#include <QDir>
 #include <QEvent>
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
 #include <QPushButton>
-#include <QDir>
 #include <QSettings>
 #include <QShowEvent>
 #include <QSignalBlocker>
 #include <QSpinBox>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #include "core/i18n.h"
-#include "study/scancache.h"
 #include "study/waveindex.h"
-#include "tools/toolregistry.h"
 
 namespace skg {
 
 namespace {
 
-// One group box per tool.
+// One group box per tool: where it is configured, where the settings
+// service finds it, and the version it gave.
 class ToolBox : public QGroupBox {
   Q_DECLARE_TR_FUNCTIONS(skg::ToolBox)
 public:
-  ToolBox(ToolRegistry *reg, const ToolDesc &desc, QWidget *parent)
-      : QGroupBox(parent), reg_(reg), id_(desc.id) {
+  ToolBox(api::SettingsService *service, const QJsonObject &tool,
+          QWidget *parent)
+      : QGroupBox(parent), service_(service),
+        id_(tool.value(QStringLiteral("id")).toString()),
+        name_(tool.value(QStringLiteral("displayName")).toString()) {
     exe_ = new QLineEdit(this);
-    exe_->setText(reg_->executable(id_));
+    exe_->setText(tool.value(QStringLiteral("executable")).toString());
     exeBrowse_ = new QPushButton(this);
     dir_ = new QLineEdit(this);
-    dir_->setText(reg_->projectDir(id_));
+    dir_->setText(tool.value(QStringLiteral("projectDir")).toString());
     dirBrowse_ = new QPushButton(this);
     probe_ = new QPushButton(this);
     status_ = new QLabel(this);
     status_->setTextInteractionFlags(Qt::TextSelectableByMouse);
     status_->setWordWrap(true);
     home_ = new QLabel(this);
-    home_->setText(QStringLiteral("<a href=\"%1\">%1</a>").arg(desc.homepage));
+    home_->setText(QStringLiteral("<a href=\"%1\">%1</a>")
+                       .arg(tool.value(QStringLiteral("homepage")).toString()));
     home_->setOpenExternalLinks(true);
 
     auto *exeRow = new QHBoxLayout;
@@ -78,20 +82,17 @@ public:
     form->addRow(statusLabel_, statusRow);
 
     connect(exe_, &QLineEdit::editingFinished, this, [this] {
-      reg_->setExecutable(id_, exe_->text().trimmed());
-      refresh();
+      service_->setTool(id_, exe_->text(), std::nullopt, nullptr);
     });
     connect(dir_, &QLineEdit::editingFinished, this, [this] {
-      reg_->setProjectDir(id_, dir_->text().trimmed());
-      refresh();
+      service_->setTool(id_, std::nullopt, dir_->text(), nullptr);
     });
     connect(exeBrowse_, &QPushButton::clicked, this, [this] {
       const QString f = QFileDialog::getOpenFileName(
           this, tr("Executable of %1").arg(id_), exe_->text());
       if (!f.isEmpty()) {
         exe_->setText(f);
-        reg_->setExecutable(id_, f);
-        refresh();
+        service_->setTool(id_, f, std::nullopt, nullptr);
       }
     });
     connect(dirBrowse_, &QPushButton::clicked, this, [this] {
@@ -99,17 +100,21 @@ public:
           this, tr("Project directory of %1").arg(id_), dir_->text());
       if (!d.isEmpty()) {
         dir_->setText(d);
-        reg_->setProjectDir(id_, d);
-        refresh();
+        service_->setTool(id_, std::nullopt, d, nullptr);
       }
     });
     connect(probe_, &QPushButton::clicked, this, [this] {
       probe_->setEnabled(false);
       status_->setText(tr("asking %1 for its version...").arg(id_));
-      reg_->probeVersion(id_);
+      service_->probeTool(id_, nullptr);
       probe_->setEnabled(true);
       refresh();
     });
+    connect(service_, &api::SettingsService::toolChanged, this,
+            [this](const QString &id) {
+              if (id == id_)
+                refresh();
+            });
     retranslate();
     refresh();
   }
@@ -125,7 +130,7 @@ protected:
 
 private:
   void retranslate() {
-    setTitle(id_ + QStringLiteral("  -  ") + reg_->desc(id_)->displayName);
+    setTitle(id_ + QStringLiteral("  -  ") + name_);
     exeBrowse_->setText(QStringLiteral("…"));
     dirBrowse_->setText(QStringLiteral("…"));
     probe_->setText(tr("Check"));
@@ -151,27 +156,34 @@ private:
   }
 
   void refresh() {
-    const ToolStatus st = reg_->status(id_);
+    const QJsonObject st = service_->tool(id_);
+    const auto text_ = [&st](const char *key) {
+      return st.value(QLatin1String(key)).toString();
+    };
+    const bool found = st.value(QStringLiteral("found")).toBool();
     QString text;
-    if (!st.found()) {
-      text = QStringLiteral("<b>%1</b>").arg(sourceName(st.source));
-      if (!reg_->executable(id_).isEmpty())
+    if (!found) {
+      text = QStringLiteral("<b>%1</b>").arg(text_("sourceText"));
+      if (!text_("executable").isEmpty())
         text += QStringLiteral("<br>") +
                 tr("the configured path is not an executable file");
     } else {
       text = QStringLiteral("<b>%1</b>: %2")
-                 .arg(sourceName(st.source), st.program);
-      if (!st.prefixArgs.isEmpty())
-        text += ' ' + st.prefixArgs.join(' ');
-      if (!st.version.isEmpty())
-        text += QStringLiteral("<br>") + st.version.toHtmlEscaped();
+                 .arg(text_("sourceText"), text_("program"));
+      const QStringList prefix =
+          api::stringsFromJson(st.value(QStringLiteral("prefixArgs")));
+      if (!prefix.isEmpty())
+        text += ' ' + prefix.join(' ');
+      if (!text_("version").isEmpty())
+        text += QStringLiteral("<br>") + text_("version").toHtmlEscaped();
     }
     status_->setText(text);
-    probe_->setEnabled(st.found());
+    probe_->setEnabled(found);
   }
 
-  ToolRegistry *reg_;
+  api::SettingsService *service_;
   QString id_;
+  QString name_;
   QLabel *exeLabel_;
   QLabel *dirLabel_;
   QLabel *statusLabel_;
@@ -188,15 +200,15 @@ class SettingsWidget : public QWidget {
   // Without this the texts would be looked up as QWidget's and stay English.
   Q_DECLARE_TR_FUNCTIONS(skg::SettingsWidget)
 public:
-  SettingsWidget(AppContext &ctx, I18n *i18n, Theme *theme, QWidget *parent)
-      : QWidget(parent), i18n_(i18n), theme_(theme), settings_(ctx.settings) {
+  SettingsWidget(AppContext &ctx, Theme *theme, QWidget *parent)
+      : QWidget(parent), theme_(theme), service_(&ctx.api->settings()) {
     lang_ = new QComboBox(this);
     for (const QString &code : I18n::available())
       lang_->addItem(QLocale(code).nativeLanguageName(), code);
-    lang_->setCurrentIndex(lang_->findData(i18n_->current()));
+    lang_->setCurrentIndex(lang_->findData(service_->language()));
     connect(lang_, &QComboBox::currentIndexChanged, this, [this](int i) {
       if (i >= 0)
-        i18n_->setLanguage(lang_->itemData(i).toString());
+        service_->setLanguage(lang_->itemData(i).toString(), nullptr);
     });
 
     langBox_ = new QGroupBox(this);
@@ -206,22 +218,31 @@ public:
     langLayout->addWidget(lang_, 1);
     themeLabel_ = new QLabel(langBox_);
     themeCombo_ = new QComboBox(this);
+    // The service keeps the look's name; the window's theme applies it.
     for (Theme::Mode m :
          {Theme::Mode::System, Theme::Mode::Light, Theme::Mode::Dark})
       themeCombo_->addItem(QString(), int(m));
     themeCombo_->setCurrentIndex(themeCombo_->findData(int(theme_->mode())));
     connect(themeCombo_, &QComboBox::currentIndexChanged, this, [this](int i) {
       if (i >= 0)
-        theme_->setMode(Theme::Mode(themeCombo_->itemData(i).toInt()));
+        change(&api::SettingsPatch::look,
+               api::SettingsService::looks().value(
+                   themeCombo_->itemData(i).toInt()));
     });
+    connect(service_, &api::SettingsService::lookChanged, this,
+            [this](const QString &look) {
+              theme_->setMode(Theme::Mode(std::max(
+                  0, int(api::SettingsService::looks().indexOf(look)))));
+            });
     connect(theme_, &Theme::changed, this, [this] {
       const QSignalBlocker block(themeCombo_);
       themeCombo_->setCurrentIndex(themeCombo_->findData(int(theme_->mode())));
     });
-    connect(i18n_, &I18n::languageChanged, this, [this](const QString &code) {
-      const QSignalBlocker block(lang_);
-      lang_->setCurrentIndex(lang_->findData(code));
-    });
+    connect(service_, &api::SettingsService::languageChanged, this,
+            [this](const QString &code) {
+              const QSignalBlocker block(lang_);
+              lang_->setCurrentIndex(lang_->findData(code));
+            });
     langLayout->addSpacing(16);
     langLayout->addWidget(themeLabel_);
     langLayout->addWidget(themeCombo_, 1);
@@ -232,24 +253,18 @@ public:
     workersLabel_ = new QLabel(scanBox_);
     workers_ = new QSpinBox(scanBox_);
     workers_->setObjectName(QStringLiteral("scanWorkers"));
-    workers_->setRange(0, 32);
-    workers_->setValue(
-        settings_ ? settings_->value(QLatin1String(study::kScanWorkersSetting), 0)
-                        .toInt()
-                  : 0);
-    connect(workers_, &QSpinBox::valueChanged, this, [this](int n) {
-      if (settings_)
-        settings_->setValue(QLatin1String(study::kScanWorkersSetting), n);
-    });
+    workers_->setRange(0, api::SettingsService::kScanWorkersMax);
+    workers_->setValue(service_->scanWorkers());
+    connect(workers_, &QSpinBox::valueChanged, this,
+            [this](int n) { change(&api::SettingsPatch::scanWorkers, n); });
     cacheLabel_ = new QLabel(scanBox_);
     cacheLabel_->setObjectName(QStringLiteral("scanCacheUsage"));
     cacheLabel_->setWordWrap(true);
     clearCache_ = new QPushButton(scanBox_);
     clearCache_->setObjectName(QStringLiteral("clearScanCache"));
     connect(clearCache_, &QPushButton::clicked, this, [this] {
-      const QString dir = study::ScanCache::sharedDir();
-      if (!dir.isEmpty())
-        cacheProblem_ = !study::ScanCache(dir).clear();
+      if (service_->scanCache().kept)
+        cacheProblem_ = !service_->clearScanCache();
       showCacheUsage();
     });
     auto *scanLayout = new QHBoxLayout(scanBox_);
@@ -264,18 +279,11 @@ public:
     atOnceLabel_ = new QLabel(runsBox_);
     atOnce_ = new QSpinBox(runsBox_);
     atOnce_->setObjectName(QStringLiteral("runsAtOnce"));
-    atOnce_->setRange(1, 16);
-    atOnce_->setValue(
-        settings_
-            ? settings_
-                  ->value(QLatin1String(defaults::kRunsAtOnceSetting),
-                          defaults::kRunsAtOnce)
-                  .toInt()
-            : defaults::kRunsAtOnce);
-    connect(atOnce_, &QSpinBox::valueChanged, this, [this](int n) {
-      if (settings_)
-        settings_->setValue(QLatin1String(defaults::kRunsAtOnceSetting), n);
-    });
+    atOnce_->setRange(api::SettingsService::kAtOnceMin,
+                      api::SettingsService::kAtOnceMax);
+    atOnce_->setValue(service_->runsAtOnce());
+    connect(atOnce_, &QSpinBox::valueChanged, this,
+            [this](int n) { change(&api::SettingsPatch::runsAtOnce, n); });
     auto *runsLayout = new QHBoxLayout(runsBox_);
     runsLayout->addWidget(atOnceLabel_);
     runsLayout->addWidget(atOnce_);
@@ -284,38 +292,26 @@ public:
     jobsBox_ = new QGroupBox(this);
     notify_ = new QCheckBox(jobsBox_);
     notify_->setObjectName(QStringLiteral("notifyJobs"));
-    notify_->setChecked(boolSetting(appsettings::kNotifyKey,
-                                    appsettings::kNotifyDefault));
+    notify_->setChecked(service_->notify());
     notifyAfter_ = new QSpinBox(jobsBox_);
     notifyAfter_->setObjectName(QStringLiteral("notifyAfter"));
-    notifyAfter_->setRange(0, 86400);
+    notifyAfter_->setRange(0, api::SettingsService::kNotifyAfterMax);
     notifyAfter_->setSingleStep(30);
-    notifyAfter_->setValue(
-        settings_ ? settings_
-                        ->value(QLatin1String(appsettings::kNotifyAfterKey),
-                                appsettings::kNotifyAfterDefault)
-                        .toInt()
-                  : appsettings::kNotifyAfterDefault);
+    notifyAfter_->setValue(service_->notifyAfter());
     notifyAfter_->setEnabled(notify_->isChecked());
     notifyAfterLabel_ = new QLabel(jobsBox_);
     notifyAfterLabel_->setBuddy(notifyAfter_);
     keepAwake_ = new QCheckBox(jobsBox_);
     keepAwake_->setObjectName(QStringLiteral("keepAwake"));
-    keepAwake_->setChecked(boolSetting(appsettings::kKeepAwakeKey,
-                                       appsettings::kKeepAwakeDefault));
+    keepAwake_->setChecked(service_->keepAwake());
     connect(notify_, &QCheckBox::toggled, this, [this](bool on) {
-      if (settings_)
-        settings_->setValue(QLatin1String(appsettings::kNotifyKey), on);
+      change(&api::SettingsPatch::notify, on);
       notifyAfter_->setEnabled(on);
     });
-    connect(notifyAfter_, &QSpinBox::valueChanged, this, [this](int s) {
-      if (settings_)
-        settings_->setValue(QLatin1String(appsettings::kNotifyAfterKey), s);
-    });
-    connect(keepAwake_, &QCheckBox::toggled, this, [this](bool on) {
-      if (settings_)
-        settings_->setValue(QLatin1String(appsettings::kKeepAwakeKey), on);
-    });
+    connect(notifyAfter_, &QSpinBox::valueChanged, this,
+            [this](int s) { change(&api::SettingsPatch::notifyAfter, s); });
+    connect(keepAwake_, &QCheckBox::toggled, this,
+            [this](bool on) { change(&api::SettingsPatch::keepAwake, on); });
     auto *jobsLayout = new QHBoxLayout(jobsBox_);
     jobsLayout->addWidget(notify_);
     jobsLayout->addWidget(notifyAfterLabel_);
@@ -336,8 +332,9 @@ public:
     advanced_->setObjectName(QStringLiteral("advancedSettings"));
     auto *advancedLayout = new QVBoxLayout(advanced_);
     advancedLayout->setContentsMargins(0, 0, 0, 0);
-    for (const ToolDesc &d : ctx.tools->tools())
-      advancedLayout->addWidget(new ToolBox(ctx.tools, d, advanced_));
+    for (const QJsonValue &tool : service_->toolList())
+      advancedLayout->addWidget(
+          new ToolBox(service_, tool.toObject(), advanced_));
     advanced_->setVisible(false);
     connect(advancedToggle_, &QToolButton::toggled, this, [this](bool on) {
       advanced_->setVisible(on);
@@ -368,17 +365,25 @@ protected:
   }
 
 private:
+  // One setting changed through the service.
+  template <typename T, typename V>
+  void change(std::optional<T> api::SettingsPatch::*field, const V &value) {
+    api::SettingsPatch patch;
+    patch.*field = value;
+    service_->set(patch, nullptr);
+  }
+
   void showCacheUsage() {
-    const QString dir = study::ScanCache::sharedDir();
-    clearCache_->setEnabled(!dir.isEmpty());
-    if (dir.isEmpty()) {
+    const api::SettingsScanCache u = service_->scanCache();
+    const QString dir = u.dir;
+    clearCache_->setEnabled(u.kept);
+    if (!u.kept) {
       cacheLabel_->setText(tr("Scan results are not kept between studies in "
                               "this session."));
       return;
     }
-    const study::ScanCache::Usage u = study::ScanCache(dir).usage();
     QString text =
-        tr("Scan results kept for %n waveform file(s)", nullptr, u.files) +
+        tr("Scan results kept for %n waveform file(s)", nullptr, int(u.files)) +
         QStringLiteral(" · ") +
         tr("%1 MB").arg(double(u.bytes) / 1048576.0, 0, 'f', 1);
     if (cacheProblem_)
@@ -398,11 +403,6 @@ private:
               "read the files again. This removes those results; the studies' "
               "own indexes are not touched, and nothing of your data is "
               "deleted. The files are simply read again when needed.");
-  }
-
-  bool boolSetting(const char *key, bool fallback) const {
-    return settings_ ? settings_->value(QLatin1String(key), fallback).toBool()
-                     : fallback;
   }
 
   void retranslate() {
@@ -433,7 +433,7 @@ private:
                 tr("Only work that took at least this long is announced, in "
                    "seconds; shorter jobs end while you are still looking. "
                    "Default 60. With 0 every job is announced."));
-    const QString how = KeepAwake::mechanism();
+    const QString how = api::SettingsService::keepAwakeMechanism();
     keepAwake_->setEnabled(!how.isEmpty());
     ui::setHelp(keepAwake_,
                 how.isEmpty()
@@ -481,14 +481,13 @@ private:
                    "to."));
   }
 
-  I18n *i18n_;
   Theme *theme_;
+  api::SettingsService *service_;
   QComboBox *lang_;
   QComboBox *themeCombo_;
   QLabel *themeLabel_;
   QGroupBox *langBox_;
   QLabel *langLabel_;
-  QSettings *settings_;
   QGroupBox *runsBox_;
   QLabel *atOnceLabel_;
   QSpinBox *atOnce_;
@@ -510,10 +509,14 @@ private:
 } // namespace
 
 SettingsModule::SettingsModule(I18n *i18n, Theme *theme, QObject *parent)
-    : Module(parent), i18n_(i18n), theme_(theme) {}
+    : Module(parent), theme_(theme) {
+  // The language is the process's (api/language.h), switched through the
+  // settings service; the window's I18n follows it.
+  Q_UNUSED(i18n);
+}
 
 QWidget *SettingsModule::createWidget(AppContext &ctx, QWidget *parent) {
-  return new SettingsWidget(ctx, i18n_, theme_, parent);
+  return new SettingsWidget(ctx, theme_, parent);
 }
 
 } // namespace skg

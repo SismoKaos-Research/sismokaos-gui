@@ -23,7 +23,6 @@ public:
   QWidget *createWidget(AppContext &ctx, QWidget *parent) override;
 
 private:
-  I18n *i18n_;
   Theme *theme_;
 };
 

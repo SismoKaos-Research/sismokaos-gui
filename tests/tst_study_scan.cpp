@@ -1587,11 +1587,14 @@ void TstStudyScan::settingsPage() {
   I18n i18n(&settings);
   ToolRegistry tools(&settings);
   JobModel jobs;
+  StudyStore store(&settings);
+  api::Backend backend({&settings, &jobs, &store, nullptr});
   AppContext ctx;
   ctx.jobs = &jobs;
   ctx.tools = &tools;
   ctx.settings = &settings;
   ctx.theme = &theme;
+  ctx.api = &backend;
   SettingsModule module(&i18n, &theme);
   std::unique_ptr<QWidget> page(module.createWidget(ctx, nullptr));
   page->show();

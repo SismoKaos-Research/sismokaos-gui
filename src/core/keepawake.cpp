@@ -2,7 +2,6 @@
 
 #include <QCoreApplication>
 #include <QProcess>
-#include <QStandardPaths>
 
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -11,40 +10,18 @@
 #include <windows.h>
 #endif
 
+#include "api/settingsservice.h"
+
 namespace skg {
-
-namespace {
-
-#if defined(Q_OS_MACOS)
-QString helperProgram() {
-  return QStandardPaths::findExecutable(QStringLiteral("caffeinate"));
-}
-#elif defined(Q_OS_UNIX)
-QString helperProgram() {
-  // The helper runs `cat`, which ends when its input closes.
-  if (QStandardPaths::findExecutable(QStringLiteral("cat")).isEmpty())
-    return {};
-  return QStandardPaths::findExecutable(QStringLiteral("systemd-inhibit"));
-}
-#endif
-
-} // namespace
 
 KeepAwake::KeepAwake(QObject *parent) : QObject(parent) {}
 
 KeepAwake::~KeepAwake() { setActive(false); }
 
+// Which way this system has is the settings service's to say
+// (settings.get tells another front end too).
 QString KeepAwake::mechanism() {
-#if defined(Q_OS_WIN)
-  return QStringLiteral("SetThreadExecutionState");
-#elif defined(Q_OS_MACOS)
-  return helperProgram().isEmpty() ? QString() : QStringLiteral("caffeinate");
-#elif defined(Q_OS_UNIX)
-  return helperProgram().isEmpty() ? QString()
-                                   : QStringLiteral("systemd-inhibit");
-#else
-  return {};
-#endif
+  return api::SettingsService::keepAwakeMechanism();
 }
 
 void KeepAwake::setActive(bool on) {
@@ -67,7 +44,7 @@ void KeepAwake::setActive(bool on) {
     }
     return;
   }
-  const QString program = helperProgram();
+  const QString program = api::SettingsService::keepAwakeHelper();
   if (program.isEmpty())
     return;
   helper_ = new QProcess(this);

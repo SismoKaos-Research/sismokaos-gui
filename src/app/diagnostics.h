@@ -1,7 +1,8 @@
 // What a problem report needs, as text for the clipboard: the version, the
 // system, and the size of the open study. Nothing personal goes in: the home
 // folder is written as "~", e-mail addresses are removed, and of the study
-// only its folder's name, never where it is.
+// only its folder's name, never where it is. The window's way to the
+// settings service's (api/settingsservice.h, app.diagnostics).
 #pragma once
 
 #include <QString>

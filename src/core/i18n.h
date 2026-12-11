@@ -1,12 +1,13 @@
-// Language switching at run time: loads the application's .qm from :/i18n/
-// and Qt's own base translation, installs both, remembers the choice.
+// Language switching at run time, for the window: the process's language
+// (api/language.h, which installs the translations and remembers the
+// choice) with the window's settings, and its changes as a signal, also
+// those asked for through the API (settings.setLanguage).
 #pragma once
 
 #include <QObject>
 #include <QSettings>
 #include <QString>
 #include <QStringList>
-#include <QTranslator>
 
 namespace skg {
 
@@ -18,11 +19,11 @@ public:
   // "tr", "en"; the list is what the build embedded.
   static QStringList available();
   // Where the build embedded Qt's own translation for `code`, when the Qt it
-  // was built with has one (src/core/CMakeLists.txt); the file may not exist.
+  // was built with has one (src/api/CMakeLists.txt); the file may not exist.
   static QString qtTranslationResource(const QString &code);
-  QString current() const { return current_; }
-  // The language last set by any I18n ("en" before one is), for text that
-  // is cased by language (ui::caps()).
+  QString current() const;
+  // The language last set ("en" before one is), for text that is cased by
+  // language (ui::caps()).
   static QString uiLanguage();
   // Applies the saved language, or the system one when nothing is saved.
   void applySaved();
@@ -33,9 +34,6 @@ signals:
 
 private:
   QSettings *settings_;
-  QTranslator app_;
-  QTranslator qt_;
-  QString current_;
 };
 
 } // namespace skg
