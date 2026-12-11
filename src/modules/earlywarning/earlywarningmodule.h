@@ -1,16 +1,15 @@
 // The Early warning tab: a launcher for ayzek (third_party/ayzek, GPL-3.0-
 // or-later), which is shipped beside the application and not ported. The
-// tab builds ayzek's command line from a form (ayzek/launcher.h), runs it as
-// a ProcessJob, and shows the alarms, magnitudes and locations it prints as
-// a table beside the full log, with the counts of its final report.
+// tab is the form of a run; the early-warning service (api/
+// earlywarningservice.h) checks it, runs ayzek as a job and reads the
+// alarms, magnitudes and locations it prints, which the tab shows as a
+// table beside the full log, with the counts of its final report.
 #pragma once
 
 #include <QAbstractTableModel>
 #include <QWidget>
 
-#include <vector>
-
-#include "ayzek/launcher.h"
+#include "api/earlywarningservice.h"
 #include "core/module.h"
 
 class QComboBox;
@@ -46,21 +45,22 @@ public:
   QWidget *createWidget(AppContext &ctx, QWidget *parent) override;
 };
 
-// The tagged lines of a run (ALARM, PLOC, PDMAG, LOCATE, ...), newest last.
+// The tagged lines of a run (ALARM, PLOC, PDMAG, LOCATE, ...), newest last:
+// a view of the service's events.
 class AyzekEventsModel : public QAbstractTableModel {
   Q_OBJECT
 public:
   enum Column { Tag, Alarm, Time, Text, ColumnCount };
-  explicit AyzekEventsModel(QObject *parent = nullptr);
-  void clear();
-  void append(const ayzek::Event &e);
+  explicit AyzekEventsModel(api::EarlyWarningService *service,
+                            QObject *parent = nullptr);
   int rowCount(const QModelIndex &parent = {}) const override;
   int columnCount(const QModelIndex &parent = {}) const override;
   QVariant data(const QModelIndex &index, int role) const override;
   QVariant headerData(int section, Qt::Orientation o, int role) const override;
 
 private:
-  std::vector<ayzek::Event> rows_;
+  api::EarlyWarningService *service_;
+  int shown_ = 0; // the service's events announced so far
 };
 
 class EarlyWarningWidget : public QWidget {
@@ -73,26 +73,26 @@ protected:
 
 private:
   void retranslate();
+  api::EarlyWarningService &ew() const;
   void refreshInstall();
   void chooseExecutable();
   void addFiles();
   void removeFiles();
   void browseInto(QLineEdit *field, bool directory, const QString &filter);
-  ayzek::Options options() const;
-  void loadSettings();
-  void saveSettings() const;
+  // The form as the fields have it, and the fields from a form.
+  api::EarlyWarningForm form() const;
+  void fill(const api::EarlyWarningForm &f);
   void modeChanged();
   void run();
   void stop();
   void onLine(const QString &line);
-  void finished();
+  void serviceChanged();
   void openOutputDir();
   void say(const QString &message, bool warning = false);
   void updateControls();
 
   AppContext ctx_;
-  Job *running_ = nullptr;
-  QString modelsDirInUse_;
+  bool wasRunning_ = false;
 
   // Installation
   QLabel *installLabel_, *install_;

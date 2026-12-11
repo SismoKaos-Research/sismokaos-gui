@@ -9,10 +9,9 @@
 // open, the band offers New study and Open study, and the first steps of a
 // new user are shown until dismissed.
 //
-// Everything comes from the study as the store holds it, the waveform index
-// as it was last saved (nothing is scanned) and the run folders' records,
-// read the way the Runs page reads them; and only while Home is on screen
-// (a change made elsewhere is caught up with when Home is shown again).
+// What it shows is the home service's summary (api/homeservice.h), asked
+// for only while Home is on screen (a change made elsewhere is caught up
+// with when Home is shown again).
 #pragma once
 
 #include <QHash>
@@ -20,6 +19,7 @@
 #include <QStringList>
 #include <QWidget>
 
+#include "api/homeservice.h"
 #include "core/module.h"
 
 class QLabel;
@@ -28,51 +28,8 @@ class QVBoxLayout;
 
 namespace skg {
 
-namespace study {
-class Study;
-}
-
 class Card;
 class StatTile;
-
-namespace home {
-
-// What Home says of a study, counted once.
-struct Summary {
-  bool open = false;
-  QString name;
-  // The file name of the study's own earthquake catalog; empty when the
-  // study has none (the built-in list is used).
-  QString catalog;
-  int cases = 0, earthquakes = 0, references = 0;
-  // Ticked stations over all cases ("rows", as on the Runs page), and how
-  // many of them have waveforms in their case's span (or a folder of their
-  // own).
-  int stationRows = 0, rowsWithData = 0;
-  // The first case with a ticked station that has no waveforms in the span,
-  // and those stations.
-  QString caseMissingData;
-  QStringList stationsMissingData;
-  int recipes = 0;
-  // The Runs page's cells: a per-case recipe counts once per case, a
-  // per-station one once per ticked station; cells that do not apply are
-  // left out.
-  int cellsTotal = 0, cellsDone = 0, cellsMissing = 0, cellsStale = 0,
-      cellsFailed = 0, cellsBlocked = 0;
-  struct Tool {
-    int total = 0, done = 0, missing = 0, stale = 0, failed = 0, blocked = 0;
-  };
-  QHash<QString, Tool> tools; // by tool id (study/runs.h)
-};
-
-// `s` null: no study is open.
-Summary summarize(const study::Study *s);
-
-// The first thing missing (see the top of this file).
-enum class Next { OpenStudy, AddCases, GetData, Run, Compare };
-Next nextStep(const Summary &summary);
-
-} // namespace home
 
 class HomeModule : public Module {
   Q_OBJECT
@@ -97,12 +54,12 @@ public:
   HomePage(AppContext ctx, const QString &manualUrl,
            QWidget *parent = nullptr);
 
-  // Counts again now (tests; Home itself does it when shown).
+  // Asks for the summary now (tests; Home itself does it when shown).
   void refresh();
-  const home::Summary &summary() const { return summary_; }
+  const api::HomeSummary &summary() const { return summary_; }
   // What the next-step line says and where its button goes.
   QString nextText() const;
-  home::Next next() const { return home::nextStep(summary_); }
+  api::HomeNext next() const { return api::HomeService::nextStep(summary_); }
 
 protected:
   void changeEvent(QEvent *e) override;
@@ -117,7 +74,8 @@ private:
 
   AppContext ctx_;
   QString manualUrl_;
-  home::Summary summary_;
+  api::HomeService &home() const;
+  api::HomeSummary summary_;
   bool dirty_ = true;
 
   QWidget *banner_;

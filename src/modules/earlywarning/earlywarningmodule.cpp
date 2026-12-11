@@ -4,7 +4,6 @@
 
 #include <QCheckBox>
 #include <QComboBox>
-#include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDoubleSpinBox>
@@ -21,7 +20,6 @@
 #include <QListWidget>
 #include <QPlainTextEdit>
 #include <QPushButton>
-#include <QRegularExpression>
 #include <QSettings>
 #include <QSpinBox>
 #include <QSplitter>
@@ -31,9 +29,11 @@
 #include <QVBoxLayout>
 #include <QVariant>
 
+#include "api/backend.h"
+#include "api/jobsservice.h"
+#include "api/settingsservice.h"
+#include "ayzek/launcher.h"
 #include "jobs/job.h"
-#include "jobs/jobmodel.h"
-#include "tools/toolregistry.h"
 
 namespace skg {
 
@@ -49,8 +49,10 @@ void defaultAtMinimum(QDoubleSpinBox *s, double min, double max, double step,
   s->setSingleStep(step);
   s->setValue(min);
 }
-double orDefault(const QDoubleSpinBox *s) {
-  return s->value() <= s->minimum() ? -1 : s->value();
+// The spin box's value, or none at its minimum ("default").
+std::optional<double> orDefault(const QDoubleSpinBox *s) {
+  return s->value() <= s->minimum() ? std::nullopt
+                                    : std::optional<double>(s->value());
 }
 } // namespace
 
@@ -62,24 +64,34 @@ QWidget *EarlyWarningModule::createWidget(AppContext &ctx, QWidget *parent) {
 
 // ---- events model
 
-AyzekEventsModel::AyzekEventsModel(QObject *parent)
-    : QAbstractTableModel(parent) {}
-
-void AyzekEventsModel::clear() {
-  beginResetModel();
-  rows_.clear();
-  endResetModel();
-}
-
-void AyzekEventsModel::append(const ayzek::Event &e) {
-  const int n = int(rows_.size());
-  beginInsertRows({}, n, n);
-  rows_.push_back(e);
-  endInsertRows();
+AyzekEventsModel::AyzekEventsModel(api::EarlyWarningService *service,
+                                   QObject *parent)
+    : QAbstractTableModel(parent), service_(service),
+      shown_(int(service->events().size())) {
+  connect(service_, &api::EarlyWarningService::eventsAdded, this,
+          [this](int from, int count) {
+            if (from != shown_) { // missed some: start again
+              beginResetModel();
+              shown_ = from + count;
+              endResetModel();
+              return;
+            }
+            beginInsertRows({}, from, from + count - 1);
+            shown_ = from + count;
+            endInsertRows();
+          });
+  // A new run starts with no events.
+  connect(service_, &api::EarlyWarningService::changed, this, [this] {
+    if (service_->events().size() < shown_) {
+      beginResetModel();
+      shown_ = 0;
+      endResetModel();
+    }
+  });
 }
 
 int AyzekEventsModel::rowCount(const QModelIndex &parent) const {
-  return parent.isValid() ? 0 : int(rows_.size());
+  return parent.isValid() ? 0 : shown_;
 }
 int AyzekEventsModel::columnCount(const QModelIndex &parent) const {
   return parent.isValid() ? 0 : ColumnCount;
@@ -88,7 +100,9 @@ int AyzekEventsModel::columnCount(const QModelIndex &parent) const {
 QVariant AyzekEventsModel::data(const QModelIndex &index, int role) const {
   if (!index.isValid() || role != Qt::DisplayRole)
     return {};
-  const ayzek::Event &e = rows_[size_t(index.row())];
+  if (index.row() >= int(service_->events().size()))
+    return {};
+  const ayzek::Event &e = service_->events()[index.row()];
   switch (index.column()) {
   case Tag:
     return e.tag;
@@ -300,7 +314,7 @@ EarlyWarningWidget::EarlyWarningWidget(AppContext ctx, QWidget *parent)
   auto *resultsPage = new QWidget(tabs_);
   auto *resultsLayout = new QVBoxLayout(resultsPage);
   auto *split = new QSplitter(Qt::Vertical, resultsPage);
-  events_ = new AyzekEventsModel(this);
+  events_ = new AyzekEventsModel(&ew(), this);
   eventsView_ = new QTableView(split);
   eventsView_->setModel(events_);
   eventsView_->horizontalHeader()->setStretchLastSection(true);
@@ -333,14 +347,17 @@ EarlyWarningWidget::EarlyWarningWidget(AppContext ctx, QWidget *parent)
 
   connect(installBrowse_, &QPushButton::clicked, this,
           &EarlyWarningWidget::chooseExecutable);
-  connect(installReset_, &QPushButton::clicked, this, [this] {
-    ctx_.tools->setExecutable(kTool, QString());
-    refreshInstall();
-  });
-  connect(ctx_.tools, &ToolRegistry::changed, this, [this](const QString &id) {
-    if (id == kTool)
-      refreshInstall();
-  });
+  connect(installReset_, &QPushButton::clicked, this,
+          [this] { ew().setExecutable(QString()); });
+  connect(&ctx_.api->settings(), &api::SettingsService::toolChanged, this,
+          [this](const QString &id) {
+            if (id == kTool)
+              refreshInstall();
+          });
+  connect(&ew(), &api::EarlyWarningService::changed, this,
+          &EarlyWarningWidget::serviceChanged);
+  connect(&ew(), &api::EarlyWarningService::eventsAdded, eventsView_,
+          &QTableView::scrollToBottom);
   connect(mode_, &QComboBox::currentIndexChanged, this,
           &EarlyWarningWidget::modeChanged);
   connect(addFiles_, &QPushButton::clicked, this,
@@ -364,7 +381,7 @@ EarlyWarningWidget::EarlyWarningWidget(AppContext ctx, QWidget *parent)
   connect(openOutput_, &QPushButton::clicked, this,
           &EarlyWarningWidget::openOutputDir);
 
-  loadSettings();
+  fill(ew().form());
   retranslate();
   refreshInstall();
   modeChanged();
@@ -477,7 +494,7 @@ void EarlyWarningWidget::retranslate() {
          "doi:10.5281/zenodo.23672495</a>; "
          "<a href=\"https://github.com/hogib/ayzek\">github.com/hogib/"
          "ayzek</a>."));
-  if (!running_ && summary_->text().isEmpty())
+  if (!ew().running() && summary_->text().isEmpty())
     summary_->setText(tr("No run yet."));
 
   installBrowse_->setToolTip(ui::helpText(
@@ -545,32 +562,31 @@ void EarlyWarningWidget::retranslate() {
       tr("Opens the run's working directory in the file manager.")));
 }
 
+api::EarlyWarningService &EarlyWarningWidget::ew() const {
+  return ctx_.api->earlyWarning();
+}
+
 void EarlyWarningWidget::refreshInstall() {
-  const ToolStatus st = ctx_.tools->status(kTool);
-  modelsDirInUse_.clear();
-  if (!st.found()) {
+  const api::EarlyWarningInstall in = ew().installation();
+  installReset_->setEnabled(in.canReset);
+  if (!in.found) {
     install_->setText(
         QStringLiteral("<b>%1</b> - %2")
-            .arg(sourceName(st.source),
+            .arg(in.sourceText,
                  tr("ayzek was not found beside the application or on the "
                     "PATH; choose its executable")));
-    installReset_->setEnabled(!ctx_.tools->executable(kTool).isEmpty());
     updateControls();
     return;
   }
-  const auto in = ayzek::installAt(st.program);
   QString text = QStringLiteral("<b>%1</b>: %2")
-                     .arg(sourceName(st.source), st.program.toHtmlEscaped());
-  if (in && in->hasModels()) {
-    modelsDirInUse_ = in->modelsDir;
+                     .arg(in.sourceText, in.program.toHtmlEscaped());
+  if (!in.modelsDir.isEmpty())
     text += QStringLiteral("<br>") +
-            tr("models: %1").arg(in->modelsDir.toHtmlEscaped());
-  } else {
+            tr("models: %1").arg(in.modelsDir.toHtmlEscaped());
+  else
     text += QStringLiteral("<br>") +
             tr("no models/ beside it; set the models folder below");
-  }
   install_->setText(text);
-  installReset_->setEnabled(st.source == ToolStatus::Source::Explicit);
   updateControls();
 }
 
@@ -579,8 +595,7 @@ void EarlyWarningWidget::chooseExecutable() {
       this, tr("ayzek executable"), QDir::homePath());
   if (path.isEmpty())
     return;
-  ctx_.tools->setExecutable(kTool, path);
-  refreshInstall();
+  ew().setExecutable(path);
 }
 
 void EarlyWarningWidget::addFiles() {
@@ -615,105 +630,64 @@ void EarlyWarningWidget::browseInto(QLineEdit *field, bool directory,
     field->setText(path);
 }
 
-ayzek::Options EarlyWarningWidget::options() const {
-  ayzek::Options o;
-  o.mode = ayzek::Mode(mode_->currentData().toInt());
+api::EarlyWarningForm EarlyWarningWidget::form() const {
+  api::EarlyWarningForm f;
+  f.mode = ayzek::Mode(mode_->currentData().toInt());
   for (int i = 0; i < files_->count(); ++i)
-    o.files << files_->item(i)->text();
-  o.speed = speed_->value();
-  o.from = from_->text().trimmed();
-  o.catalog = catalog_->text().trimmed();
-  o.server = server_->text().trimmed();
-  o.streams = streams_->text().trimmed();
-  o.archiveDir = archive_->text().trimmed();
-  o.durationS = duration_->value();
-  o.modelsDir = models_->text().trimmed();
-  if (o.modelsDir.isEmpty())
-    o.modelsDir = modelsDirInUse_;
-  o.stations = stations_->text().trimmed();
-  o.detector = ayzek::Detector(detector_->currentData().toInt());
-  o.minStations = minStations_->value();
-  o.threshold = orDefault(threshold_);
-  o.triggerWindows = triggerWindows_->value();
-  o.instantThreshold = orDefault(instant_);
-  o.release = orDefault(release_);
-  o.locate = ayzek::Locate(locate_->currentData().toInt());
-  const QString out = output_->text().trimmed();
-  o.assess = assess_->isChecked();
-  if (o.assess && !out.isEmpty())
-    o.assessCsv = out + QStringLiteral("/assess.csv");
-  if (scores_->isChecked())
-    o.scoresDir =
-        (out.isEmpty() ? QStringLiteral(".") : out) + QStringLiteral("/scores");
-  o.noMagnitude = noMagnitude_->isChecked();
-  o.verbose = verbose_->isChecked();
-  o.sites = ayzek::parseSites(sites_->toPlainText());
-  const QString extra = extra_->text().trimmed();
-  if (!extra.isEmpty())
-    o.extra = extra.split(QRegularExpression(QStringLiteral("\\s+")),
-                          Qt::SkipEmptyParts);
-  return o;
+    f.files << files_->item(i)->text();
+  f.speed = speed_->value();
+  f.from = from_->text();
+  f.catalog = catalog_->text();
+  f.server = server_->text();
+  f.streams = streams_->text();
+  f.archive = archive_->text();
+  f.durationS = duration_->value();
+  f.models = models_->text();
+  f.stations = stations_->text();
+  f.detector = ayzek::Detector(detector_->currentData().toInt());
+  f.minStations = minStations_->value();
+  f.threshold = orDefault(threshold_);
+  f.triggerWindows = triggerWindows_->value();
+  f.instantThreshold = orDefault(instant_);
+  f.release = orDefault(release_);
+  f.locate = ayzek::Locate(locate_->currentData().toInt());
+  f.assess = assess_->isChecked();
+  f.scores = scores_->isChecked();
+  f.noMagnitude = noMagnitude_->isChecked();
+  f.verbose = verbose_->isChecked();
+  f.output = output_->text();
+  f.sites = sites_->toPlainText();
+  f.extra = extra_->text();
+  return f;
 }
 
-void EarlyWarningWidget::loadSettings() {
-  QSettings *s = ctx_.settings;
-  mode_->setCurrentIndex(s->value(kKey + "mode", 0).toInt());
-  files_->addItems(s->value(kKey + "files").toStringList());
-  speed_->setValue(s->value(kKey + "speed", 1.0).toDouble());
-  from_->setText(s->value(kKey + "from").toString());
-  catalog_->setText(s->value(kKey + "catalog").toString());
-  server_->setText(s->value(kKey + "server").toString());
-  streams_->setText(s->value(kKey + "streams").toString());
-  archive_->setText(s->value(kKey + "archive").toString());
-  duration_->setValue(s->value(kKey + "duration", 0).toInt());
-  models_->setText(s->value(kKey + "models").toString());
-  stations_->setText(s->value(kKey + "stations").toString());
-  detector_->setCurrentIndex(s->value(kKey + "detector", 0).toInt());
-  minStations_->setValue(s->value(kKey + "minStations", 0).toInt());
-  threshold_->setValue(s->value(kKey + "threshold", 0.0).toDouble());
-  triggerWindows_->setValue(s->value(kKey + "triggerWindows", 0).toInt());
-  instant_->setValue(s->value(kKey + "instant", 0.0).toDouble());
-  release_->setValue(s->value(kKey + "release", 0.0).toDouble());
-  locate_->setCurrentIndex(s->value(kKey + "locate", 0).toInt());
-  assess_->setChecked(s->value(kKey + "assess", false).toBool());
-  scores_->setChecked(s->value(kKey + "scores", false).toBool());
-  noMagnitude_->setChecked(s->value(kKey + "noMagnitude", false).toBool());
-  verbose_->setChecked(s->value(kKey + "verbose", false).toBool());
-  output_->setText(s->value(kKey + "output").toString());
-  sites_->setPlainText(s->value(kKey + "sites").toString());
-  extra_->setText(s->value(kKey + "extra").toString());
-}
-
-void EarlyWarningWidget::saveSettings() const {
-  QSettings *s = ctx_.settings;
-  QStringList files;
-  for (int i = 0; i < files_->count(); ++i)
-    files << files_->item(i)->text();
-  s->setValue(kKey + "mode", mode_->currentIndex());
-  s->setValue(kKey + "files", files);
-  s->setValue(kKey + "speed", speed_->value());
-  s->setValue(kKey + "from", from_->text());
-  s->setValue(kKey + "catalog", catalog_->text());
-  s->setValue(kKey + "server", server_->text());
-  s->setValue(kKey + "streams", streams_->text());
-  s->setValue(kKey + "archive", archive_->text());
-  s->setValue(kKey + "duration", duration_->value());
-  s->setValue(kKey + "models", models_->text());
-  s->setValue(kKey + "stations", stations_->text());
-  s->setValue(kKey + "detector", detector_->currentIndex());
-  s->setValue(kKey + "minStations", minStations_->value());
-  s->setValue(kKey + "threshold", threshold_->value());
-  s->setValue(kKey + "triggerWindows", triggerWindows_->value());
-  s->setValue(kKey + "instant", instant_->value());
-  s->setValue(kKey + "release", release_->value());
-  s->setValue(kKey + "locate", locate_->currentIndex());
-  s->setValue(kKey + "assess", assess_->isChecked());
-  s->setValue(kKey + "scores", scores_->isChecked());
-  s->setValue(kKey + "noMagnitude", noMagnitude_->isChecked());
-  s->setValue(kKey + "verbose", verbose_->isChecked());
-  s->setValue(kKey + "output", output_->text());
-  s->setValue(kKey + "sites", sites_->toPlainText());
-  s->setValue(kKey + "extra", extra_->text());
+void EarlyWarningWidget::fill(const api::EarlyWarningForm &f) {
+  mode_->setCurrentIndex(mode_->findData(int(f.mode)));
+  files_->clear();
+  files_->addItems(f.files);
+  speed_->setValue(f.speed);
+  from_->setText(f.from);
+  catalog_->setText(f.catalog);
+  server_->setText(f.server);
+  streams_->setText(f.streams);
+  archive_->setText(f.archive);
+  duration_->setValue(f.durationS);
+  models_->setText(f.models);
+  stations_->setText(f.stations);
+  detector_->setCurrentIndex(detector_->findData(int(f.detector)));
+  minStations_->setValue(f.minStations);
+  threshold_->setValue(f.threshold.value_or(threshold_->minimum()));
+  triggerWindows_->setValue(f.triggerWindows);
+  instant_->setValue(f.instantThreshold.value_or(instant_->minimum()));
+  release_->setValue(f.release.value_or(release_->minimum()));
+  locate_->setCurrentIndex(locate_->findData(int(f.locate)));
+  assess_->setChecked(f.assess);
+  scores_->setChecked(f.scores);
+  noMagnitude_->setChecked(f.noMagnitude);
+  verbose_->setChecked(f.verbose);
+  output_->setText(f.output);
+  sites_->setPlainText(f.sites);
+  extra_->setText(f.extra);
 }
 
 void EarlyWarningWidget::modeChanged() {
@@ -724,90 +698,41 @@ void EarlyWarningWidget::modeChanged() {
 }
 
 void EarlyWarningWidget::run() {
-  if (running_)
+  if (ew().running())
     return;
-  const ToolStatus st = ctx_.tools->status(kTool);
-  if (!st.found()) {
-    say(tr("ayzek was not found; choose its executable above."), true);
-    return;
-  }
-  ayzek::Options o = options();
-  if (!o.from.isEmpty() &&
-      !QDateTime::fromString(o.from, Qt::ISODate).isValid()) {
-    say(tr("The start time must be UTC like 2025-11-10T18:20:00."), true);
+  QString started;
+  api::Error e;
+  const quint64 id = ew().run(form(), &started, &e);
+  if (!id) {
+    say(e.message, true);
     return;
   }
-  if (const QString err = ayzek::validate(o); !err.isEmpty()) {
-    say(err, true);
-    return;
-  }
-  QString workDir = output_->text().trimmed();
-  if (!workDir.isEmpty() && !QDir().mkpath(workDir)) {
-    say(tr("Cannot create the output folder %1").arg(workDir), true);
-    return;
-  }
-  if (workDir.isEmpty())
-    workDir = QDir::homePath();
-  if (!o.scoresDir.isEmpty())
-    QDir(workDir).mkpath(o.scoresDir);
-  saveSettings();
-  const QString name =
-      o.mode == ayzek::Mode::Live
-          ? tr("ayzek live %1").arg(o.streams)
-          : tr("ayzek replay, %n file(s)", nullptr, int(o.files.size()));
-  JobSpec spec =
-      ctx_.tools->makeSpec(kTool, ayzek::arguments(o), workDir, name);
-  events_->clear();
   log_->clear();
-  summary_->setText(tr("Running..."));
-  running_ = ctx_.jobs->addProcess(spec);
-  connect(running_, &Job::lineReceived, this, &EarlyWarningWidget::onLine);
-  connect(running_, &Job::stateChanged, this, [this] {
-    if (running_ && running_->state() != Job::State::Running)
-      finished();
-  });
-  tabs_->setCurrentIndex(1);
-  say(tr("Started: %1 %2").arg(spec.program, spec.args.join(' ')));
+  if (Job *job = ctx_.api->jobs().find(id))
+    connect(job, &Job::lineReceived, this, &EarlyWarningWidget::onLine);
+  if (ew().running()) {
+    summary_->setText(tr("Running..."));
+    tabs_->setCurrentIndex(1);
+    say(started);
+  }
   updateControls();
 }
 
-void EarlyWarningWidget::stop() {
-  if (running_)
-    running_->cancel();
-}
+void EarlyWarningWidget::stop() { ew().stop(); }
 
 void EarlyWarningWidget::onLine(const QString &line) {
   log_->appendPlainText(ayzek::stripAnsi(line));
-  if (const auto e = ayzek::parseEventLine(line)) {
-    events_->append(*e);
-    eventsView_->scrollToBottom();
-  }
 }
 
-void EarlyWarningWidget::finished() {
-  Job *job = running_;
-  running_ = nullptr;
-  const ayzek::Summary s = ayzek::parseSummary(job->log());
-  QStringList parts;
-  if (s.alarms >= 0)
-    parts << tr("%n alarm(s)", nullptr, s.alarms);
-  if (s.correct >= 0)
-    parts << tr("%1 matching a catalog event, %2 without one")
-                 .arg(s.correct)
-                 .arg(s.falseAlarms);
-  if (s.events >= 0)
-    parts << tr("%1 catalog events: %2 detected (%3 before S), %4 missed")
-                 .arg(s.events)
-                 .arg(s.detected)
-                 .arg(s.detectedBeforeS)
-                 .arg(s.missed);
-  QString text = stateName(job->state());
-  if (job->state() == Job::State::Failed)
-    text += tr(" (exit %1; see the log)").arg(job->exitCode());
-  if (!parts.isEmpty())
-    text += QStringLiteral(": ") + parts.join(QStringLiteral("; "));
-  summary_->setText(text);
-  say(text, job->state() == Job::State::Failed);
+// A run started or ended: how the last one ended, once it has.
+void EarlyWarningWidget::serviceChanged() {
+  const bool running = ew().running();
+  if (wasRunning_ && !running && ew().result()) {
+    const api::EarlyWarningResult &r = *ew().result();
+    summary_->setText(r.text);
+    say(r.text, r.state == QLatin1String("failed"));
+  }
+  wasRunning_ = running;
   updateControls();
 }
 
@@ -823,10 +748,10 @@ void EarlyWarningWidget::say(const QString &message, bool warning) {
 }
 
 void EarlyWarningWidget::updateControls() {
-  const bool idle = running_ == nullptr;
+  const bool idle = !ew().running();
   const bool live = mode_->currentData().toInt() == int(ayzek::Mode::Live);
   run_->setEnabled(idle && (live || files_->count() > 0) &&
-                   ctx_.tools->status(kTool).found());
+                   ew().installation().found);
   stop_->setEnabled(!idle);
   removeFiles_->setEnabled(idle && files_->count() > 0);
   mode_->setEnabled(idle);

@@ -11,20 +11,37 @@
 //   helper <anything else> print "<own name> 9.9 fake" (a tool's --version)
 // clang-format on
 //
-// Options are carried out in order; without --exit the status is 0.
+// Options are carried out in order; without --exit the status is 0. The
+// environment variable SKG_HELPER_ARGS, one option or value a line, comes
+// before the command line: a test can have a tool whose command line it
+// does not choose (ayzek's) print and wait.
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
 #include <thread>
+#include <vector>
 
 int main(int argc, char **argv) {
   setvbuf(stdout, nullptr, _IONBF, 0);
   setvbuf(stderr, nullptr, _IONBF, 0);
-  for (int i = 1; i < argc; ++i) {
-    const std::string a = argv[i];
-    const char *v = i + 1 < argc ? argv[i + 1] : "";
+  std::vector<std::string> args;
+  if (const char *first = std::getenv("SKG_HELPER_ARGS")) {
+    std::string rest = first;
+    for (size_t p; (p = rest.find('\n')) != std::string::npos;) {
+      args.push_back(rest.substr(0, p));
+      rest.erase(0, p + 1);
+    }
+    if (!rest.empty())
+      args.push_back(rest);
+  }
+  for (int i = 1; i < argc; ++i)
+    args.push_back(argv[i]);
+  const int n = int(args.size());
+  for (int i = 0; i < n; ++i) {
+    const std::string a = args[size_t(i)];
+    const char *v = i + 1 < n ? args[size_t(i) + 1].c_str() : "";
     if (a == "--out") {
       std::printf("%s\n", v);
       ++i;

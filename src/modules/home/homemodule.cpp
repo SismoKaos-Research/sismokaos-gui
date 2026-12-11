@@ -3,9 +3,10 @@
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QEvent>
-#include <QFileInfo>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
@@ -13,108 +14,19 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-#include "core/appsettings.h"
+#include <algorithm>
+
+#include "api/backend.h"
+#include "api/homeservice.h"
+#include "api/studyservice.h"
 #include "core/card.h"
 #include "core/pill.h"
 #include "core/stattile.h"
 #include "core/theme.h"
 #include "core/ui.h"
-#include "jobs/jobmodel.h"
-#include "study/activecase.h"
 #include "study/runs.h"
-#include "study/store.h"
-#include "study/waveindex.h"
 
 namespace skg {
-
-// ---- the counts ----
-
-namespace home {
-
-Summary summarize(const study::Study *s) {
-  Summary out;
-  if (!s)
-    return out;
-  out.open = true;
-  out.name = s->name;
-  out.catalog = s->catalog.isEmpty() ? QString()
-                                     : QFileInfo(s->catalog).fileName();
-  out.cases = int(s->cases.size());
-  out.recipes = int(s->recipes.size());
-  // The index as last saved: nothing is scanned here.
-  const auto index = study::WaveIndex::shared(s->dir);
-  for (const study::Case &c : s->cases) {
-    ++(c.reference ? out.references : out.earthquakes);
-    QStringList missing, codes;
-    for (const study::StationRef &st : c.stations) {
-      ++out.stationRows;
-      codes << st.code;
-      bool has = false;
-      if (!st.dataDir.isEmpty())
-        has = QFileInfo(s->dataDirFor(st)).isDir();
-      else if (index->hasStation(st.code))
-        has = study::spanData(*index, st.code, c.spanStart(), c.time).days > 0;
-      if (has)
-        ++out.rowsWithData;
-      else
-        missing << st.code;
-    }
-    if (!missing.isEmpty() && out.caseMissingData.isEmpty()) {
-      out.caseMissingData = c.id;
-      out.stationsMissingData = missing;
-    }
-    for (const study::Recipe &r : s->recipes) {
-      const QStringList rows = study::perStation(r.tool) && !codes.isEmpty()
-                                   ? codes
-                                   : QStringList{QString()};
-      Summary::Tool &t = out.tools[r.tool];
-      for (const QString &station : rows) {
-        const study::Cell cell = study::cellOf(*s, c, station, r);
-        switch (cell.state) {
-        case study::CellState::NotApplicable:
-          continue;
-        case study::CellState::Done:
-          ++t.done;
-          ++out.cellsDone;
-          break;
-        case study::CellState::Missing:
-          ++t.missing;
-          ++out.cellsMissing;
-          break;
-        case study::CellState::Stale:
-          ++t.stale;
-          ++out.cellsStale;
-          break;
-        case study::CellState::Failed:
-          ++t.failed;
-          ++out.cellsFailed;
-          break;
-        case study::CellState::Blocked:
-          ++t.blocked;
-          ++out.cellsBlocked;
-          break;
-        }
-        ++t.total;
-        ++out.cellsTotal;
-      }
-    }
-  }
-  return out;
-}
-
-Next nextStep(const Summary &s) {
-  if (!s.open)
-    return Next::OpenStudy;
-  if (s.cases == 0)
-    return Next::AddCases;
-  if (!s.caseMissingData.isEmpty())
-    return Next::GetData;
-  if (s.recipes == 0 || s.cellsMissing + s.cellsStale + s.cellsFailed > 0)
-    return Next::Run;
-  return Next::Compare;
-}
-
-} // namespace home
 
 // ---- the module ----
 
@@ -135,7 +47,36 @@ QFrame *line(QWidget *parent) {
   return l;
 }
 
+// Navigator arguments from the JSON the service answers: lists of strings
+// become string lists and objects maps, as the pages that read them expect.
+QVariant argOf(const QJsonValue &v) {
+  if (v.isArray()) {
+    const QJsonArray a = v.toArray();
+    if (std::all_of(a.begin(), a.end(),
+                    [](const QJsonValue &x) { return x.isString(); })) {
+      QStringList out;
+      for (const QJsonValue &x : a)
+        out << x.toString();
+      return out;
+    }
+    QVariantList out;
+    for (const QJsonValue &x : a)
+      out << argOf(x);
+    return out;
+  }
+  if (v.isObject()) {
+    QVariantMap out;
+    const QJsonObject o = v.toObject();
+    for (auto it = o.begin(); it != o.end(); ++it)
+      out.insert(it.key(), argOf(it.value()));
+    return out;
+  }
+  return v.toVariant();
+}
+
 } // namespace
+
+api::HomeService &HomePage::home() const { return ctx_.api->home(); }
 
 HomePage::HomePage(AppContext ctx, const QString &manualUrl, QWidget *parent)
     : QWidget(parent), ctx_(ctx), manualUrl_(manualUrl) {
@@ -210,9 +151,8 @@ HomePage::HomePage(AppContext ctx, const QString &manualUrl, QWidget *parent)
     ctx_.nav->show(summary_.open ? QStringLiteral("cases") : kNavOpenStudy);
   });
   connect(heroSecond_, &QPushButton::clicked, this, [this] {
-    if (summary_.open && ctx_.study->isOpen())
-      QDesktopServices::openUrl(
-          QUrl::fromLocalFile(ctx_.study->study().dir));
+    if (summary_.open)
+      QDesktopServices::openUrl(QUrl::fromLocalFile(summary_.dir));
     else if (ctx_.nav)
       ctx_.nav->show(kNavNewStudy);
   });
@@ -235,9 +175,7 @@ HomePage::HomePage(AppContext ctx, const QString &manualUrl, QWidget *parent)
   fl->addWidget(firstRunText_, 1);
   fl->addWidget(firstRunClose_, 0, Qt::AlignTop);
   connect(firstRunClose_, &QPushButton::clicked, this, [this] {
-    if (ctx_.settings)
-      ctx_.settings->setValue(
-          QLatin1String(appsettings::kFirstRunDismissedKey), true);
+    home().dismissFirstSteps();
     render();
   });
   firstRun_ = first;
@@ -302,13 +240,9 @@ HomePage::HomePage(AppContext ctx, const QString &manualUrl, QWidget *parent)
   cl->addLayout(grid);
   cl->addStretch(1);
 
-  // Counted again when something they count may have changed, and only
+  // Asked for again when something it counts may have changed, and only
   // while on screen; otherwise when Home is next shown.
-  if (ctx_.study)
-    connect(ctx_.study, &study::StudyStore::changed, this,
-            &HomePage::markDirty);
-  if (ctx_.jobs)
-    connect(ctx_.jobs, &JobModel::jobFinished, this, &HomePage::markDirty);
+  connect(&home(), &api::HomeService::changed, this, &HomePage::markDirty);
   if (Theme *t = Theme::current())
     connect(t, &Theme::changed, this, &HomePage::render);
   retranslate();
@@ -336,120 +270,68 @@ void HomePage::showEvent(QShowEvent *e) {
 }
 
 void HomePage::refresh() {
-  const bool open = ctx_.study && ctx_.study->isOpen();
-  summary_ = home::summarize(open ? &ctx_.study->study() : nullptr);
+  summary_ = home().summary();
   dirty_ = false;
   render();
 }
 
 QString HomePage::nextText() const {
-  const home::Summary &s = summary_;
-  switch (home::nextStep(s)) {
-  case home::Next::OpenStudy:
-    return tr("No study is open. Start one in an empty folder, or open one "
-              "you have.");
-  case home::Next::AddCases:
-    return tr("The study has no cases yet: add the earthquakes to compare, "
-              "and a reference date if you want one.");
-  case home::Next::GetData: {
-    QString name = s.caseMissingData;
-    if (ctx_.study && ctx_.study->isOpen())
-      if (const study::Case *c =
-              ctx_.study->study().findCase(s.caseMissingData))
-        name = c->name;
-    return tr("%1: %n ticked station(s) have no waveforms in the span (%2).",
-              nullptr, int(s.stationsMissingData.size()))
-        .arg(name, s.stationsMissingData.join(QStringLiteral(", ")));
-  }
-  case home::Next::Run:
-    if (s.recipes == 0)
-      return tr("The study has no recipe yet: create one on Runs and run it "
-                "on every case.");
-    return tr("%n cell(s) are missing, stale or failed: run them on Runs.",
-              nullptr, s.cellsMissing + s.cellsStale + s.cellsFailed);
-  case home::Next::Compare:
-    return tr("Every recipe has been run on every case: compare the results "
-              "side by side.");
-  }
-  return {};
+  return api::HomeService::nextText(summary_);
 }
 
 void HomePage::goNext() {
   if (!ctx_.nav)
     return;
   switch (next()) {
-  case home::Next::OpenStudy:
+  case api::HomeNext::OpenStudy:
     ctx_.nav->show(kNavNewStudy);
     return;
-  case home::Next::AddCases:
+  case api::HomeNext::AddCases:
     ctx_.nav->show(QStringLiteral("cases"));
     return;
-  case home::Next::GetData: {
-    // What the Cases page's "Get waveforms" sends for one case (see
-    // DEVELOPING), for the stations that have nothing in the span.
-    const study::Case *c =
-        ctx_.study->isOpen()
-            ? ctx_.study->study().findCase(summary_.caseMissingData)
-            : nullptr;
-    if (!c) {
+  case api::HomeNext::GetData: {
+    // What the Data page needs for the stations that have nothing in the
+    // span, on that case made the active one.
+    const QJsonObject args = home().dataRequest(summary_);
+    if (args.isEmpty()) {
       ctx_.nav->show(QStringLiteral("tdvms"));
       return;
     }
-    if (ctx_.active)
-      ctx_.active->set(c->id);
-    const QString start = c->spanStart().toUTC().toString(Qt::ISODate);
-    const QString end = c->time.toUTC().toString(Qt::ISODate);
-    QVariantMap args;
-    args.insert(QStringLiteral("stations"), summary_.stationsMissingData);
-    args.insert(QStringLiteral("start"), start);
-    args.insert(QStringLiteral("end"), end);
-    args.insert(QStringLiteral("case"), c->name);
-    args.insert(QStringLiteral("cases"), QStringList{c->name});
-    args.insert(QStringLiteral("requests"),
-                QVariantList{QVariantMap{
-                    {QStringLiteral("case"), c->name},
-                    {QStringLiteral("stations"), summary_.stationsMissingData},
-                    {QStringLiteral("start"), start},
-                    {QStringLiteral("end"), end}}});
-    args.insert(QStringLiteral("lat"), c->lat);
-    args.insert(QStringLiteral("lon"), c->lon);
-    args.insert(QStringLiteral("zone_km"),
-                c->zone.kind == study::Zone::Kind::Circle ? c->zone.radiusKm
-                                                          : 0.0);
-    ctx_.nav->show(QStringLiteral("tdvms"), args);
+    ctx_.api->study().setActive(summary_.caseMissingData, QString(), nullptr);
+    ctx_.nav->show(QStringLiteral("tdvms"), argOf(args).toMap());
     return;
   }
-  case home::Next::Run:
+  case api::HomeNext::Run:
     ctx_.nav->show(QStringLiteral("runs"));
     return;
-  case home::Next::Compare:
+  case api::HomeNext::Compare:
     ctx_.nav->show(QStringLiteral("compare"));
     return;
   }
 }
 
 void HomePage::render() {
-  const home::Summary &s = summary_;
-  const home::Next next = home::nextStep(s);
+  const api::HomeSummary &s = summary_;
+  const api::HomeNext next = api::HomeService::nextStep(s);
   // The next step.
   bannerText_->setText(QStringLiteral("<b>%1</b> %2")
                            .arg(tr("Next step:").toHtmlEscaped(),
                                 nextText().toHtmlEscaped()));
   switch (next) {
-  case home::Next::OpenStudy:
+  case api::HomeNext::OpenStudy:
     bannerButton_->setText(
         QCoreApplication::translate("skg::MainWindow", "New study…"));
     break;
-  case home::Next::AddCases:
+  case api::HomeNext::AddCases:
     bannerButton_->setText(tr("Add cases →"));
     break;
-  case home::Next::GetData:
+  case api::HomeNext::GetData:
     bannerButton_->setText(tr("Get the missing waveforms →"));
     break;
-  case home::Next::Run:
+  case api::HomeNext::Run:
     bannerButton_->setText(tr("Go to Runs →"));
     break;
-  case home::Next::Compare:
+  case api::HomeNext::Compare:
     bannerButton_->setText(tr("Compare →"));
     break;
   }
@@ -465,11 +347,8 @@ void HomePage::render() {
     heroText_->setText(
         tr("The same analyses on several earthquakes: %n case(s)", nullptr,
            s.cases) +
-        QStringLiteral(" · ") +
-        tr("%n recipe(s)", nullptr, s.recipes) +
-        (ctx_.study && ctx_.study->isOpen()
-             ? QStringLiteral(" · ") + ctx_.study->study().dir
-             : QString()));
+        QStringLiteral(" · ") + tr("%n recipe(s)", nullptr, s.recipes) +
+        QStringLiteral(" · ") + s.dir);
     heroFirst_->setText(tr("Add cases"));
     heroSecond_->setText(tr("Open the study folder"));
   } else {
@@ -486,11 +365,7 @@ void HomePage::render() {
   }
 
   // The first steps: with no study, until dismissed.
-  const bool dismissed =
-      ctx_.settings &&
-      ctx_.settings->value(QLatin1String(appsettings::kFirstRunDismissedKey))
-          .toBool();
-  firstRun_->setVisible(!s.open && !dismissed);
+  firstRun_->setVisible(!s.open && !home().firstStepsDismissed());
 
   // The tiles.
   tiles_->setVisible(s.open);
@@ -524,12 +399,12 @@ namespace {
 
 // The state of a tool's cells as one pill, or nothing when the study has no
 // recipe of the tool.
-bool toolPill(const home::Summary &s, const QString &tool, Pill::Kind *kind,
+bool toolPill(const api::HomeSummary &s, const QString &tool, Pill::Kind *kind,
               QString *text) {
   const auto it = s.tools.constFind(tool);
   if (it == s.tools.constEnd() || it->total == 0)
     return false;
-  const home::Summary::Tool &t = *it;
+  const api::HomeSummary::Tool &t = *it;
   if (t.failed > 0) {
     *kind = Pill::Kind::Failed;
     *text = HomePage::tr("%n failed", nullptr, t.failed);
@@ -562,7 +437,7 @@ QString toolOfStep(const QString &stepId) {
 
 void HomePage::fillCard(int index) {
   ModuleCard &mc = cards_[index];
-  const home::Summary &s = summary_;
+  const api::HomeSummary &s = summary_;
   // Emptied and filled again: the steps are few.
   while (QLayoutItem *item = mc.steps->takeAt(0)) {
     delete item->widget();

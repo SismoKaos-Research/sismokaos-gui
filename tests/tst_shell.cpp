@@ -206,8 +206,6 @@ private slots:
   void ownPagesAndUnknownGroups();
   void stepsOfOneModuleInTwoGroups();
   // Home and the active case.
-  void homeNextStep();
-  void homeCountsTheStudy();
   void homePage();
   void activeCaseIsSharedByThePages();
   void widgetsOfTheLook();
@@ -230,6 +228,8 @@ private:
     study::ActiveCase *active = nullptr; // a child of the store
     std::unique_ptr<Navigator> nav;
     std::unique_ptr<WorkQueue> queue;
+    // The pages' services; after the store and the jobs, before the window.
+    std::unique_ptr<api::Backend> backend;
     std::unique_ptr<I18n> i18n;
     std::unique_ptr<ModuleRegistry> modules;
     std::unique_ptr<MainWindow> window;
@@ -276,6 +276,8 @@ TstShell::makeShell(const std::function<void(ModuleRegistry &)> &fill) {
   s.i18n = std::make_unique<I18n>(s.settings.get());
   s.i18n->setLanguage(QStringLiteral("en"));
   s.active = new study::ActiveCase(s.store.get());
+  s.backend = std::make_unique<api::Backend>(api::Backend::Parts{
+      s.settings.get(), s.jobs.get(), s.store.get(), s.active});
   s.modules = std::make_unique<ModuleRegistry>();
   if (fill) {
     fill(*s.modules);
@@ -305,7 +307,7 @@ TstShell::makeShell(const std::function<void(ModuleRegistry &)> &fill) {
   }
   AppContext ctx{s.jobs.get(),  s.tools.get(), s.settings.get(),
                  s.theme.get(), s.store.get(), s.nav.get(),
-                 s.queue.get(), s.active};
+                 s.queue.get(), s.active,      s.backend.get()};
   s.window = std::make_unique<MainWindow>(ctx, *s.modules, s.i18n.get());
   s.window->notifier()->show = [](const QString &, const QString &, bool) {};
   return s;
@@ -1298,87 +1300,6 @@ void TstShell::stepsOfOneModuleInTwoGroups() {
 
 // ---- Home and the active case ----
 
-void TstShell::homeNextStep() {
-  using home::Next;
-  home::Summary s;
-  QCOMPARE(home::nextStep(s), Next::OpenStudy);
-  s.open = true;
-  QCOMPARE(home::nextStep(s), Next::AddCases);
-  s.cases = 2;
-  s.stationRows = 3;
-  s.rowsWithData = 2;
-  s.caseMissingData = QStringLiteral("elbistan");
-  s.stationsMissingData = {QStringLiteral("4631")};
-  QCOMPARE(home::nextStep(s), Next::GetData);
-  s.caseMissingData.clear();
-  s.stationsMissingData.clear();
-  s.rowsWithData = 3;
-  // No recipe yet, or cells to run.
-  QCOMPARE(home::nextStep(s), Next::Run);
-  s.recipes = 1;
-  s.cellsTotal = 4;
-  s.cellsDone = 3;
-  s.cellsStale = 1;
-  QCOMPARE(home::nextStep(s), Next::Run);
-  s.cellsStale = 0;
-  s.cellsFailed = 1;
-  QCOMPARE(home::nextStep(s), Next::Run);
-  s.cellsFailed = 0;
-  s.cellsMissing = 1;
-  QCOMPARE(home::nextStep(s), Next::Run);
-  // Everything run (cells that wait for an input are the Runs page's to
-  // explain): the comparison.
-  s.cellsMissing = 0;
-  s.cellsBlocked = 1;
-  QCOMPARE(home::nextStep(s), Next::Compare);
-}
-
-void TstShell::homeCountsTheStudy() {
-  QCOMPARE(home::summarize(nullptr).open, false);
-  Study st = sampleStudy(dir_->filePath("study"));
-  QVERIFY(QDir().mkpath(st.dir));
-  // A reference date beside the earthquake; stations without waveforms.
-  study::Case quiet = study::referenceCase(
-      QStringLiteral("Quiet"), QDateTime(QDate(2021, 6, 1), QTime(0, 0),
-                                         QTimeZone::UTC),
-      38.3, 39.0);
-  quiet.id = QStringLiteral("quiet");
-  quiet.stations << study::StationRef{QStringLiteral("ELZG"), 38.6, 39.2};
-  st.cases << quiet;
-  home::Summary s = home::summarize(&st);
-  QVERIFY(s.open);
-  QCOMPARE(s.name, st.name);
-  QCOMPARE(s.cases, 2);
-  QCOMPARE(s.earthquakes, 1);
-  QCOMPARE(s.references, 1);
-  QCOMPARE(s.stationRows, 1);
-  QCOMPARE(s.rowsWithData, 0);
-  QCOMPARE(s.caseMissingData, QStringLiteral("quiet"));
-  QCOMPARE(s.stationsMissingData, QStringList{"ELZG"});
-  QCOMPARE(home::nextStep(s), home::Next::GetData);
-  // A station with a folder of its own has data.
-  const QString own = dir_->filePath("own/ELZG");
-  QVERIFY(QDir().mkpath(own));
-  st.cases[1].stations[0].dataDir = own;
-  s = home::summarize(&st);
-  QCOMPARE(s.rowsWithData, 1);
-  QVERIFY(s.caseMissingData.isEmpty());
-  QCOMPARE(home::nextStep(s), home::Next::Run); // no recipe yet
-  // A recipe per case and one per station: one cell per case, one per
-  // ticked station (a case without stations waits for one).
-  st.recipes << study::defaultRecipe(study::kToolIndicators)
-             << study::defaultRecipe(study::kToolFeatures);
-  st.recipes[0].id = QStringLiteral("ind");
-  st.recipes[1].id = QStringLiteral("fx");
-  s = home::summarize(&st);
-  QCOMPARE(s.recipes, 2);
-  QCOMPARE(s.tools.value(study::kToolIndicators).total, 2);
-  QCOMPARE(s.tools.value(study::kToolFeatures).total, 2);
-  QCOMPARE(s.cellsTotal, 4);
-  QCOMPARE(s.cellsDone, 0);
-  QCOMPARE(s.cellsMissing + s.cellsStale + s.cellsFailed + s.cellsBlocked, 4);
-}
-
 void TstShell::homePage() {
   Shell s = makeShell();
   MainWindow &w = *s.window;
@@ -1391,14 +1312,14 @@ void TstShell::homePage() {
   auto *go = page->findChild<QPushButton *>("nextButton");
   QVERIFY(text && go);
   // No study: the next step is one, and the button asks the window.
-  QTRY_COMPARE(page->next(), home::Next::OpenStudy);
+  QTRY_COMPARE(page->next(), api::HomeNext::OpenStudy);
   QVERIFY(text->text().contains("No study is open"));
   QSignalSpy newAsked(&w, &MainWindow::newStudyRequested);
   go->click();
   QCOMPARE(newAsked.size(), 1);
   // A study without cases: add them, on the Cases step.
   QVERIFY(s.store->create(dir_->filePath("study"), "Mine"));
-  QTRY_COMPARE(page->next(), home::Next::AddCases);
+  QTRY_COMPARE(page->next(), api::HomeNext::AddCases);
   go->click();
   QCOMPARE(w.currentStep(), QStringLiteral("cases"));
   // A case whose station has no waveforms: the Data step, with what the
@@ -1409,7 +1330,7 @@ void TstShell::homePage() {
     c.stations << study::StationRef{QStringLiteral("ELZG"), 38.6, 39.2};
     st.cases << c;
   }));
-  QTRY_COMPARE(page->next(), home::Next::GetData);
+  QTRY_COMPARE(page->next(), api::HomeNext::GetData);
   QVERIFY2(page->nextText().contains("Şırnak 2020") &&
                page->nextText().contains("ELZG"),
            qPrintable(page->nextText()));
