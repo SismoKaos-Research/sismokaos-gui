@@ -1,7 +1,5 @@
-#include <exception>
-
-#include "modules/tdvms/stationmap.h"
 #include "modules/tdvms/tdvmsmodule.h"
+#include "modules/tdvms/stationmap.h"
 
 #include "core/ui.h"
 
@@ -35,32 +33,26 @@
 #include <QScrollArea>
 #include <QShowEvent>
 
+#include "api/backend.h"
+#include "api/jobsservice.h"
+#include "api/tdvmsservice.h"
 #include "core/card.h"
 #include "core/pill.h"
 #include "jobs/jobmodel.h"
-#include "jobs/taskjob.h"
 #include "modules/tdvms/casedownloads.h"
-#include "study/activecase.h"
-#include "study/waveindex.h"
-#include "studyui/contextbar.h"
 #include "modules/tdvms/coveragepane.h"
 #include "modules/tdvms/fdsnpane.h"
 #include "modules/tdvms/ledgermodel.h"
 #include "modules/tdvms/mailboxdialog.h"
 #include "modules/tdvms/plandialog.h"
-#include <QSignalBlocker>
-#include <QFrame>
+#include "study/activecase.h"
 #include "study/store.h"
-#include "tdvms/catalog.h"
-#include "tdvms/fetch.h"
+#include "studyui/contextbar.h"
 #include "tdvms/guide.h"
-#include "tdvms/plan.h"
-#include "tdvms/portal.h"
 #include "tdvms/report.h"
-#include "tdvms/runner.h"
 #include "tdvms/settings.h"
-#include "tdvms/slots.h"
-#include "tdvms/stationdates.h"
+#include <QFrame>
+#include <QSignalBlocker>
 #include <algorithm>
 
 namespace skg {
@@ -204,19 +196,16 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
   chunksLayout->setContentsMargins(0, 0, 0, 0);
   chunksLayout->addLayout(chunkBar);
   chunksLayout->addWidget(table_, 1);
-  coverage_ = new CoveragePane(ctx_.jobs, this);
-  fdsn_ = new FdsnPane(ctx_.jobs, this);
+  coverage_ = new CoveragePane(&svc(), this);
+  fdsn_ = new FdsnPane(&svc(), this);
   tabs_ = new QTabWidget(this);
   tabs_->addTab(chunks, QString());
   tabs_->addTab(coverage_, QString());
   tabs_->addTab(fdsn_, QString());
   stationMap_ = new StationPickMap(ctx_.theme, this);
   stationMap_->setObjectName(QStringLiteral("stationMap"));
-  try {
-    stationMap_->setStations(tdvms::loadStations());
-  } catch (const std::exception &) {
-    // No list: the map still shows what is chosen by name in its summary.
-  }
+  // No list: the map still shows what is chosen by name in its summary.
+  updateMapStations();
   tabs_->addTab(stationMap_, QString());
 
   auto *split = new QSplitter(Qt::Horizontal, this);
@@ -260,12 +249,6 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
   layout->setContentsMargins(0, 0, 0, 0);
   layout->addWidget(scroll);
   address_->installEventFilter(this);
-  try {
-    guide_->setPortalStations(tdvms::loadStations());
-  } catch (const std::exception &) {
-    // No list: every station is then asked for at the FDSN service unless
-    // the user says otherwise.
-  }
 
   // --- behaviour ----------------------------------------------------------
   connect(rootBrowse_, &QPushButton::clicked, this, &TdvmsWidget::chooseRoot);
@@ -285,13 +268,12 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
   connect(wantedStation_, &QComboBox::currentIndexChanged, this,
           &TdvmsWidget::updateStationMap);
   connect(wantedClose_, &QPushButton::clicked, this, [this] {
-    wantedStations_.clear();
+    svc().clearWanted();
     wantedBar_->hide();
     stationMap_->clearCase();
     updateStationMap();
   });
   connect(guide_, &CaseDownloads::dismissed, this, [this] {
-    wantedStations_.clear();
     {
       const QSignalBlocker block(wantedStation_);
       wantedStation_->clear();
@@ -306,7 +288,7 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
   connect(guide_, &CaseDownloads::runningChanged, this, [this] {
     if (guide_->running())
       ticker_->start();
-    else if (!running_)
+    else if (!running())
       ticker_->stop();
     reloadLedger();
     fdsn_->reload();
@@ -314,11 +296,34 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
   });
   connect(guide_, &CaseDownloads::mailboxRequested, this,
           &TdvmsWidget::mailbox);
-  connect(guide_, &CaseDownloads::downloadChanged, this,
-          &TdvmsWidget::showDownload);
+  connect(&svc(), &api::TdvmsService::downloadChanged, this,
+          [this](const QString &ledger) {
+            showDownload(campaignForLedger(ledger));
+          });
+  // A run or a pull started or ended; a ledger was written; the station
+  // list or its dates were fetched again; a run wants attention.
+  connect(&svc(), &api::TdvmsService::runChanged, this, [this] {
+    if (running() || guide_->running())
+      ticker_->start();
+    else
+      ticker_->stop();
+    reloadLedger();
+    updateControls();
+  });
+  connect(&svc(), &api::TdvmsService::ledgerChanged, this,
+          [this](const QString &ledger) {
+            if (ledger == current().ledgerPath)
+              reloadLedger();
+          });
+  connect(&svc(), &api::TdvmsService::stationsChanged, this, [this] {
+    updateMapStations();
+    updateStationMap();
+  });
+  connect(&svc(), &api::TdvmsService::notice, this,
+          &TdvmsWidget::notifyDesktop);
   connect(advanced_, &QPushButton::toggled, this, &TdvmsWidget::updateMode);
   connect(fdsn_, &FdsnPane::defaultsChanged, this, [this] {
-    guide_->setFdsnDefaults(fdsn_->service(), fdsn_->channels());
+    svc().setFdsnDefaults(fdsn_->service(), fdsn_->channels());
   });
   connect(stationMap_, &StationPickMap::toggled, this,
           &TdvmsWidget::toggleStation);
@@ -328,12 +333,11 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
     if (!ctx_.nav)
       return;
     QVariantMap args;
-    if (running_)
-      args.insert(QStringLiteral("job"), ctx_.jobs->rowOf(running_));
+    if (const quint64 id = svc().runState().run)
+      if (Job *job = ctx_.api->jobs().find(id))
+        args.insert(QStringLiteral("job"), ctx_.jobs->rowOf(job));
     ctx_.nav->show(kNavJobsPanel, args);
   });
-  connect(fdsn_, &FdsnPane::fetchStarted, this,
-          &TdvmsWidget::registerDownloadFolder);
   if (ctx_.nav)
     connect(ctx_.nav, &Navigator::requested, this,
             [this](const QString &id, const QVariantMap &args) {
@@ -384,34 +388,25 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
   connect(ticker_, &QTimer::timeout, this, &TdvmsWidget::reloadLedger);
 
   retranslate();
-  const QString saved =
-      ctx_.settings->value(QStringLiteral("tdvms/root")).toString();
-  setRoot(saved.isEmpty() ? QDir::homePath() : saved);
-  setAddress(baseAddress());
-  guide_->setFdsnDefaults(fdsn_->service(), fdsn_->channels());
-  {
-    QPointer<TdvmsWidget> self(this);
-    // The guided download always ends by itself: see startRun().
-    guide_->setNotify([self](const QString &t, const QString &b, bool u) {
-      if (t.endsWith(kCompleteSuffix))
-        return;
-      QMetaObject::invokeMethod(
-          self.data(),
-          [self, t, b, u] {
-            if (self)
-              self->notifyDesktop(t, b, u);
-          },
-          Qt::QueuedConnection);
-    });
-  }
+  setRoot(svc().root());
+  const api::TdvmsMailbox mailbox = svc().mailbox();
+  setAddress(mailbox.address);
+  svc().setFdsnDefaults(fdsn_->service(), fdsn_->channels());
   updateMode();
-  int n = kDefaultSlots;
-  try {
-    n = slotCount();
-  } catch (const std::exception &) {
-  }
-  slots_->setValue(n);
+  slots_->setValue(mailbox.slotCount);
   updateControls();
+}
+
+api::TdvmsService &TdvmsWidget::svc() const { return ctx_.api->tdvms(); }
+
+bool TdvmsWidget::running() const { return svc().runState().run != 0; }
+
+// The portal's stations on the map, against the days wanted.
+void TdvmsWidget::updateMapStations() {
+  const api::TdvmsWanted &w = svc().wanted();
+  stationMap_->setStations(svc().stations(
+      w.first,
+      w.dayAfterLast.isValid() ? w.dayAfterLast.addDays(-1) : QDate()));
 }
 
 // --- campaigns ------------------------------------------------------------
@@ -427,7 +422,7 @@ void TdvmsWidget::chooseRoot() {
 void TdvmsWidget::setRoot(const QString &root, bool remember) {
   root_->setText(root);
   if (remember)
-    ctx_.settings->setValue(QStringLiteral("tdvms/root"), root);
+    svc().setRoot(root);
   refreshCampaigns();
 }
 
@@ -489,7 +484,7 @@ void TdvmsWidget::updateMode() {
   // Folded under the guided panel, only the map of the stations stays (a
   // click there adds a station or takes it out).
   split_->setMinimumHeight(expert ? 440 : 300);
-  wantedBar_->setVisible(!guided && !wantedStations_.isEmpty());
+  wantedBar_->setVisible(!guided && !svc().wanted().stations.isEmpty());
   advanced_->setText(advanced_->isChecked() ? tr("▾ All downloads (advanced)")
                                             : tr("▸ All downloads (advanced)"));
   updateStatus();
@@ -500,47 +495,12 @@ study::ActiveCase *TdvmsWidget::active() const {
   return ctx_.active ? ctx_.active : study::ActiveCase::of(ctx_.study);
 }
 
-QVariantMap TdvmsWidget::requestFor(const study::Study &s,
-                                    const study::Case &c) {
-  // What the Cases page sends for one case (see DEVELOPING).
-  QStringList codes;
-  for (const study::StationRef &st : c.stations)
-    codes << st.code;
-  const QString start = c.spanStart().toUTC().toString(Qt::ISODate);
-  const QString end = c.time.toUTC().toString(Qt::ISODate);
-  QVariantMap args{{QStringLiteral("stations"), codes},
-                   {QStringLiteral("start"), start},
-                   {QStringLiteral("end"), end},
-                   {QStringLiteral("case"), c.name},
-                   {QStringLiteral("cases"), QStringList{c.name}},
-                   {QStringLiteral("lat"), c.lat},
-                   {QStringLiteral("lon"), c.lon},
-                   {QStringLiteral("zone_km"),
-                    c.zone.kind == study::Zone::Kind::Circle ? c.zone.radiusKm
-                                                             : 0.0}};
-  args.insert(QStringLiteral("requests"),
-              QVariantList{QVariantMap{{QStringLiteral("case"), c.name},
-                                       {QStringLiteral("stations"), codes},
-                                       {QStringLiteral("start"), start},
-                                       {QStringLiteral("end"), end}}});
-  for (const study::WaveStation &w : study::WaveIndex::shared(s.dir)->stations())
-    if (codes.contains(w.code) && !w.network.isEmpty()) {
-      args.insert(QStringLiteral("network"), w.network);
-      break;
-    }
-  return args;
-}
-
 void TdvmsWidget::followActive() {
   followPending_ = false;
-  const study::ActiveCase *a = active();
-  const study::Case *c = a ? a->currentCase() : nullptr;
-  if (!c || !ctx_.study || !ctx_.study->isOpen() || c->stations.isEmpty())
-    return;
-  // A download going on keeps its case in view.
-  if (guide_->running())
-    return;
-  setWanted(requestFor(ctx_.study->study(), *c));
+  // What the Cases page would send for the active case; not while a
+  // download goes on, which keeps its case in view.
+  if (svc().followActive())
+    showWanted();
 }
 
 void TdvmsWidget::showEvent(QShowEvent *e) {
@@ -558,42 +518,23 @@ void TdvmsWidget::updateStatus() {
   ContextBar *bar = isVisible() ? ContextBar::forWidget(this) : nullptr;
   if (!bar)
     return;
-  const study::ActiveCase *a = active();
-  const study::Case *c = a ? a->currentCase() : nullptr;
-  if (!c || !ctx_.study || !ctx_.study->isOpen()) {
+  int with = 0, of = 0;
+  QString text;
+  const QString kind = svc().caseStatus(&with, &of, &text);
+  if (kind == QLatin1String("none")) {
     bar->setStatus(QString());
     return;
   }
-  if (guide_->running()) {
-    bar->setStatus(tr("downloading"), Pill::Kind::Running);
-    return;
-  }
-  if (c->stations.isEmpty()) {
-    bar->setStatus(tr("no station ticked"), Pill::Kind::Missing);
-    return;
-  }
-  // What a Features run of the case would find: the Cases page's Data
-  // column.
-  const study::Study &s = ctx_.study->study();
-  const auto index = study::WaveIndex::shared(s.dir);
-  int with = 0;
-  for (const study::StationRef &st : c->stations)
-    with += study::hasWaveforms(s, st) &&
-                    !study::chooseWaveFiles(s, *index, st, c->spanStart(),
-                                            c->time)
-                         .files.isEmpty()
-                ? 1
-                : 0;
-  const int n = int(c->stations.size());
-  bar->setStatus(tr("waveforms for %1 of %n station(s)", nullptr, n).arg(with),
-                 with == n   ? Pill::Kind::Ok
-                 : with == 0 ? Pill::Kind::Missing
-                             : Pill::Kind::Stale);
+  bar->setStatus(text, kind == QLatin1String("running") ? Pill::Kind::Running
+                       : kind == QLatin1String("ok")    ? Pill::Kind::Ok
+                       : kind == QLatin1String("partial")
+                           ? Pill::Kind::Stale
+                           : Pill::Kind::Missing);
 }
 
 void TdvmsWidget::refreshCampaigns() {
   const QString keep = campaign_->currentData().toString();
-  campaigns_ = discoverCampaigns(root_->text());
+  campaigns_ = api::TdvmsService::campaigns(root_->text());
   campaign_->blockSignals(true);
   campaign_->clear();
   for (const Campaign &c : campaigns_)
@@ -626,28 +567,14 @@ void TdvmsWidget::reloadLedger() {
     return;
   }
   ledger_->reload();
-  Ledger ledger(c.ledgerPath);
-  if (ledger.rows().isEmpty()) {
+  const QStringList lines =
+      svc().status(c.ledgerPath, address(), slots_->value());
+  if (lines.isEmpty()) {
     status_->setPlainText(
         tr("%1 has no chunks yet. Plan a station.").arg(c.ledgerPath));
     return;
   }
-  QStringList lines;
-  try {
-    Pool pool(address(), slots_->value());
-    lines = summarise(ledger, &pool);
-  } catch (const std::exception &) {
-    lines = summarise(ledger, nullptr);
-  }
-  const QJsonObject who = PoolLock::holder(address());
-  if (!who.isEmpty())
-    lines.prepend(tr("A run holds %1: pid %2, ledger %3")
-                      .arg(maskAddress(address()),
-                           who.value("pid").toVariant().toString(),
-                           who.value("ledger").toString()) +
-                  '\n');
-  // The report names the slot addresses; on screen they are masked.
-  status_->setPlainText(maskAddresses(lines.join('\n')));
+  status_->setPlainText(lines.join(QLatin1Char(10)));
 }
 
 void TdvmsWidget::newCampaign() {
@@ -663,82 +590,39 @@ void TdvmsWidget::newCampaign() {
       this, ctx_.settings, QStringLiteral("data/campaignTarget"),
       tr("Where to keep the downloads (cancel for the campaign folder)"),
       root_->text());
-  try {
-    const Campaign c = tdvms::newCampaign(root_->text(), name, target);
-    // A campaign is found by its ledger file; a new one has none until the
-    // first station is planned, so it would not show up. Start it empty.
-    if (!QFileInfo::exists(c.ledgerPath)) {
-      QFile ledger(c.ledgerPath);
-      if (!ledger.open(QIODevice::WriteOnly))
-        throw std::runtime_error(
-            tr("cannot create %1").arg(c.ledgerPath).toStdString());
-    }
-    refreshCampaigns();
-    campaign_->setCurrentIndex(campaign_->findData(c.ledgerPath));
-  } catch (const std::exception &e) {
-    QMessageBox::warning(this, tr("New campaign"), QString::fromUtf8(e.what()));
+  Campaign c;
+  api::Error e;
+  if (!svc().newCampaign(root_->text(), name, target, &c, &e)) {
+    QMessageBox::warning(this, tr("New campaign"), e.message);
+    return;
   }
+  refreshCampaigns();
+  campaign_->setCurrentIndex(campaign_->findData(c.ledgerPath));
 }
 
 void TdvmsWidget::setWanted(const QVariantMap &args) {
-  wantedStations_ = args.value(QStringLiteral("stations")).toStringList();
-  const auto day = [&](const char *key) {
-    const QDateTime t = QDateTime::fromString(
-        args.value(QLatin1String(key)).toString(), Qt::ISODate);
-    return t.isValid() ? t.toUTC().date() : QDate();
-  };
-  wantedStart_ = day("start");
-  wantedEnd_ = day("end");
-  // Whole days are downloaded: include the day the span ends on.
-  if (wantedEnd_.isValid())
-    wantedEnd_ = wantedEnd_.addDays(1);
-  wantedNetwork_ = args.value(QStringLiteral("network")).toString();
-  wantedCase_ = args.value(QStringLiteral("case")).toString();
+  // With a study open the guided panel takes the case; without one the bar
+  // offers the two forms, as before.
+  svc().setWanted(QJsonObject::fromVariantMap(args));
+  showWanted();
+}
+
+void TdvmsWidget::showWanted(int current) {
+  const api::TdvmsWanted &w = svc().wanted();
   {
     const QSignalBlocker block(wantedStation_);
     wantedStation_->clear();
-    wantedStation_->addItems(wantedStations_);
+    wantedStation_->addItems(w.stations);
+    if (current > 0 && current < wantedStation_->count())
+      wantedStation_->setCurrentIndex(current);
   }
-  // With a study open the guided panel takes the case; without one the bar
-  // offers the two forms, as before.
-  if (ctx_.study && ctx_.study->isOpen())
-    guide_->setCase(
-        wantedCase_, wantedStations_,
-        QDateTime::fromString(args.value(QStringLiteral("start")).toString(),
-                              Qt::ISODate),
-        QDateTime::fromString(args.value(QStringLiteral("end")).toString(),
-                              Qt::ISODate),
-        wantedNetwork_);
-  // Several cases: "requests" says what each needs, so that a station is
-  // asked for the spans of the cases that tick it, not for everything from
-  // the earliest span to the latest event.
-  const QVariantList requests = args.value(QStringLiteral("requests")).toList();
-  if (ctx_.study && ctx_.study->isOpen() && requests.size() > 1) {
-    QMap<QString, CaseDownloads::Spans> spans;
-    for (const QVariant &v : requests) {
-      const QVariantMap one = v.toMap();
-      const QDateTime from = QDateTime::fromString(
-          one.value(QStringLiteral("start")).toString(), Qt::ISODate);
-      const QDateTime to = QDateTime::fromString(
-          one.value(QStringLiteral("end")).toString(), Qt::ISODate);
-      for (const QString &code :
-           one.value(QStringLiteral("stations")).toStringList())
-        spans[code] << qMakePair(from, to);
-    }
-    guide_->setSpans(spans);
-  }
-  wantedBar_->setVisible(!wantedStations_.isEmpty() && !guide_->guiding());
+  wantedBar_->setVisible(!w.stations.isEmpty() && !guide_->guiding());
   retranslate();
   applyWanted();
-  stationMap_->setSpan(wantedStart_, wantedEnd_.isValid()
-                                         ? wantedEnd_.addDays(-1)
-                                         : QDate());
+  updateMapStations();
   // Where the case is, when the sender said so.
-  if (args.contains(QStringLiteral("lat")) &&
-      args.contains(QStringLiteral("lon")))
-    stationMap_->setCase(wantedCase_, args.value(QStringLiteral("lat")).toDouble(),
-                         args.value(QStringLiteral("lon")).toDouble(),
-                         args.value(QStringLiteral("zone_km")).toDouble());
+  if (w.hasPlace)
+    stationMap_->setCase(w.caseName, w.lat, w.lon, w.zoneKm);
   else
     stationMap_->clearCase();
   updateStationMap();
@@ -747,48 +631,41 @@ void TdvmsWidget::setWanted(const QVariantMap &args) {
 // What the map shows as chosen: the stations wanted, and the one typed in
 // the FDSN form.
 void TdvmsWidget::updateStationMap() {
-  QStringList chosen = wantedStations_;
+  const QStringList wanted = svc().wanted().stations;
+  QStringList chosen = wanted;
   const QString typed = fdsn_->station();
   if (!typed.isEmpty() && !chosen.contains(typed, Qt::CaseInsensitive))
     chosen << typed;
   if (!planStation_.isEmpty() &&
       !chosen.contains(planStation_, Qt::CaseInsensitive))
     chosen << planStation_;
-  stationMap_->setSelected(chosen, wantedStations_.isEmpty()
-                                       ? typed
-                                       : wantedStation_->currentText());
+  stationMap_->setSelected(
+      chosen, wanted.isEmpty() ? typed : wantedStation_->currentText());
 }
 
 void TdvmsWidget::toggleStation(const QString &code) {
-  const auto at = [this](const QString &c) {
-    for (int i = 0; i < wantedStations_.size(); ++i)
-      if (wantedStations_[i].compare(c, Qt::CaseInsensitive) == 0)
-        return i;
-    return -1;
-  };
-  const int i = at(code);
+  const QStringList before = svc().wanted().stations;
+  const bool listed = before.contains(code, Qt::CaseInsensitive);
+  // A station only typed into the FDSN form is taken out of the form, not
+  // added to what is wanted.
   const bool typedOnly =
-      i < 0 && fdsn_->station().compare(code, Qt::CaseInsensitive) == 0;
-  if (i >= 0)
-    wantedStations_.removeAt(i);
-  else if (!typedOnly)
-    wantedStations_ << code;
+      !listed && fdsn_->station().compare(code, Qt::CaseInsensitive) == 0;
+  bool added = false;
+  if (!typedOnly)
+    added = svc().toggleWanted(code); // the guided list follows
+  const QStringList wanted = svc().wanted().stations;
   {
     const QSignalBlocker block(wantedStation_);
     wantedStation_->clear();
-    wantedStation_->addItems(wantedStations_);
-    if (i < 0 && !typedOnly)
-      wantedStation_->setCurrentIndex(int(wantedStations_.size()) - 1);
+    wantedStation_->addItems(wanted);
+    if (added)
+      wantedStation_->setCurrentIndex(int(wanted.size()) - 1);
   }
-  // The guided list follows the map.
-  if (guide_->mode() == CaseDownloads::Mode::Case)
-    guide_->setStations(wantedStations_);
-  wantedBar_->setVisible(!wantedStations_.isEmpty() && !guide_->guiding());
+  wantedBar_->setVisible(!wanted.isEmpty() && !guide_->guiding());
   retranslate();
   // The forms follow: on the station just chosen, or off the one taken out.
-  if (wantedStations_.isEmpty() || typedOnly)
-    fdsn_->prefill(wantedStations_.isEmpty() ? QString()
-                                             : wantedStation_->currentText(),
+  if (wanted.isEmpty() || typedOnly)
+    fdsn_->prefill(wanted.isEmpty() ? QString() : wantedStation_->currentText(),
                    QString(), QDate(), QDate());
   else
     applyWanted();
@@ -796,23 +673,15 @@ void TdvmsWidget::toggleStation(const QString &code) {
 }
 
 void TdvmsWidget::applyWanted() {
-  if (wantedStations_.isEmpty())
+  const api::TdvmsWanted &w = svc().wanted();
+  if (w.stations.isEmpty())
     return;
-  fdsn_->prefill(wantedStation_->currentText(), wantedNetwork_, wantedStart_,
-                 wantedEnd_);
+  fdsn_->prefill(wantedStation_->currentText(), w.network, w.first,
+                 w.dayAfterLast);
 }
 
 bool TdvmsWidget::registerDownloadFolder(const QString &dir) {
-  if (dir.isEmpty() || !ctx_.study || !ctx_.study->isOpen())
-    return false;
-  bool added = false;
-  ctx_.study->update(
-      [&](study::Study &s) { added = s.addWaveformRoot(dir); });
-  if (added) {
-    registered_ = dir;
-    updateControls();
-  }
-  return added;
+  return svc().registerFolder(dir);
 }
 
 void TdvmsWidget::plan() {
@@ -825,110 +694,46 @@ void TdvmsWidget::plan() {
     planStation_ = code;
     updateStationMap();
   });
-  if (!wantedStations_.isEmpty())
-    dlg.prefill(wantedStation_->currentText(), wantedStart_, wantedEnd_);
+  const api::TdvmsWanted &w = svc().wanted();
+  if (!w.stations.isEmpty())
+    dlg.prefill(wantedStation_->currentText(), w.first, w.dayAfterLast);
   const int answer = dlg.exec();
   planStation_.clear();
   updateStationMap();
   if (answer != QDialog::Accepted)
     return;
-  const PlanRequest req = dlg.request();
-  if (req.station.isEmpty())
+  if (dlg.request().station.isEmpty())
     return;
-  const QString ledgerPath = c.ledgerPath;
-  QPointer<TdvmsWidget> self(this);
-  ctx_.jobs->add(new TaskJob(
-      tr("plan %1").arg(req.station), QStringLiteral("tdvms"),
-      tr("%1 from %2 to %3 in %4-day windows")
-          .arg(req.station, req.startIso, req.endIso)
-          .arg(req.chunkDays),
-      [req, ledgerPath, self](TaskContext &ctx) -> int {
-        if (req.verify) {
-          auto http = makeQtHttp();
-          TdvmsPortal portal(http.get(), 30000);
-          try {
-            const QStringList codes = portal.stationCodes();
-            if (!codes.contains(req.station)) {
-              QStringList near;
-              for (const QString &c : codes)
-                if (c.startsWith(req.station.left(2)) && near.size() < 8)
-                  near << c;
-              ctx.log(
-                  tr("the portal does not list '%1'. It lists %2 stations as "
-                     "bare codes. "
-                     "Closest by prefix: %3. Untick the check to plan it "
-                     "anyway.")
-                      .arg(req.station)
-                      .arg(codes.size())
-                      .arg(near.isEmpty() ? tr("(none)") : near.join(", ")));
-              return 1;
-            }
-            const QString net = portal.stationNetwork(req.station);
-            const QString dev = portal.deviceCode(req.station);
-            if (net != QLatin1String("TU") || dev != QLatin1String("H"))
-              ctx.log(tr("%1 is network %2, instrument %3%4")
-                          .arg(req.station, net, dev,
-                               kStrongMotion.contains(net)
-                                   ? tr(" -- strong motion, an accelerometer "
-                                        "rather than a broadband")
-                                   : QString()));
-          } catch (const std::exception &e) {
-            ctx.log(tr("could not reach the station list (%1); planning %2 "
-                       "unverified")
-                        .arg(e.what(), req.station));
-          }
-        }
-        Ledger ledger(ledgerPath);
-        try {
-          const int added = enumerateChunks(
-              ledger, req.station, req.startIso, req.endIso, req.chunkDays,
-              req.everyDays > 0 ? req.everyDays : -1);
-          const int pending =
-              ledger.inState({QStringLiteral("pending")}).size();
-          ctx.log(tr("planned %1 new chunk(s) for %2; ledger holds %3 "
-                     "chunk(s), %4 pending")
-                      .arg(added)
-                      .arg(req.station)
-                      .arg(ledger.rows().size())
-                      .arg(pending));
-        } catch (const std::exception &e) {
-          ctx.log(QString::fromUtf8(e.what()));
-          return 1;
-        }
-        QMetaObject::invokeMethod(
-            self.data(),
-            [self] {
-              if (self)
-                self->reloadLedger();
-            },
-            Qt::QueuedConnection);
-        return 0;
-      }));
+  api::Error e;
+  svc().plan(c.ledgerPath, dlg.planRequest(), &e);
 }
 
 void TdvmsWidget::ingest() {
   const Campaign c = current();
   if (c.ledgerPath.isEmpty())
     return;
-  const QString file = ui::pickFile(
-      this, ctx_.settings, QStringLiteral("data/ingest"),
-      tr("Archive to file against its window"),
-      tr("Archives (*.zip *.part);;All files (*)"), c.raw);
+  const QString file =
+      ui::pickFile(this, ctx_.settings, QStringLiteral("data/ingest"),
+                   tr("Archive to file against its window"),
+                   tr("Archives (*.zip *.part);;All files (*)"), c.raw);
   if (file.isEmpty())
     return;
-  Ledger ledger(c.ledgerPath);
-  IngestResult r = ingestFromDisk(ledger, file, c.raw, false);
-  if (!r.ok && r.message.contains(QLatin1String("matches no chunk; kept as"))) {
-    if (QMessageBox::question(
-            this, tr("Ingest"),
-            tr("%1\nOverwrite the existing archive?").arg(r.message)) ==
-        QMessageBox::Yes)
-      r = ingestFromDisk(ledger, file, c.raw, true);
+  api::Error e;
+  QString message = svc().ingest(c.ledgerPath, file, false, &e);
+  // An archive of that name is there already: overwrite it?
+  if (e.code == QLatin1String("tdvms.ingest.exists")) {
+    if (QMessageBox::question(this, tr("Ingest"), e.message) !=
+        QMessageBox::Yes) {
+      reloadLedger();
+      return;
+    }
+    e = {};
+    message = svc().ingest(c.ledgerPath, file, true, &e);
   }
-  if (r.ok)
-    QMessageBox::information(this, tr("Ingest"), r.message);
+  if (e.code.isEmpty())
+    QMessageBox::information(this, tr("Ingest"), message);
   else
-    QMessageBox::warning(this, tr("Ingest"), r.message);
+    QMessageBox::warning(this, tr("Ingest"), e.message);
   reloadLedger();
 }
 
@@ -939,15 +744,14 @@ void TdvmsWidget::resetSelected() {
     return;
   QStringList ids;
   for (const QModelIndex &idx : rows)
-    ids << chunkId(ledger_->rowAt(filter_->mapToSource(idx).row()));
+    ids << ledger_->idAt(filter_->mapToSource(idx).row());
   if (QMessageBox::question(
           this, tr("Reset to pending"),
           tr("Put %n chunk(s) back to pending?\n%1", nullptr, ids.size())
               .arg(ids.join('\n'))) != QMessageBox::Yes)
     return;
-  Ledger ledger(c.ledgerPath);
-  for (const QString &cid : ids)
-    ledger.release(cid, tr("reset by hand"));
+  api::Error e;
+  svc().resetChunks(c.ledgerPath, ids, &e);
   reloadLedger();
 }
 
@@ -955,128 +759,60 @@ void TdvmsWidget::resetSelected() {
 
 void TdvmsWidget::startRun() {
   const Campaign c = current();
-  if (c.ledgerPath.isEmpty() || running_)
+  if (c.ledgerPath.isEmpty() || running())
     return;
-  RunOptions opt;
-  opt.address = address();
-  opt.slotCount = slots_->value();
-  opt.intervalSeconds = interval_->value();
-  opt.once = once_->isChecked();
-  opt.exitWhenDone = exitWhenDone_->isChecked();
-  opt.supervisor.dryRun = dryRun_->isChecked();
-  opt.mailbox = credentials();
-  opt.notifyTargets = notifyTargets();
-  if (opt.address.isEmpty()) {
-    QMessageBox::warning(
-        this, tr("Run"),
-        tr("A base address is needed (the mailbox user, usually)."));
-    return;
-  }
-  try {
-    poolAddresses(opt.address, opt.slotCount);
-  } catch (const std::exception &e) {
-    QMessageBox::warning(this, tr("Run"), QString::fromUtf8(e.what()));
-    return;
-  }
-  if (!opt.mailbox.complete() && !opt.supervisor.dryRun &&
-      QMessageBox::question(
-          this, tr("Run"),
-          tr("No mailbox credentials are set, so links cannot be read and "
-             "nothing will be downloaded. Submit anyway?")) != QMessageBox::Yes)
-    return;
-  // What this run downloads belongs to the open study.
-  if (!opt.supervisor.dryRun)
-    registerDownloadFolder(c.raw);
-  QPointer<TdvmsWidget> self(this);
-  // A run that ends by itself when everything is answered ends as a job,
-  // and the end of jobs is announced by the window (once, for all pages):
-  // its "complete" note is left to that. A run that keeps cycling has no
-  // such end, so its note is shown.
-  const bool endsItself = opt.exitWhenDone;
-  Notify desktop = [self, endsItself](const QString &t, const QString &b,
-                                      bool u) {
-    if (endsItself && t.endsWith(kCompleteSuffix))
+  api::TdvmsRunRequest r;
+  r.address = address();
+  r.slotCount = slots_->value();
+  r.intervalSeconds = interval_->value();
+  r.once = once_->isChecked();
+  r.exitWhenDone = exitWhenDone_->isChecked();
+  r.dryRun = dryRun_->isChecked();
+  api::Error e;
+  quint64 id = svc().run(c.ledgerPath, r, false, &e);
+  // No mailbox: nothing would be downloaded. Submit anyway?
+  if (!id && e.code == QLatin1String("tdvms.noMailbox")) {
+    if (QMessageBox::question(this, tr("Run"), e.message) != QMessageBox::Yes)
       return;
-    QMetaObject::invokeMethod(
-        self.data(),
-        [self, t, b, u] {
-          if (self)
-            self->notifyDesktop(t, b, u);
-        },
-        Qt::QueuedConnection);
-  };
-  running_ = ctx_.jobs->add(new TaskJob(tr("run %1").arg(c.name),
-                                        QStringLiteral("tdvms"),
-                                        tr("%1 slot(s) from %2 on %3")
-                                            .arg(opt.slotCount)
-                                            .arg(maskAddress(opt.address),
-                                                 c.name),
-                                        campaignWork(c, opt, desktop)));
-  connect(running_, &Job::stateChanged, this, [this] {
-    if (running_ && running_->state() != Job::State::Running) {
-      running_ = nullptr;
-      ticker_->stop();
-      reloadLedger();
-      updateControls();
-    }
-  });
+    e = {};
+    id = svc().run(c.ledgerPath, r, true, &e);
+  }
+  if (!id) {
+    QMessageBox::warning(this, tr("Run"), e.message);
+    return;
+  }
   ticker_->start();
   updateControls();
 }
 
-void TdvmsWidget::stopRun() {
-  if (running_)
-    running_->cancel();
-}
+void TdvmsWidget::stopRun() { svc().stopRun(); }
 
 void TdvmsWidget::mailbox() {
-  MailboxDialog dlg(ctx_.jobs, this);
+  MailboxDialog dlg(&svc(), this);
   if (dlg.exec() == QDialog::Accepted) {
+    const api::TdvmsMailbox m = svc().mailbox();
     if (address().isEmpty())
-      setAddress(baseAddress());
-    try {
-      slots_->setValue(slotCount());
-    } catch (const std::exception &) {
-    }
+      setAddress(m.address);
+    slots_->setValue(m.slotCount);
     reloadLedger();
   }
 }
 
 void TdvmsWidget::refreshCatalogs() {
-  ctx_.jobs->add(new TaskJob(
-      tr("catalog refresh"), QStringLiteral("tdvms"),
-      tr("stations from the portal, M5+ events from USGS"),
-      [](TaskContext &ctx) -> int {
-        try {
-          auto http = makeQtHttp();
-          const auto [stations, events] = tdvms::refreshCatalogs(*http);
-          ctx.log(tr("%1: %2 stations; %3: %4 events")
-                      .arg(stationsPath())
-                      .arg(stations)
-                      .arg(eventsPath())
-                      .arg(events));
-          return 0;
-        } catch (const std::exception &e) {
-          ctx.log(QString::fromUtf8(e.what()));
-          return 1;
-        }
-      }));
+  api::Error e;
+  svc().refreshCatalogs(&e);
 }
 
 void TdvmsWidget::refreshStationDates() {
-  const StationDates &dates = StationDates::shared();
-  int total = 0, without = 0;
-  for (const CatalogStation &s : loadStations()) {
-    ++total;
-    without += dates.known(s.code, s.network) ? 0 : 1;
-  }
+  const api::TdvmsService::DatesInfo info =
+      api::TdvmsService::stationDatesInfo();
   QMessageBox box(this);
   box.setIcon(QMessageBox::Question);
   box.setWindowTitle(tr("Station dates"));
   box.setText(tr("Opening and closing dates are known for %1 of %2 "
                  "stations.")
-                  .arg(total - without)
-                  .arg(total));
+                  .arg(info.known)
+                  .arg(info.total));
   box.setInformativeText(
       tr("They are read from AFAD's station page (deprem.afad.gov.tr/"
          "stations), one station per request, a second and a half apart. "
@@ -1084,9 +820,9 @@ void TdvmsWidget::refreshStationDates() {
          "are not on that page and stay without. Asking for all again takes "
          "about %3 min. The job can be stopped in the Jobs panel; what it "
          "learned up to then is kept.")
-          .arg(without)
-          .arg(std::max(1, without * 25 / 600))
-          .arg(std::max(1, total * 25 / 600)));
+          .arg(info.total - info.known)
+          .arg(info.missingMinutes)
+          .arg(info.allMinutes));
   QPushButton *missing =
       box.addButton(tr("Those without dates"), QMessageBox::AcceptRole);
   QPushButton *all = box.addButton(tr("All again"), QMessageBox::ActionRole);
@@ -1095,47 +831,9 @@ void TdvmsWidget::refreshStationDates() {
   box.exec();
   if (box.clickedButton() != missing && box.clickedButton() != all)
     return;
-  const bool everything = box.clickedButton() == all;
-  QPointer<TdvmsWidget> self(this);
-  Job *job = ctx_.jobs->add(new TaskJob(
-      tr("station dates"), QStringLiteral("tdvms"),
-      tr("opening and closing dates from AFAD's station page"),
-      [everything](TaskContext &ctx) -> int {
-        try {
-          auto http = makeQtHttp();
-          const DatesRefresh r = tdvms::refreshStationDates(
-              *http, everything, 1500,
-              [&ctx](int done, int of, const QString &station) {
-                ctx.progress(of > 0 ? double(done) / of : 1.0,
-                             station.isEmpty()
-                                 ? QString()
-                                 : QStringLiteral("%1 (%2/%3)")
-                                       .arg(station)
-                                       .arg(done + 1)
-                                       .arg(of));
-              },
-              [&ctx] { return ctx.cancelled(); });
-          ctx.log(tr("%1: asked for %2 station(s), %3 newly dated, %4 "
-                     "failed; %5 of the list are not on AFAD's page%6")
-                      .arg(stationDatesPath())
-                      .arg(r.asked)
-                      .arg(r.learned)
-                      .arg(r.failed)
-                      .arg(r.notListed)
-                      .arg(r.stopped ? tr(" (stopped early)") : QString()));
-          return 0;
-        } catch (const std::exception &e) {
-          ctx.log(QString::fromUtf8(e.what()));
-          return 1;
-        }
-      }));
-  connect(job, &Job::stateChanged, this, [self, job] {
-    if (!self || job->state() == Job::State::Running ||
-        job->state() == Job::State::Queued)
-      return;
-    self->updateStationMap();
-    self->guide_->refresh();
-  });
+  // When it ends the map and the guide follow (stationsChanged).
+  api::Error e;
+  svc().refreshStationDates(box.clickedButton() == all, &e);
 }
 
 void TdvmsWidget::notifyDesktop(const QString &title, const QString &body,
@@ -1156,21 +854,23 @@ void TdvmsWidget::updateControls() {
   const bool have = !current().ledgerPath.isEmpty();
   for (QWidget *w : std::initializer_list<QWidget *>{plan_, ingest_, reset_})
     w->setEnabled(have);
-  const bool guidedRun = guide_->portalRunning();
-  start_->setEnabled(have && !running_ && !guidedRun);
-  stop_->setEnabled(running_ != nullptr);
+  const api::TdvmsRunState state = svc().runState();
+  const bool isRunning = state.run != 0;
+  const bool guidedRun = state.guidePortal;
+  start_->setEnabled(have && !isRunning && !guidedRun);
+  stop_->setEnabled(isRunning);
   for (QWidget *w : std::initializer_list<QWidget *>{
            address_, slots_, interval_, exitWhenDone_, once_, dryRun_})
-    w->setEnabled(!running_);
+    w->setEnabled(!isRunning);
+  const api::TdvmsMailbox m = svc().mailbox();
   QString note =
-      running_ ? tr("Running. Progress and output are in the Jobs panel.")
-               : (credentials().complete()
-                      ? tr("Mailbox: %1").arg(maskAddress(credentials().user))
-                      : tr("No mailbox credentials set (Mailbox…)."));
-  if (!registered_.isEmpty())
-    note += QLatin1Char('\n') +
-            tr("%1 is now one of the study's waveform folders.")
-                .arg(registered_);
+      isRunning ? tr("Running. Progress and output are in the Jobs panel.")
+                : (m.complete ? tr("Mailbox: %1").arg(maskAddress(m.user))
+                              : tr("No mailbox credentials set (Mailbox…)."));
+  if (!state.registered.isEmpty())
+    note +=
+        QLatin1Char(10) + tr("%1 is now one of the study's waveform folders.")
+                              .arg(state.registered);
   runNote_->setText(note);
   showJobs_->setEnabled(ctx_.nav != nullptr);
   wantedPlan_->setEnabled(have);
@@ -1181,17 +881,17 @@ void TdvmsWidget::updateControls() {
               "campaign: choose one in the list above, or make one with "
               "New campaign…. For a case of the open study, the panel at "
               "the top does all of this in one step.");
-  else if (running_)
+  else if (isRunning)
     why << tr("A run is in progress: Fetch and the run settings are off "
               "until it ends or you press Stop.");
   else if (guidedRun)
     why << tr("The study's download is asking AFAD with this mailbox "
               "address: Fetch is off until it ends.");
-  if (!running_ && have)
+  if (!isRunning && have)
     why << tr("Stop is off because nothing is running.");
   why_->setText(why.join(QLatin1Char(' ')));
   why_->setVisible(!why_->text().isEmpty() && topBar_->isVisibleTo(this));
-  if (!wantedStations_.isEmpty() && !have && !guide_->guiding())
+  if (!svc().wanted().stations.isEmpty() && !have && !guide_->guiding())
     wantedPlan_->setToolTip(ui::helpText(
         tr("Plan from AFAD needs a campaign: open or create one below.")));
 }
@@ -1215,27 +915,28 @@ void TdvmsWidget::retranslate() {
   showJobs_->setToolTip(ui::helpText(
       tr("Opens the Jobs panel at the bottom of the window, where every "
          "download shows its progress and its full log.")));
-  if (!wantedStations_.isEmpty()) {
+  const api::TdvmsWanted &w = svc().wanted();
+  if (!w.stations.isEmpty()) {
     const QString period =
-        wantedStart_.isValid() && wantedEnd_.isValid()
+        w.first.isValid() && w.dayAfterLast.isValid()
             ? tr("%1 to %2")
-                  .arg(wantedStart_.toString(Qt::ISODate),
-                       wantedEnd_.addDays(-1).toString(Qt::ISODate))
+                  .arg(w.first.toString(Qt::ISODate),
+                       w.dayAfterLast.addDays(-1).toString(Qt::ISODate))
             : QString();
     wantedText_->setText(
         period.isEmpty()
             ? tr("Stations chosen on the map: %n. Set the period in the "
                  "form you use.",
-                 nullptr, int(wantedStations_.size()))
-        : wantedCase_.isEmpty()
+                 nullptr, int(w.stations.size()))
+        : w.caseName.isEmpty()
             ? tr("Waveforms wanted: %n station(s), %1", nullptr,
-                 int(wantedStations_.size()))
+                 int(w.stations.size()))
                   .arg(period)
             : tr("Waveforms wanted for %1: %n station(s), %2", nullptr,
-                 int(wantedStations_.size()))
-                  .arg(wantedCase_, period));
+                 int(w.stations.size()))
+                  .arg(w.caseName, period));
   }
-  if (!wantedStations_.isEmpty() && current().ledgerPath.isEmpty())
+  if (!w.stations.isEmpty() && current().ledgerPath.isEmpty())
     wantedText_->setText(
         wantedText_->text() + QLatin1Char(' ') +
         tr("Plan from AFAD needs a campaign: open or create one below."));
@@ -1343,8 +1044,7 @@ void TdvmsWidget::retranslate() {
   start_->setToolTip(ui::helpText(
       tr("Starts the run as a job. It appears in the Jobs panel and the "
          "log below shows each cycle.")));
-  stop_->setToolTip(
-      ui::helpText(tr("Ends the run after the current cycle.")));
+  stop_->setToolTip(ui::helpText(tr("Ends the run after the current cycle.")));
   ui::setHelp(stateFilter_,
               tr("Shows only the chunks in one state: pending (not yet "
                  "requested), submitted (waiting for the mail), fetched, "

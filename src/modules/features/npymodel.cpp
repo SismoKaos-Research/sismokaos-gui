@@ -1,13 +1,8 @@
 #include "modules/features/npymodel.h"
 
-#include <QFile>
-#include <QTextStream>
-
-#include "fx/npy.h"
-
-#include <algorithm>
-#include <cmath>
 #include <stdexcept>
+
+#include "api/featuresservice.h"
 
 namespace skg {
 
@@ -22,48 +17,30 @@ void NpyModel::clear() {
 }
 
 void NpyModel::loadNpy(const QString &path, int maxRows) {
-  const fx::NpyTable t = fx::readNpy(path);
-  beginResetModel();
-  columns_.clear();
-  rows_.clear();
-  for (const fx::NpyField &f : t.fields)
-    columns_ << f.name;
-  total_ = t.rows;
-  const int n = std::min(t.rows, maxRows);
-  for (int r = 0; r < n; ++r) {
-    QStringList row;
-    for (int c = 0; c < t.fields.size(); ++c) {
-      const QVariant v = t.value(r, c);
-      if (v.typeId() == QMetaType::Double) {
-        const double d = v.toDouble();
-        row << (std::isnan(d) ? QString() : QString::number(d, 'g', 7));
-      } else
-        row << v.toString();
-    }
-    rows_ << row;
-  }
-  endResetModel();
+  load(path, maxRows);
 }
 
 void NpyModel::loadCsv(const QString &path, int maxRows) {
-  QFile f(path);
-  if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
-    throw std::runtime_error(("cannot read " + path).toStdString());
-  QTextStream in(&f);
+  load(path, maxRows);
+}
+
+void NpyModel::load(const QString &path, int maxRows) {
+  QStringList columns;
+  QList<QStringList> rows;
+  int total = 0;
+  QString error;
+  if (!api::FeaturesService::readTable(path, maxRows, &columns, &rows, &total,
+                                       &error))
+    throw std::runtime_error(error.toStdString());
+  setTable(columns, rows, total);
+}
+
+void NpyModel::setTable(const QStringList &columns,
+                        const QList<QStringList> &rows, int total) {
   beginResetModel();
-  columns_.clear();
-  rows_.clear();
-  total_ = 0;
-  if (!in.atEnd())
-    columns_ = in.readLine().split(',');
-  while (!in.atEnd()) {
-    const QString line = in.readLine();
-    if (line.isEmpty())
-      continue;
-    ++total_;
-    if (rows_.size() < maxRows)
-      rows_ << line.split(',');
-  }
+  columns_ = columns;
+  rows_ = rows;
+  total_ = total;
   endResetModel();
 }
 

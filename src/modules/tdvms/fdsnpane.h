@@ -15,14 +15,15 @@ class QLabel;
 
 namespace skg {
 
-class JobModel;
 class LedgerModel;
-class Job;
+namespace api {
+class TdvmsService;
+}
 
 class FdsnPane : public QWidget {
   Q_OBJECT
 public:
-  explicit FdsnPane(JobModel *jobs, QWidget *parent = nullptr);
+  explicit FdsnPane(api::TdvmsService *service, QWidget *parent = nullptr);
   void setCampaign(const tdvms::Campaign &c);
   void reload();
   // Fills the form (a case's station and span, sent from the Cases page).
@@ -38,8 +39,6 @@ public:
   QString blockedReason() const;
 
 signals:
-  // A pull was started that files its days under this folder.
-  void fetchStarted(const QString &outDir);
   // The station code in the form changed.
   void stationChanged(const QString &code);
   // The service or the channel pattern changed.
@@ -53,9 +52,9 @@ private:
   void retranslate();
   void updateButtons();
 
-  JobModel *jobs_;
+  api::TdvmsService *api_;
   tdvms::Campaign campaign_;
-  Job *running_ = nullptr;
+  bool running() const;
   LedgerModel *model_;
   QTableView *table_;
   QLineEdit *station_;

@@ -10,7 +10,7 @@
 #include <QStringList>
 #include <QWidget>
 
-#include "tdvms/catalog.h"
+#include "api/tdvmsservice.h"
 
 class QLabel;
 
@@ -25,18 +25,16 @@ class StationPickMap : public QWidget {
 public:
   explicit StationPickMap(Theme *theme, QWidget *parent = nullptr);
 
-  // The stations offered (the portal's list).
-  void setStations(const QList<tdvms::CatalogStation> &stations);
+  // The stations offered (the portal's list), with when each was operating
+  // against the days wanted (TdvmsService::stations): one that cannot have
+  // data on them is drawn struck through or faint, and its tip says why.
+  void setStations(const QList<api::TdvmsStationInfo> &stations);
   // The stations chosen; `current` is the one the forms are on.
   void setSelected(const QStringList &codes, const QString &current);
   QStringList selected() const { return selected_; }
   // The case the downloads are for; a radius of 0 draws no zone.
   void setCase(const QString &name, double lat, double lon, double zoneKm);
   void clearCase();
-  // The days the waveforms are wanted for (both included); invalid: none.
-  // A station AFAD's dates rule out for them is drawn struck through or
-  // faint, and its tip says why.
-  void setSpan(const QDate &from, const QDate &to);
   GeoMap *map() const { return map_; }
   // The codes chosen that the portal's list does not hold.
   QStringList unknown() const;
@@ -53,13 +51,12 @@ private:
   void rebuild(bool refit);
 
   Theme *theme_;
-  QList<tdvms::CatalogStation> stations_;
+  QList<api::TdvmsStationInfo> stations_;
   QStringList selected_;
   QString current_;
   bool hasCase_ = false;
   QString caseName_;
   double caseLat_ = 0, caseLon_ = 0, caseZoneKm_ = 0;
-  QDate spanFrom_, spanTo_;
   GeoMap *map_;
   GeoLegend *legend_;
   QLabel *summary_;

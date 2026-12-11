@@ -1,7 +1,5 @@
 #include "modules/tdvms/stationmap.h"
 
-#include "tdvms/stationdates.h"
-
 #include <QEvent>
 #include <QLabel>
 #include <QVBoxLayout>
@@ -42,7 +40,7 @@ void StationPickMap::changeEvent(QEvent *e) {
 
 void StationPickMap::retranslate() { rebuild(false); }
 
-void StationPickMap::setStations(const QList<tdvms::CatalogStation> &stations) {
+void StationPickMap::setStations(const QList<api::TdvmsStationInfo> &stations) {
   stations_ = stations;
   rebuild(false);
 }
@@ -65,14 +63,6 @@ void StationPickMap::setCase(const QString &name, double lat, double lon,
   rebuild(true);
 }
 
-void StationPickMap::setSpan(const QDate &from, const QDate &to) {
-  if (from == spanFrom_ && to == spanTo_)
-    return;
-  spanFrom_ = from;
-  spanTo_ = to;
-  rebuild(false);
-}
-
 void StationPickMap::clearCase() {
   if (!hasCase_)
     return;
@@ -84,8 +74,9 @@ QStringList StationPickMap::unknown() const {
   QStringList out;
   for (const QString &code : selected_)
     if (std::none_of(stations_.begin(), stations_.end(),
-                     [&code](const tdvms::CatalogStation &s) {
-                       return s.code.compare(code, Qt::CaseInsensitive) == 0;
+                     [&code](const api::TdvmsStationInfo &s) {
+                       return s.station.code.compare(code,
+                                                     Qt::CaseInsensitive) == 0;
                      }))
       out << code;
   return out;
@@ -96,7 +87,8 @@ void StationPickMap::rebuild(bool refit) {
   const auto chosen = [this](const QString &code) {
     return selected_.contains(code, Qt::CaseInsensitive);
   };
-  for (const tdvms::CatalogStation &s : stations_) {
+  for (const api::TdvmsStationInfo &info : stations_) {
+    const tdvms::CatalogStation &s = info.station;
     GeoMarker m;
     m.id = QStringLiteral("station:") + s.code;
     m.lat = s.latitude;
@@ -109,18 +101,12 @@ void StationPickMap::rebuild(bool refit) {
                               .arg(s.code, s.network);
     // When it was operating, as AFAD's station page has it; against the
     // days wanted, whether anything can be there at all.
-    const QString range = tdvms::operatingRange(s.code, s.network);
-    const bool span = spanFrom_.isValid() && spanTo_.isValid();
-    const bool ruledOut =
-        span && tdvms::StationDates::shared().during(
-                    s.code, spanFrom_, spanTo_, s.network) ==
-                    tdvms::Operating::None;
+    const bool ruledOut = info.ruledOut;
     QString when;
     if (ruledOut)
-      when = QStringLiteral(" · ⚠ ") +
-             tdvms::operatingNote(s.code, spanFrom_, spanTo_, s.network);
-    else if (!range.isEmpty())
-      when = tr(" · operating %1").arg(range);
+      when = QStringLiteral(" · ⚠ ") + info.note;
+    else if (!info.operating.isEmpty())
+      when = tr(" · operating %1").arg(info.operating);
     if (chosen(s.code)) {
       m.kind = GeoMarker::Kind::Station;
       m.state = ruledOut ? GeoMarker::State::NoData : GeoMarker::State::Used;

@@ -10,46 +10,34 @@
 #include <QPushButton>
 #include <QSpinBox>
 
-#include "jobs/jobmodel.h"
-#include "jobs/taskjob.h"
-#include "tdvms/imap.h"
-#include "tdvms/settings.h"
+#include "api/tdvmsservice.h"
 #include <QVBoxLayout>
 
 namespace skg {
 
-using namespace tdvms;
-
-MailboxDialog::MailboxDialog(JobModel *jobs, QWidget *parent)
-    : QDialog(parent), jobs_(jobs) {
+MailboxDialog::MailboxDialog(api::TdvmsService *service, QWidget *parent)
+    : QDialog(parent), service_(service) {
   setWindowTitle(tr("Mailbox and defaults"));
-  const auto got = resolveCredentials();
-  host_ = new QLineEdit(got.value(kCredentialVars[0]).value, this);
+  const api::TdvmsMailbox got = service_->mailbox();
+  host_ = new QLineEdit(got.host, this);
   host_->setPlaceholderText(QStringLiteral("imap.gmail.com"));
-  user_ = new QLineEdit(got.value(kCredentialVars[1]).value, this);
+  user_ = new QLineEdit(got.user, this);
   user_->setPlaceholderText(QStringLiteral("you@gmail.com"));
-  password_ = new QLineEdit(got.value(kCredentialVars[2]).value, this);
+  // The saved password is never read back: an empty field keeps it.
+  password_ = new QLineEdit(this);
   password_->setEchoMode(QLineEdit::Password);
   password_->setPlaceholderText(
-      tr("an app password, not the account password"));
+      got.passwordSet ? tr("saved; leave empty to keep it")
+                      : tr("an app password, not the account password"));
   slots_ = new QSpinBox(this);
   slots_->setRange(1, 64);
-  int n = kDefaultSlots;
-  try {
-    n = slotCount();
-  } catch (const std::exception &) {
-  }
-  slots_->setValue(n);
-  notify_ = new QLineEdit(notifyTargets().join(", "), this);
+  slots_->setValue(got.slotCount);
+  notify_ = new QLineEdit(got.notify.join(", "), this);
   notify_->setPlaceholderText(tr("https://ntfy.sh/your-topic, desktop"));
   source_ = new QLabel(this);
   source_->setWordWrap(true);
-  QStringList src;
-  for (const QString &v : kCredentialVars)
-    if (!got.value(v).source.isEmpty())
-      src << QStringLiteral("%1: %2").arg(v, got.value(v).source);
-  source_->setText(src.isEmpty() ? tr("No credentials set yet.")
-                                 : src.join('\n'));
+  source_->setText(got.sources.isEmpty() ? tr("No credentials set yet.")
+                                         : got.sources.join(QLatin1Char(10)));
 
   check_ = new QPushButton(tr("Check login"), this);
   connect(check_, &QPushButton::clicked, this, &MailboxDialog::check);
@@ -72,7 +60,7 @@ MailboxDialog::MailboxDialog(JobModel *jobs, QWidget *parent)
   layout->addWidget(
       new QLabel(tr("Saved to %1 and %2, readable by you only. Environment "
                     "variables of the same names take precedence.")
-                     .arg(credentialsPath(), settingsPath()),
+                     .arg(got.credentialsPath, got.settingsPath),
                  this));
   layout->addWidget(buttons);
 
@@ -98,45 +86,18 @@ MailboxDialog::MailboxDialog(JobModel *jobs, QWidget *parent)
 }
 
 void MailboxDialog::check() {
-  const QString host = host_->text().trimmed(), user = user_->text().trimmed(),
-                password = password_->text();
-  if (host.isEmpty() || user.isEmpty() || password.isEmpty()) {
-    QMessageBox::warning(this, windowTitle(),
-                         tr("Host, user and password are all needed."));
-    return;
-  }
-  jobs_->add(new TaskJob(
-      tr("mailbox check"), QStringLiteral("tdvms"),
-      tr("log in to %1 as %2").arg(host, user),
-      [host, user, password](TaskContext &ctx) -> int {
-        try {
-          ImapClient c(20000);
-          c.connectToHost(host);
-          c.login(user, password);
-          const int n = c.select(QStringLiteral("INBOX"), true);
-          ctx.log(tr("logged in as %1; INBOX holds %n message(s)", nullptr, n)
-                      .arg(user));
-          c.logout();
-          return 0;
-        } catch (const std::exception &e) {
-          ctx.log(QString::fromUtf8(e.what()));
-          return 1;
-        }
-      }));
+  // An empty password field is the saved password.
+  api::Error e;
+  if (!service_->checkMailbox(host_->text(), user_->text(), password_->text(),
+                              &e))
+    QMessageBox::warning(this, windowTitle(), e.message);
 }
 
 void MailboxDialog::save() {
-  Credentials c{host_->text().trimmed(), user_->text().trimmed(),
-                password_->text()};
-  if (!saveCredentials(c)) {
-    QMessageBox::warning(this, windowTitle(),
-                         tr("Could not write %1.").arg(credentialsPath()));
-    return;
-  }
-  if (!saveSettings({{kSlotsVar, QString::number(slots_->value())},
-                     {kNotifyVar, notify_->text().trimmed()}})) {
-    QMessageBox::warning(this, windowTitle(),
-                         tr("Could not write %1.").arg(settingsPath()));
+  api::Error e;
+  if (!service_->setMailbox(host_->text(), user_->text(), password_->text(),
+                            slots_->value(), notify_->text(), &e)) {
+    QMessageBox::warning(this, windowTitle(), e.message);
     return;
   }
   accept();

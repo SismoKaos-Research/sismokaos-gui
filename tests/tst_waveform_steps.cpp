@@ -23,6 +23,8 @@
 #include <memory>
 
 #include "api/backend.h"
+#include "api/casesservice.h"
+#include "api/featuresservice.h"
 #include "core/card.h"
 #include "core/module.h"
 #include "core/theme.h"
@@ -324,12 +326,14 @@ void TstWaveformSteps::dataFollowsTheActiveCase() {
   active_->set(QStringLiteral("c"));
   const Case *a = store_->study().findCase(QStringLiteral("a"));
   QVERIFY(a);
-  nav_->show(QStringLiteral("tdvms"),
-             TdvmsWidget::requestFor(store_->study(), *a));
+  // What the Cases page sends for one case.
+  api::Error e;
+  const QVariantMap args =
+      api_->cases().waveformRequest({a->id}, &e).toVariantMap();
+  nav_->show(QStringLiteral("tdvms"), args);
   page.show();
   QCOMPARE(guide->caseName(), QStringLiteral("Case A"));
-  // The request is what the Cases page sends for one case.
-  const QVariantMap args = TdvmsWidget::requestFor(store_->study(), *a);
+  // The request is the case's.
   QCOMPARE(args.value("stations").toStringList(),
            QStringList{QStringLiteral("AAA")});
   QCOMPARE(args.value("end").toString(), QStringLiteral("2019-04-02T14:00:00Z"));
@@ -482,7 +486,7 @@ void TstWaveformSteps::featuresRunTheRecipeOnTheRunsPage() {
 void TstWaveformSteps::previewReadsAnHour() {
   QWidget host;
   auto *layout = new QVBoxLayout(&host);
-  PreviewPane pane(&host);
+  PreviewPane pane(&api_->features(), &host);
   layout->addWidget(pane.card());
   int asked = 0;
   pane.setSource([&asked] {

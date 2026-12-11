@@ -1,10 +1,11 @@
-#include "studyui/studyinputs.h"
-#include "study/store.h"
-#include "study/runs.h"
-#include "study/runinfo.h"
-#include "study/activecase.h"
-#include "studyui/contextbar.h"
 #include "modules/features/featuresmodule.h"
+#include "api/backend.h"
+#include "api/jobsservice.h"
+#include "study/activecase.h"
+#include "study/runs.h"
+#include "study/store.h"
+#include "studyui/contextbar.h"
+#include "studyui/studyinputs.h"
 
 #include "core/card.h"
 #include "core/pill.h"
@@ -32,14 +33,10 @@
 
 #include <stdexcept>
 
-#include "fx/engine.h"
-#include "fx/features.h"
-#include "jobs/jobmodel.h"
-#include "jobs/taskjob.h"
+#include "jobs/job.h"
 #include "modules/features/configpane.h"
 #include "modules/features/previewpane.h"
 #include "modules/features/resultspane.h"
-#include "study/waveindex.h"
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -48,11 +45,6 @@
 namespace skg {
 
 namespace {
-const QString kSettingsData = QStringLiteral("features/dataDir");
-const QString kSettingsOut = QStringLiteral("features/outDir");
-const QString kSettingsConfig = QStringLiteral("features/configPath");
-const QString kSettingsCalibration = QStringLiteral("features/calibrationFile");
-
 // A column of cards that scrolls when the window is short.
 QScrollArea *scrolling(QWidget *inner, QWidget *parent) {
   auto *scroll = new QScrollArea(parent);
@@ -119,11 +111,10 @@ QList<Step> FeaturesModule::createSteps(AppContext &ctx, QWidget *parent) {
 
 FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent, bool split)
     : QWidget(parent), ctx_(ctx) {
-  config_ = new ConfigPane(this);
-  studyBar_ = new StudyInputsBar(ctx_.study, ctx_.settings,
-                                 QStringLiteral("features/useStudy"),
-                                 StudyInputsBar::Needs::CaseAndStation,
-                                 study::kToolFeatures, this);
+  config_ = new ConfigPane(&svc(), this);
+  studyBar_ = new StudyInputsBar(
+      ctx_.study, ctx_.settings, QStringLiteral("features/useStudy"),
+      StudyInputsBar::Needs::CaseAndStation, study::kToolFeatures, this);
 
   // ===== Filter and window ==================================================
   prepStrip_ = new StepStrip(this);
@@ -169,19 +160,14 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent, bool split)
 
   // The filter on the left; an hour of the signal and the bands on the
   // right.
-  preview_ = new PreviewPane(this);
+  preview_ = new PreviewPane(&svc(), this);
   preview_->setSource([this] {
-    fx::Config cfg = assemble();
     // With the study's case, the files a run of the case would read.
-    const study::Study *s = studyBar_->study();
-    const study::Case *c = studyBar_->currentCase();
+    const study::Case *c =
+        studyBar_->study() ? studyBar_->currentCase() : nullptr;
     const study::StationRef *st = studyBar_->currentStation();
-    if (s && c && st)
-      cfg.inputFiles = study::chooseWaveFiles(*s,
-                                              *study::WaveIndex::shared(s->dir),
-                                              *st, c->spanStart(), c->time)
-                           .files;
-    return cfg;
+    return svc().previewConfig(c && st ? c->id : QString(),
+                               st ? st->code : QString());
   });
   auto *prepLeft = scrolling(column(this, {config_->filterCard()}), this);
   auto *prepSplit = new QSplitter(Qt::Vertical, this);
@@ -274,10 +260,9 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent, bool split)
   columnsCard_->body()->addWidget(columns_);
 
   auto *chaosLeft = scrolling(
-      column(chaos, {config_->chaosCard(), config_->calibrationCard()}),
-      chaos);
-  auto *chaosRight = scrolling(column(chaos, {runCard_, columnsCard_}, false),
-                               chaos);
+      column(chaos, {config_->chaosCard(), config_->calibrationCard()}), chaos);
+  auto *chaosRight =
+      scrolling(column(chaos, {runCard_, columnsCard_}, false), chaos);
   runCard_->setMinimumHeight(420);
   auto *chaosBody = sideBySide(chaos, chaosLeft, chaosRight);
   ui::persistSplitter(chaosBody, ctx_.settings,
@@ -310,17 +295,17 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent, bool split)
           [this] { chooseDir(dataDir_); });
   connect(outBrowse_, &QPushButton::clicked, this,
           [this] { chooseDir(outDir_); });
+  // The folders are the service's; it fills in the output folder when
+  // there is none.
   connect(dataDir_, &QLineEdit::editingFinished, this, [this] {
-    ctx_.settings->setValue(kSettingsData, dataDir_->text());
-    if (outDir_->text().isEmpty() && !dataDir_->text().isEmpty()) {
-      outDir_->setText(
-          QDir(dataDir_->text()).filePath(QStringLiteral("results")));
-      emit outDir_->editingFinished();
-    }
+    const QString out = svc().outDir();
+    svc().setDataDir(dataDir_->text());
+    if (svc().outDir() != out)
+      results_->setDirectory(svc().outDir());
     updateStudyActions();
   });
   connect(outDir_, &QLineEdit::editingFinished, this, [this] {
-    ctx_.settings->setValue(kSettingsOut, outDir_->text());
+    svc().setOutDir(outDir_->text());
     results_->setDirectory(outDir_->text());
     updateStudyActions();
   });
@@ -335,13 +320,18 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent, bool split)
         this, tr("Choose a calibration"), start,
         tr("Calibrations (*_calibration.json);;All files (*)"));
     if (!path.isEmpty()) {
-      calibrationFile_->setText(path);
+      svc().setCalibrationFile(path);
       reuseCalibration_->setChecked(true);
-      ctx_.settings->setValue(kSettingsCalibration, path);
     }
   });
-  connect(reuseCalibration_, &QCheckBox::toggled, this,
-          &FeaturesWidget::updateControls);
+  connect(calibrationFile_, &QLineEdit::editingFinished, this,
+          [this] { svc().setCalibrationFile(calibrationFile_->text()); });
+  connect(reuseCalibration_, &QCheckBox::toggled, this, [this](bool on) {
+    svc().setReuseCalibration(on);
+    updateControls();
+  });
+  connect(bandFilter_, &QLineEdit::textEdited, this,
+          [this](const QString &text) { svc().setBandFilter(text); });
   connect(run_, &QPushButton::clicked, this, [this] { start(Mode::Run); });
   connect(preprocess_, &QPushButton::clicked, this,
           [this] { start(Mode::PreprocessOnly); });
@@ -360,15 +350,23 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent, bool split)
           [this] { studyBar_->saveRecipe(recipeSettings()); });
   // The columns written follow "chaos features only".
   connect(config_, &ConfigPane::edited, this, &FeaturesWidget::updateColumns);
+  // The folders changed elsewhere (a case, the other step); a run started
+  // or ended, or wrote.
+  connect(&svc(), &api::FeaturesService::changed, this,
+          &FeaturesWidget::showPaths);
+  connect(&svc(), &api::FeaturesService::runChanged, this, [this] {
+    const quint64 id = svc().runningJob();
+    if (id && id != shownJob_)
+      if (Job *job = ctx_.api->jobs().find(id))
+        connect(job, &Job::lineReceived, this, &FeaturesWidget::say);
+    shownJob_ = id;
+    updateControls();
+  });
+  connect(&svc(), &api::FeaturesService::resultsChanged, results_,
+          &ResultsPane::refresh);
 
   retranslate();
-  dataDir_->setText(ctx_.settings->value(kSettingsData).toString());
-  outDir_->setText(ctx_.settings->value(kSettingsOut).toString());
-  configPath_->setText(ctx_.settings->value(kSettingsConfig).toString());
-  calibrationFile_->setText(
-      ctx_.settings->value(kSettingsCalibration).toString());
-  if (!configPath_->text().isEmpty() && QFileInfo::exists(configPath_->text()))
-    config_->setConfig(fx::Config::load(configPath_->text()));
+  showPaths();
   results_->setDirectory(outDir_->text());
   connect(studyBar_, &StudyInputsBar::inputsChanged, this,
           &FeaturesWidget::applyStudyInputs);
@@ -385,6 +383,28 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent, bool split)
   applyStudyInputs();
   updateControls();
   updateColumns();
+}
+
+api::FeaturesService &FeaturesWidget::svc() const {
+  return ctx_.api->features();
+}
+
+// The service's folders into the fields, except one being typed in.
+void FeaturesWidget::showPaths() {
+  const auto put = [](QLineEdit *e, const QString &text) {
+    if (!e->hasFocus() && e->text() != text)
+      e->setText(text);
+  };
+  put(dataDir_, svc().dataDir());
+  put(outDir_, svc().outDir());
+  put(configPath_, svc().configPath());
+  put(calibrationFile_, svc().calibrationFile());
+  if (bandFilter_->text() != svc().bandFilter() && !bandFilter_->hasFocus())
+    bandFilter_->setText(svc().bandFilter());
+  if (reuseCalibration_->isChecked() != svc().reuseCalibration()) {
+    const QSignalBlocker block(reuseCalibration_);
+    reuseCalibration_->setChecked(svc().reuseCalibration());
+  }
 }
 
 void FeaturesWidget::chooseDir(QLineEdit *target) {
@@ -408,20 +428,11 @@ void FeaturesWidget::loadConfig() {
                                    tr("Config files (*.json);;All files (*)"));
   if (path.isEmpty())
     return;
-  QFile f(path);
-  if (!f.open(QIODevice::ReadOnly)) {
-    QMessageBox::warning(this, tr("Config"), tr("Cannot read %1.").arg(path));
+  api::Error e;
+  if (!svc().loadConfig(path, &e)) {
+    QMessageBox::warning(this, tr("Config"), e.message);
     return;
   }
-  const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
-  if (!doc.isObject()) {
-    QMessageBox::warning(this, tr("Config"),
-                         tr("%1 is not a JSON object.").arg(path));
-    return;
-  }
-  config_->setConfig(fx::Config::fromJson(doc.object()));
-  configPath_->setText(path);
-  ctx_.settings->setValue(kSettingsConfig, path);
   say(tr("Loaded %1").arg(path));
   // What belongs to the case stays the case's.
   applyStudyInputs();
@@ -439,13 +450,13 @@ void FeaturesWidget::saveConfig() {
     if (path.isEmpty())
       return;
   }
-  if (!config_->config().save(path)) {
-    QMessageBox::warning(this, tr("Config"), tr("Cannot write %1.").arg(path));
+  QString saved;
+  api::Error e;
+  if (!svc().saveConfig(path, &saved, &e)) {
+    QMessageBox::warning(this, tr("Config"), e.message);
     return;
   }
-  configPath_->setText(path);
-  ctx_.settings->setValue(kSettingsConfig, path);
-  say(tr("Saved %1").arg(path));
+  say(tr("Saved %1").arg(saved));
 }
 
 bool FeaturesWidget::held() const {
@@ -467,60 +478,21 @@ void FeaturesWidget::applyStudyInputs() {
   outDir_->parentWidget()->setVisible(!studyBar_->active());
   config_->setHeld(isHeld);
   preview_->clear(); // another station, another case
-  if (!s) {
-    updateStudyActions();
-    return;
+  if (s) {
+    // The station, its folder and position, the period read and the
+    // study's catalogue: the case's.
+    const study::Case *c = studyBar_->currentCase();
+    api::Error e;
+    svc().applyCase(c ? c->id : QString(), st ? st->code : QString(), &e);
   }
-  fx::Config cfg = config_->config();
-  // A study with no catalog of its own leaves the page's catalog alone:
-  // the built-in list of large earthquakes cannot calibrate anything.
-  if (!s->catalog.isEmpty())
-    cfg.calibration.catalog = s->catalogPath();
-  if (st) {
-    cfg.station = st->code;
-    cfg.calibration.stationLat = st->lat;
-    cfg.calibration.stationLon = st->lon;
-    const QString dir = s->dataDirFor(*st);
-    if (dataDir_->text() != dir) {
-      dataDir_->setText(dir);
-      ctx_.settings->setValue(kSettingsData, dir);
-    }
-  }
-  // The period read is the case's span, as a run of the recipe reads it:
-  // [span start, the event).
-  if (const study::Case *c = studyBar_->currentCase()) {
-    cfg.startEpoch = double(c->spanStart().toSecsSinceEpoch());
-    cfg.endEpoch = double(c->time.toSecsSinceEpoch());
-  }
-  config_->setConfig(cfg);
   updateStudyActions();
 }
 
 QVariantMap FeaturesWidget::recipeSettings() const {
-  fx::Config cfg = config_->config();
-  cfg.dataDir.clear();
-  cfg.outputRoot.clear();
-  cfg.calibrationFile.clear();
-  cfg.calibration.catalog.clear(); // a run uses the study's
-  cfg.calibration.stationCoords.clear();
-  cfg.calibration.stationLat.reset();
-  cfg.calibration.stationLon.reset();
-  // A run reads its case's span.
-  cfg.startEpoch.reset();
-  cfg.endEpoch.reset();
-  return {{QStringLiteral("config_json"),
-           QString::fromUtf8(
-               QJsonDocument(cfg.toJson()).toJson(QJsonDocument::Indented))}};
+  return svc().recipeSettings();
 }
 
-const study::Recipe *FeaturesWidget::recipe() const {
-  if (!ctx_.study || !ctx_.study->isOpen())
-    return nullptr;
-  for (const study::Recipe &r : ctx_.study->study().recipes)
-    if (r.tool == study::kToolFeatures)
-      return &r;
-  return nullptr;
-}
+const study::Recipe *FeaturesWidget::recipe() const { return svc().recipe(); }
 
 void FeaturesWidget::runOnRunsPage(bool thisCase) {
   const study::Recipe *r = recipe();
@@ -540,33 +512,31 @@ void FeaturesWidget::runOnRunsPage(bool thisCase) {
   ctx_.nav->show(QStringLiteral("runs"), args);
 }
 
+api::FeaturesRecipeState FeaturesWidget::recipeState() const {
+  if (!studyBar_->active())
+    return {};
+  const study::Case *c = studyBar_->currentCase();
+  const study::StationRef *st = studyBar_->currentStation();
+  return svc().recipeState(c ? c->id : QString(), st ? st->code : QString());
+}
+
 void FeaturesWidget::updateStudyActions() {
   // The recipe the strips speak of, and what is still to run of it.
-  const study::Recipe *r = studyBar_->active() ? recipe() : nullptr;
+  const api::FeaturesRecipeState rs = recipeState();
+  const bool r = !rs.recipeId.isEmpty();
   const bool study = studyBar_->active();
   QString caption;
   if (r)
     caption = tr("Current step · recipe \"%1\" revision %2")
-                  .arg(r->name)
-                  .arg(r->revision);
+                  .arg(rs.recipeName)
+                  .arg(rs.revision);
   prepStrip_->setCaption(caption);
   chaosStrip_->setCaption(caption);
   prepStrip_->setHint(
       r ? tr("The settings are part of the recipe: changing them and saving "
              "the recipe again makes the runs made with it stale.")
         : QString());
-  int toRun = 0;
-  if (r) {
-    const study::Study &s = ctx_.study->study();
-    for (const study::Case &c : s.cases)
-      for (const study::StationRef &st : c.stations) {
-        const study::CellState state = study::cellOf(s, c, st.code, *r).state;
-        toRun += state == study::CellState::Missing ||
-                         state == study::CellState::Stale
-                     ? 1
-                     : 0;
-      }
-  }
+  const int toRun = rs.toRun;
   saveRecipe_->setVisible(study && !r);
   runCase_->setVisible(study && r);
   runMissing_->setVisible(study && r);
@@ -590,11 +560,11 @@ void FeaturesWidget::updateStudyActions() {
 void FeaturesWidget::updateStatus() {
   // The state of the active cell, as the Runs page shows it; and this
   // page's own run while it goes on.
-  const bool running = running_ != nullptr;
+  Job *job = runningJob();
   for (Pill *p : {prepPill_, chaosPill_}) {
-    p->setVisible(running);
-    if (running)
-      p->set(Pill::Kind::Running, tr("running: %1").arg(running_->name()));
+    p->setVisible(job != nullptr);
+    if (job)
+      p->set(Pill::Kind::Running, tr("running: %1").arg(job->name()));
   }
   QWidget *shown = isVisible() ? static_cast<QWidget *>(this)
                    : chaosPage_ && chaosPage_->isVisible() ? chaosPage_.data()
@@ -602,14 +572,14 @@ void FeaturesWidget::updateStatus() {
   ContextBar *bar = shown ? ContextBar::forWidget(shown) : nullptr;
   if (!bar)
     return;
-  const study::Recipe *r = studyBar_->active() ? recipe() : nullptr;
   const study::Case *c = studyBar_->currentCase();
   const study::StationRef *st = studyBar_->currentStation();
   if (!studyBar_->active() || !c) {
     bar->setStatus(QString());
     return;
   }
-  if (!r) {
+  const api::FeaturesRecipeState rs = recipeState();
+  if (rs.recipeId.isEmpty()) {
     bar->setStatus(tr("no features recipe yet"), Pill::Kind::Missing);
     return;
   }
@@ -617,55 +587,28 @@ void FeaturesWidget::updateStatus() {
     bar->setStatus(tr("no station ticked"), Pill::Kind::Missing);
     return;
   }
-  const study::Cell cell = study::cellOf(ctx_.study->study(), *c, st->code, *r);
-  if (study::LiveRuns::contains(cell.dir)) {
+  if (rs.running) {
     bar->setStatus(tr("features running"), Pill::Kind::Running);
     return;
   }
-  switch (cell.state) {
-  case study::CellState::Done:
+  const QString &cell = rs.cell;
+  if (cell == QLatin1String("done"))
     bar->setStatus(tr("features done"), Pill::Kind::Ok);
-    break;
-  case study::CellState::Stale:
+  else if (cell == QLatin1String("stale"))
     bar->setStatus(tr("features stale"), Pill::Kind::Stale);
-    break;
-  case study::CellState::Failed:
+  else if (cell == QLatin1String("failed"))
     bar->setStatus(tr("features failed"), Pill::Kind::Failed);
-    break;
-  case study::CellState::Blocked:
+  else if (cell == QLatin1String("blocked"))
     bar->setStatus(tr("features cannot run yet"), Pill::Kind::Missing);
-    break;
-  case study::CellState::NotApplicable:
-    bar->setStatus(QString());
-    break;
-  case study::CellState::Missing:
+  else if (cell == QLatin1String("missing"))
     bar->setStatus(tr("features not run yet"), Pill::Kind::Missing);
-    break;
-  }
+  else
+    bar->setStatus(QString());
 }
 
 void FeaturesWidget::updateColumns() {
-  // fx::featureNames() per component, the component taken off: the same
-  // names for E, N and Z.
-  const bool chaosOnly = config_->config().chaosOnly;
-  const QStringList all = fx::featureNames(chaosOnly);
-  QStringList chaos, stats, cross;
-  const QStringList chaosKeys{QStringLiteral("WOLF_LYE"),
-                              QStringLiteral("ROS_SHORT"),
-                              QStringLiteral("ROS_LONG"),
-                              QStringLiteral("SAMP_ENT"),
-                              QStringLiteral("CORR_DIM")};
-  for (const QString &n : all) {
-    if (n.size() > 2 && n.at(1) == QLatin1Char('_') &&
-        QStringLiteral("ENZ").contains(n.at(0))) {
-      const QString key = n.mid(2);
-      QStringList &into = chaosKeys.contains(key) ? chaos : stats;
-      if (!into.contains(key))
-        into << key;
-    } else {
-      cross << n;
-    }
-  }
+  const api::FeaturesColumns cols =
+      api::FeaturesService::columns(svc().config().chaosOnly);
   const auto group = [](const QString &caption, const QStringList &names) {
     return names.isEmpty()
                ? QString()
@@ -674,9 +617,10 @@ void FeaturesWidget::updateColumns() {
                           names.join(QStringLiteral(" · ")).toHtmlEscaped());
   };
   columns_->setText(
-      group(ui::caps(tr("Chaos, for E, N and Z")), chaos) +
-      group(ui::caps(tr("Statistics and spectrum, for E, N and Z")), stats) +
-      group(ui::caps(tr("Between the components")), cross) +
+      group(ui::caps(tr("Chaos, for E, N and Z")), cols.chaos) +
+      group(ui::caps(tr("Statistics and spectrum, for E, N and Z")),
+            cols.stats) +
+      group(ui::caps(tr("Between the components")), cols.cross) +
       QStringLiteral("<p>%1</p>")
           .arg(tr("Each column also has a _DEV twin (its first "
                   "differences), and *_INTERP_FRAC says how much of a "
@@ -686,32 +630,18 @@ void FeaturesWidget::updateColumns() {
                    .toHtmlEscaped()));
 }
 
-fx::Config FeaturesWidget::assemble() const {
-  fx::Config cfg = config_->config();
-  cfg.dataDir = dataDir_->text().trimmed();
-  cfg.outputRoot = outDir_->text().trimmed();
-  if (reuseCalibration_->isChecked())
-    cfg.calibrationFile = calibrationFile_->text().trimmed();
-  // The station list embedded with the tdvms port (AFAD's) stands in when
-  // none is given and the position is not set directly.
-  if (cfg.calibration.stationCoords.isEmpty() &&
-      !(cfg.calibration.stationLat && cfg.calibration.stationLon))
-    cfg.calibration.stationCoords = QStringLiteral(":/tdvms/data/stations.csv");
-  cfg.bandFilter.clear();
-  for (const QString &b : bandFilter_->text().split(',', Qt::SkipEmptyParts))
-    cfg.bandFilter << b.trimmed();
-  return cfg;
-}
-
 void FeaturesWidget::say(const QString &line) {
   status_->appendPlainText(line);
   tabs_->setCurrentWidget(status_);
 }
 
 void FeaturesWidget::start(Mode mode) {
-  if (running_)
+  if (runningJob())
     return;
-  const fx::Config cfg = assemble();
+  // What is typed and not yet left is what is meant.
+  svc().setBandFilter(bandFilter_->text());
+  if (calibrationFile_->text() != svc().calibrationFile())
+    svc().setCalibrationFile(calibrationFile_->text());
   // With the study's inputs the folders are put away: running here means
   // choosing them, without the study; the study runs on the Runs page.
   const QString withoutStudy =
@@ -721,150 +651,38 @@ void FeaturesWidget::start(Mode mode) {
                    "with them, \"Run for this case\" runs the study's "
                    "recipe on the Runs page.")
           : QString();
-  if (cfg.dataDir.isEmpty() || !QDir(cfg.dataDir).exists()) {
-    QMessageBox::warning(this, tr("Features"),
-                         tr("Choose the data directory first.") +
-                             withoutStudy);
-    return;
-  }
-  if (cfg.outputRoot.isEmpty()) {
-    QMessageBox::warning(this, tr("Features"),
-                         tr("Choose the output directory first.") +
-                             withoutStudy);
-    return;
-  }
-  QList<fx::Config> runs;
-  try {
-    runs = cfg.bandRuns();
-  } catch (const std::invalid_argument &e) {
-    QMessageBox::warning(this, tr("Features"), QString::fromUtf8(e.what()));
-    return;
-  }
-  QStringList problems = cfg.validate();
-  if (!cfg.bands.isEmpty())
-    for (const fx::Config &run : runs)
-      for (const QString &p : run.validate())
-        problems << tr("band %1: %2").arg(run.band, p);
-  if (!problems.isEmpty()) {
-    QMessageBox::warning(this, tr("Invalid configuration"),
-                         problems.join('\n'));
-    return;
-  }
-  for (const QString &w : cfg.warnings())
-    say(tr("Warning: %1").arg(w));
+  api::Error e;
+  QStringList warnings;
   if (mode == Mode::DryRun) {
-    say(tr("Dry run: %n run(s)", nullptr, runs.size()));
-    for (const fx::Config &run : runs)
-      say(QStringLiteral(
-              "  %1: %2-%3 Hz at %4 Hz, %5 s windows every %6 s -> %7")
-              .arg(run.band.isEmpty() ? tr("(single run)") : run.band)
-              .arg(run.freqmin)
-              .arg(run.freqmax)
-              .arg(run.fs)
-              .arg(run.winSec)
-              .arg(run.stepSec)
-              .arg(run.outputRoot));
-    return;
+    const QStringList lines = svc().dryRun(&e);
+    for (const QString &line : lines)
+      say(line);
+  } else {
+    svc().run(mode == Mode::PreprocessOnly, &warnings, &e);
+    for (const QString &w : warnings)
+      say(tr("Warning: %1").arg(w));
   }
-  if (mode == Mode::Run && cfg.calibrationFile.isEmpty() &&
-      cfg.calibration.catalog.isEmpty()) {
-    QMessageBox::warning(
-        this, tr("Features"),
-        tr("A full run calibrates the chaos parameters on quiet periods, which "
-           "needs the "
-           "earthquake catalog (and the station list or position). Set them in "
-           "the "
-           "calibration group, or reuse a previous run's calibration."));
+  if (e.code.isEmpty())
     return;
-  }
-
-  const bool preprocessOnly = mode == Mode::PreprocessOnly;
-  const QString name =
-      (preprocessOnly ? tr("preprocess %1") : tr("features %1"))
-          .arg(cfg.station);
-  const QString desc = tr("%n run(s) over %1 into %2", nullptr, runs.size())
-                           .arg(cfg.dataDir, cfg.outputRoot);
-  QPointer<FeaturesWidget> self(this);
-  auto *job = new TaskJob(
-      name, QStringLiteral("sismokaos"), desc, [=](TaskContext &ctx) -> int {
-        QStringList failed;
-        const int total = runs.size();
-        for (int i = 0; i < total; ++i) {
-          if (ctx.cancelled())
-            break;
-          const fx::Config &run = runs[i];
-          if (!run.band.isEmpty())
-            ctx.log(QStringLiteral("=== %1 (%2/%3): %4-%5 Hz at %6 Hz ===")
-                        .arg(run.band)
-                        .arg(i + 1)
-                        .arg(total)
-                        .arg(run.freqmin)
-                        .arg(run.freqmax)
-                        .arg(run.fs));
-          fx::RunHooks hooks;
-          hooks.log = [&](const QString &m) { ctx.log(m); };
-          hooks.shouldStop = [&] { return ctx.cancelled(); };
-          hooks.phase = [&](const QString &p) {
-            ctx.log(QStringLiteral(" %1").arg(p));
-          };
-          // One bar over the phases of every band; it never goes back.
-          hooks.overall = [&, i](const fx::RunProgress &p) {
-            const QString band =
-                total > 1 ? QStringLiteral("%1 (%2/%3) · ")
-                                .arg(run.band)
-                                .arg(i + 1)
-                                .arg(total)
-                          : QString();
-            ctx.progress((i + p.fraction) / double(total), band + p.text);
-          };
-          try {
-            const fx::RunResult r = preprocessOnly
-                                        ? fx::runPreprocessOnly(run, hooks)
-                                        : fx::runPipeline(run, hooks);
-            if (r.stopped)
-              ctx.log(tr("stopped"));
-            else if (preprocessOnly)
-              ctx.log(tr("wrote %1").arg(r.rawF32));
-            else if (!r.featuresNpy.isEmpty())
-              ctx.log(tr("wrote %1 (%n window(s))", nullptr, r.windows)
-                          .arg(r.featuresNpy));
-          } catch (const std::exception &e) {
-            ctx.log(tr("Pipeline error: %1").arg(QString::fromUtf8(e.what())));
-            failed << (run.band.isEmpty() ? tr("run") : run.band);
-          }
-          QMetaObject::invokeMethod(
-              self.data(),
-              [self] {
-                if (self)
-                  self->results_->refresh();
-              },
-              Qt::QueuedConnection);
-        }
-        if (!failed.isEmpty()) {
-          ctx.log(tr("Failed: %1").arg(failed.join(", ")));
-          return 1;
-        }
-        return 0;
-      });
-  running_ = ctx_.jobs->add(job);
-  connect(running_, &Job::lineReceived, this, &FeaturesWidget::say);
-  connect(running_, &Job::stateChanged, this, [this] {
-    if (running_ && running_->state() != Job::State::Running) {
-      running_ = nullptr;
-      results_->refresh();
-      updateControls();
-    }
-  });
-  updateControls();
+  // Why it did not start.
+  if (e.code == QLatin1String("features.noDataDir") ||
+      e.code == QLatin1String("features.noOutDir"))
+    QMessageBox::warning(this, tr("Features"), e.message + withoutStudy);
+  else if (e.code == QLatin1String("features.invalid"))
+    QMessageBox::warning(this, tr("Invalid configuration"), e.message);
+  else
+    QMessageBox::warning(this, tr("Features"), e.message);
 }
 
-void FeaturesWidget::stop() {
-  if (running_)
-    running_->cancel();
+void FeaturesWidget::stop() { svc().stop(); }
+
+Job *FeaturesWidget::runningJob() const {
+  const quint64 id = svc().runningJob();
+  return id ? ctx_.api->jobs().find(id) : nullptr;
 }
 
 void FeaturesWidget::updateControls() {
-  const bool idle = running_ == nullptr;
+  const bool idle = runningJob() == nullptr;
   run_->setEnabled(idle);
   preprocess_->setEnabled(idle);
   dryRun_->setEnabled(idle);

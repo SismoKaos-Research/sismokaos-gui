@@ -1,13 +1,19 @@
-// The band list of a feature-extraction config as an editable table.
+// The band list of the feature-extraction config the Features steps edit,
+// as an editable table: a view over FeaturesService's bands, whose edits go
+// to the service.
 #pragma once
 
 #include <QAbstractTableModel>
 #include <QList>
-
-#include "fx/config.h"
 #include <QVariant>
 
+#include "fx/config.h"
+
 namespace skg {
+
+namespace api {
+class FeaturesService;
+}
 
 class BandsModel : public QAbstractTableModel {
   Q_OBJECT
@@ -25,13 +31,12 @@ public:
     ColumnCount
   };
 
-  explicit BandsModel(QObject *parent = nullptr);
+  explicit BandsModel(api::FeaturesService *service, QObject *parent = nullptr);
 
   QList<fx::Band> bands() const { return bands_; }
+  // Shows these bands (the service's); nothing happens when they are the
+  // ones shown.
   void setBands(const QList<fx::Band> &bands);
-  // Appends a band copying the run's single-band settings.
-  void addBand(const fx::Band &band);
-  void removeBands(const QList<int> &rows);
 
   int rowCount(const QModelIndex &parent = {}) const override;
   int columnCount(const QModelIndex &parent = {}) const override;
@@ -42,6 +47,7 @@ public:
   Qt::ItemFlags flags(const QModelIndex &index) const override;
 
 private:
+  api::FeaturesService *service_;
   QList<fx::Band> bands_;
 };
 

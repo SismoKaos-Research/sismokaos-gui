@@ -1,34 +1,32 @@
 #include "modules/features/bandsmodel.h"
 
 #include <QVariant>
+
 #include <algorithm>
+
+#include "api/featuresservice.h"
 
 namespace skg {
 
-BandsModel::BandsModel(QObject *parent) : QAbstractTableModel(parent) {}
+BandsModel::BandsModel(api::FeaturesService *service, QObject *parent)
+    : QAbstractTableModel(parent), service_(service) {}
+
+namespace {
+bool same(const fx::Band &a, const fx::Band &b) {
+  return a.name == b.name && a.freqmin == b.freqmin && a.freqmax == b.freqmax &&
+         a.fs == b.fs && a.winSec == b.winSec && a.stepSec == b.stepSec &&
+         a.staSec == b.staSec && a.ltaSec == b.ltaSec &&
+         a.spectralSplitHz == b.spectralSplitHz;
+}
+} // namespace
 
 void BandsModel::setBands(const QList<fx::Band> &bands) {
+  if (bands.size() == bands_.size() &&
+      std::equal(bands.begin(), bands.end(), bands_.begin(), same))
+    return;
   beginResetModel();
   bands_ = bands;
   endResetModel();
-}
-
-void BandsModel::addBand(const fx::Band &band) {
-  beginInsertRows({}, bands_.size(), bands_.size());
-  bands_ << band;
-  endInsertRows();
-}
-
-void BandsModel::removeBands(const QList<int> &rows) {
-  QList<int> sorted = rows;
-  std::sort(sorted.begin(), sorted.end(), std::greater<int>());
-  for (int r : sorted) {
-    if (r < 0 || r >= bands_.size())
-      continue;
-    beginRemoveRows({}, r, r);
-    bands_.removeAt(r);
-    endRemoveRows();
-  }
 }
 
 int BandsModel::rowCount(const QModelIndex &parent) const {
@@ -113,6 +111,9 @@ bool BandsModel::setData(const QModelIndex &index, const QVariant &value,
   if (!ok)
     return false;
   emit dataChanged(index, index, {Qt::DisplayRole, Qt::EditRole});
+  // The band is the service's: it keeps the change.
+  api::Error e;
+  service_->setBand(index.row(), b, &e);
   return true;
 }
 

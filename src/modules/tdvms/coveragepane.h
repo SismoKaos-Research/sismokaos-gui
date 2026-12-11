@@ -4,7 +4,7 @@
 
 #include <QWidget>
 
-#include "tdvms/coverage.h"
+#include "api/tdvmsservice.h"
 
 class QTableWidget;
 class QPlainTextEdit;
@@ -14,12 +14,14 @@ class QLabel;
 
 namespace skg {
 
-class JobModel;
+namespace api {
+class TdvmsService;
+}
 
 class CoveragePane : public QWidget {
   Q_OBJECT
 public:
-  explicit CoveragePane(JobModel *jobs, QWidget *parent = nullptr);
+  explicit CoveragePane(api::TdvmsService *service, QWidget *parent = nullptr);
   void setCampaign(const QString &ledgerPath, const QString &raw);
 
 protected:
@@ -27,13 +29,13 @@ protected:
 
 private:
   void compute();
-  void show(const QList<tdvms::StationCoverage> &report);
+  void show(const api::TdvmsCoverage &report);
   void showGaps(int row);
   void retranslate();
 
-  JobModel *jobs_;
+  api::TdvmsService *service_;
   QString ledgerPath_, raw_;
-  QList<tdvms::StationCoverage> report_;
+  api::TdvmsCoverage report_;
   QList<QPair<int, int>> rowIndex_; // table row -> (station, channel)
   QTableWidget *table_;
   QPlainTextEdit *gaps_;

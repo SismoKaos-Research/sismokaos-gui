@@ -1,5 +1,7 @@
 // Mailbox credentials and the run defaults (slots, notifications), saved to
-// the same mailbox.env / settings.env the Python tool uses.
+// the same mailbox.env / settings.env the Python tool uses. The password is
+// never read back: the field starts empty and says whether one is saved;
+// left empty, the saved one stays.
 #pragma once
 
 #include <QDialog>
@@ -11,18 +13,20 @@ class QPushButton;
 
 namespace skg {
 
-class JobModel;
+namespace api {
+class TdvmsService;
+}
 
 class MailboxDialog : public QDialog {
   Q_OBJECT
 public:
-  explicit MailboxDialog(JobModel *jobs, QWidget *parent = nullptr);
+  explicit MailboxDialog(api::TdvmsService *service, QWidget *parent = nullptr);
 
 private:
   void check();
   void save();
 
-  JobModel *jobs_;
+  api::TdvmsService *service_;
   QLineEdit *host_;
   QLineEdit *user_;
   QLineEdit *password_;

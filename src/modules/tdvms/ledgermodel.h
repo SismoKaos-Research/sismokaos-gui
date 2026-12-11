@@ -1,9 +1,10 @@
-// A ledger as a table: one row per chunk, re-read on demand.
+// A ledger as a table: one row per chunk, as TdvmsService::chunks gives
+// them (the slot masked), read again on demand.
 #pragma once
 
 #include <QAbstractTableModel>
-
-#include "tdvms/ledger.h"
+#include <QJsonObject>
+#include <QList>
 #include <QVariant>
 
 namespace skg {
@@ -30,8 +31,9 @@ public:
   void setLedgerPath(const QString &path);
   const QString &ledgerPath() const { return path_; }
   void reload();
-  const tdvms::Row &rowAt(int row) const { return rows_.at(row); }
-  const QList<tdvms::Row> &rows() const { return rows_; }
+  // The chunk's id ("STATION:START").
+  QString idAt(int row) const;
+  const QList<QJsonObject> &rows() const { return rows_; }
 
   int rowCount(const QModelIndex &parent = {}) const override;
   int columnCount(const QModelIndex &parent = {}) const override;
@@ -40,7 +42,7 @@ public:
 
 private:
   QString path_;
-  QList<tdvms::Row> rows_;
+  QList<QJsonObject> rows_;
 };
 
 } // namespace skg

@@ -3,13 +3,13 @@
 // has and what is missing, and downloads the rest in one step. Below it,
 // under "All downloads", is the expert view: campaigns under a root folder,
 // the chunk table, the run controls, and the Coverage, FDSN and Map panes.
-// Everything runs in-process through the skg_tdvms library; nothing shells
-// out.
+// The work is TdvmsService's (api/tdvmsservice.h): the page shows it and
+// asks the questions. Everything runs in-process; nothing shells out.
 #pragma once
 
 #include <QDate>
-#include <QVariantMap>
 #include <QSystemTrayIcon>
+#include <QVariantMap>
 #include <QWidget>
 
 #include "core/module.h"
@@ -38,6 +38,9 @@ struct Case;
 class Card;
 class Job;
 class LedgerModel;
+namespace api {
+class TdvmsService;
+}
 class CoveragePane;
 class FdsnPane;
 
@@ -87,8 +90,6 @@ public:
   // The address requests are made with, in full; the field shows it masked
   // unless it is being edited.
   QString address() const;
-  // What the Cases page sends for one case (setWanted()'s keys).
-  static QVariantMap requestFor(const study::Study &s, const study::Case &c);
 
 protected:
   void changeEvent(QEvent *e) override;
@@ -97,6 +98,12 @@ protected:
 
 private:
   void retranslate();
+  api::TdvmsService &svc() const;
+  // What is wanted (the service's) into the bar, its station list (on
+  // `current`, or the first), the forms and the map.
+  void showWanted(int current = 0);
+  void updateMapStations();
+  bool running() const; // the expert run
   // The guided panel takes the active case of the open study.
   study::ActiveCase *active() const;
   void followActive();
@@ -130,7 +137,6 @@ private:
 
   AppContext ctx_;
   QList<tdvms::Campaign> campaigns_;
-  Job *running_ = nullptr;
   QTimer *ticker_;
 
   QLineEdit *root_;
@@ -173,16 +179,12 @@ private:
   QPushButton *wantedPlan_;
   QPushButton *wantedFdsn_;
   QPushButton *wantedClose_;
-  QStringList wantedStations_;
-  QDate wantedStart_, wantedEnd_;
-  QString wantedNetwork_, wantedCase_;
   QPushButton *showJobs_;
-  QString registered_; // the folder last added to the study, for the note
 
   CaseDownloads *guide_;
   bool followPending_ = false; // the active case changed while away
-  Card *advancedCard_;          // the expert view
-  QWidget *split_;              // its run controls and tabs
+  Card *advancedCard_;         // the expert view
+  QWidget *split_;             // its run controls and tabs
   QVBoxLayout *pageLayout_;
   QPushButton *advanced_; // "All downloads": shows the expert view
   QWidget *topBar_;

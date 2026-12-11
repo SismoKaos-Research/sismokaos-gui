@@ -1,14 +1,12 @@
 #include "modules/tdvms/ledgermodel.h"
 
-#include "tdvms/settings.h"
+#include "api/tdvmsservice.h"
 
 #include <QBrush>
 #include <QColor>
 #include <QVariant>
 
 namespace skg {
-
-using namespace tdvms;
 
 LedgerModel::LedgerModel(QObject *parent) : QAbstractTableModel(parent) {}
 
@@ -19,7 +17,7 @@ void LedgerModel::setLedgerPath(const QString &path) {
 
 void LedgerModel::reload() {
   beginResetModel();
-  rows_ = path_.isEmpty() ? QList<Row>{} : Ledger(path_).rows();
+  rows_ = api::TdvmsService::chunks(path_);
   endResetModel();
 }
 
@@ -31,6 +29,10 @@ int LedgerModel::columnCount(const QModelIndex &parent) const {
   return parent.isValid() ? 0 : ColumnCount;
 }
 
+QString LedgerModel::idAt(int row) const {
+  return rows_.value(row).value(QStringLiteral("id")).toString();
+}
+
 static QString shortStamp(const QString &iso) {
   return iso.isEmpty() ? QString() : iso.left(16).replace('T', ' ');
 }
@@ -38,36 +40,40 @@ static QString shortStamp(const QString &iso) {
 QVariant LedgerModel::data(const QModelIndex &index, int role) const {
   if (!index.isValid() || index.row() >= rows_.size())
     return {};
-  const Row &r = rows_[index.row()];
+  const QJsonObject &r = rows_[index.row()];
+  const auto str = [&r](const char *key) {
+    return r.value(QLatin1String(key)).toString();
+  };
   if (role == Qt::DisplayRole) {
     switch (index.column()) {
     case Station:
-      return str(r, "station");
+      return str("station");
     case Start:
-      return shortStamp(str(r, "start"));
+      return shortStamp(str("start"));
     case End:
-      return shortStamp(str(r, "end"));
+      return shortStamp(str("end"));
     case State:
-      return str(r, "state");
+      return str("state");
     case Email:
-      // Which slot holds the request; the person's address stays off screen.
-      return maskAddress(str(r, "email"));
+      // Which slot holds the request; the person's address stays off screen
+      // (the service masks it).
+      return str("slot");
     case Attempts:
-      return intOf(r, "attempts");
+      return r.value(QLatin1String("attempts")).toInt();
     case Bytes: {
-      const qint64 b = bytesOf(r);
+      const qint64 b = qint64(r.value(QLatin1String("bytes")).toDouble());
       return b ? QStringLiteral("%1 MB").arg(b / 1e6, 0, 'f', 1) : QString();
     }
     case Note:
-      return str(r, "note");
+      return str("note");
     case Submitted:
-      return shortStamp(str(r, "submitted_at"));
+      return shortStamp(str("submittedAt"));
     case Fetched:
-      return shortStamp(str(r, "fetched_at"));
+      return shortStamp(str("fetchedAt"));
     }
   }
   if (role == Qt::ForegroundRole && index.column() == State) {
-    const QString s = str(r, "state");
+    const QString s = str("state");
     if (s == QLatin1String("fetched"))
       return QBrush(QColor(0x2e, 0x8b, 0x57));
     if (s == QLatin1String("failed"))
@@ -78,7 +84,7 @@ QVariant LedgerModel::data(const QModelIndex &index, int role) const {
       return QBrush(QColor(0x1f, 0x6f, 0xb5));
   }
   if (role == Qt::ToolTipRole)
-    return str(r, "note");
+    return str("note");
   return {};
 }
 

@@ -1,5 +1,7 @@
 // The Features steps: preprocessing and feature extraction from miniSEED
-// (and zips), everything in-process through skg_fx as a TaskJob.
+// (and zips), everything in-process through skg_fx as a TaskJob. The work
+// and the configuration are FeaturesService's (api/featuresservice.h); the
+// steps show them.
 //
 // Two steps of the waveform group edit the one configuration (ConfigPane):
 //  - "features.preprocess", Filter and window: the station, the channels,
@@ -25,6 +27,7 @@
 #include <QVariantMap>
 #include <QWidget>
 
+#include "api/featuresservice.h"
 #include "core/module.h"
 #include "fx/config.h"
 
@@ -112,10 +115,16 @@ private:
   void runOnRunsPage(bool thisCase);
   void say(const QString &line);
   bool held() const; // the inputs come from the study's case
-  fx::Config assemble() const;
+  api::FeaturesService &svc() const;
+  // The service's folders into the fields.
+  void showPaths();
+  // The study's features recipe and the bar's cell, while the study's
+  // inputs are used.
+  api::FeaturesRecipeState recipeState() const;
+  Job *runningJob() const; // the run of this page, or null
 
   AppContext ctx_;
-  Job *running_ = nullptr;
+  quint64 shownJob_ = 0; // the run whose log the Status tab follows
   StudyInputsBar *studyBar_;
   ConfigPane *config_;
   QPointer<QWidget> chaosPage_;

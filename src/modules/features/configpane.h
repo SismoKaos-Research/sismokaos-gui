@@ -1,9 +1,10 @@
-// The editor of a feature-extraction Config: the filter and window
-// settings, the chaos settings, the calibration on quiet periods and the
-// band table, each on a card of its own. setConfig() fills the widgets,
-// config() reads them back on top of the last config set (fields the editor
-// does not show, such as the calibrated SampEn tolerances, pass through
-// unchanged).
+// The editor of the feature-extraction Config the Features steps share
+// (FeaturesService::config): the filter and window settings, the chaos
+// settings, the calibration on quiet periods and the band table, each on a
+// card of its own. It shows the service's config and gives it every edit;
+// config() reads the widgets back on top of the last config shown (fields
+// the editor does not show, such as the calibrated SampEn tolerances, pass
+// through unchanged).
 //
 // The pane lays nothing out itself: the Features steps put its cards where
 // they belong (the filter and the bands on "Filter and window", the chaos
@@ -30,11 +31,14 @@ namespace skg {
 
 class BandsModel;
 class Card;
+namespace api {
+class FeaturesService;
+}
 
 class ConfigPane : public QWidget {
   Q_OBJECT
 public:
-  explicit ConfigPane(QWidget *parent = nullptr);
+  explicit ConfigPane(api::FeaturesService *service, QWidget *parent = nullptr);
 
   void setConfig(const fx::Config &cfg);
   fx::Config config() const;
@@ -59,11 +63,15 @@ protected:
 
 private:
   void retranslate();
+  // The widgets' config becomes the service's.
+  void push();
   void updateWindowCount();
   QDoubleSpinBox *dspin(double lo, double hi, int decimals, double step);
   QSpinBox *ispin(int lo, int hi);
   void browseFile(QLineEdit *target, const QString &filter);
 
+  api::FeaturesService *service_;
+  bool pushing_ = false;
   fx::Config base_;
   struct Row {
     QLabel *label;

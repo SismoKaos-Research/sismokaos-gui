@@ -14,15 +14,14 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 
-#include "jobs/jobmodel.h"
-#include "jobs/taskjob.h"
+#include "tdvms/coverage.h"
 
 namespace skg {
 
 using namespace tdvms;
 
-CoveragePane::CoveragePane(JobModel *jobs, QWidget *parent)
-    : QWidget(parent), jobs_(jobs) {
+CoveragePane::CoveragePane(api::TdvmsService *service, QWidget *parent)
+    : QWidget(parent), service_(service) {
   compute_ = new QPushButton(this);
   refresh_ = new QCheckBox(this);
   summary_ = new QLabel(this);
@@ -46,6 +45,12 @@ CoveragePane::CoveragePane(JobModel *jobs, QWidget *parent)
   layout->addWidget(gaps_, 2);
 
   connect(compute_, &QPushButton::clicked, this, &CoveragePane::compute);
+  // A reading of this campaign ended.
+  connect(service_, &api::TdvmsService::coverageReady, this,
+          [this](const api::TdvmsCoverage &c) {
+            if (c.ledger == ledgerPath_)
+              show(c);
+          });
   connect(table_, &QTableWidget::currentCellChanged, this,
           [this](int row, int, int, int) { showGaps(row); });
   retranslate();
@@ -54,7 +59,7 @@ CoveragePane::CoveragePane(JobModel *jobs, QWidget *parent)
 void CoveragePane::setCampaign(const QString &ledgerPath, const QString &raw) {
   ledgerPath_ = ledgerPath;
   raw_ = raw;
-  report_.clear();
+  report_ = {};
   rowIndex_.clear();
   table_->setRowCount(0);
   gaps_->clear();
@@ -65,46 +70,17 @@ void CoveragePane::setCampaign(const QString &ledgerPath, const QString &raw) {
 void CoveragePane::compute() {
   if (ledgerPath_.isEmpty())
     return;
-  const QString ledgerPath = ledgerPath_, raw = raw_;
-  const bool refresh = refresh_->isChecked();
-  QPointer<CoveragePane> self(this);
-  auto *job = new TaskJob(
-      tr("coverage"), QStringLiteral("tdvms"),
-      tr("read the archives under %1").arg(raw),
-      [ledgerPath, raw, refresh, self](TaskContext &ctx) -> int {
-        Ledger ledger(ledgerPath);
-        const auto report = coverageReport(
-            ledger, raw, {}, refresh,
-            [&](int done, int total, const QString &name) {
-              if (total)
-                ctx.progress(double(done) / total,
-                             name.isEmpty() ? tr("done")
-                                            : tr("reading %1").arg(name));
-            });
-        int channels = 0;
-        for (const StationCoverage &st : report)
-          channels += st.channels.size();
-        ctx.log(tr("%n station(s), %1 channel(s)", nullptr, report.size())
-                    .arg(channels));
-        QMetaObject::invokeMethod(
-            self.data(),
-            [self, report] {
-              if (self)
-                self->show(report);
-            },
-            Qt::QueuedConnection);
-        return 0;
-      });
-  jobs_->add(job);
+  api::Error e;
+  service_->coverage(ledgerPath_, refresh_->isChecked(), &e);
 }
 
-void CoveragePane::show(const QList<StationCoverage> &report) {
+void CoveragePane::show(const api::TdvmsCoverage &report) {
   report_ = report;
   rowIndex_.clear();
   table_->setRowCount(0);
   int stations = 0, channels = 0;
-  for (int si = 0; si < report.size(); ++si) {
-    const StationCoverage &st = report[si];
+  for (int si = 0; si < report.stations.size(); ++si) {
+    const api::TdvmsCoverage::Station &st = report.stations[si];
     ++stations;
     if (st.channels.isEmpty()) {
       const int row = table_->rowCount();
@@ -116,7 +92,7 @@ void CoveragePane::show(const QList<StationCoverage> &report) {
       continue;
     }
     for (int ci = 0; ci < st.channels.size(); ++ci) {
-      const ChannelCoverage &ch = st.channels[ci];
+      const api::TdvmsCoverageChannel &ch = st.channels[ci];
       ++channels;
       const int row = table_->rowCount();
       table_->insertRow(row);
@@ -124,19 +100,16 @@ void CoveragePane::show(const QList<StationCoverage> &report) {
       for (const Gap &g : ch.gaps)
         if (g.seconds() >= 1 && (!big || g.seconds() > big->seconds()))
           big = &g;
-      QString bar;
-      for (const TimelineCell &c : timeline(st, &ch, 48))
-        bar += c.glyph;
       table_->setItem(row, 0, new QTableWidgetItem(st.code));
-      table_->setItem(row, 1, new QTableWidgetItem(ch.label()));
+      table_->setItem(row, 1, new QTableWidgetItem(ch.label));
       table_->setItem(row, 2,
                       new QTableWidgetItem(QStringLiteral("%1%").arg(
-                          ch.fraction() * 100, 0, 'f', 1)));
+                          ch.fraction * 100, 0, 'f', 1)));
       table_->setItem(row, 3,
                       new QTableWidgetItem(formatSeconds(ch.requested)));
       table_->setItem(row, 4,
                       new QTableWidgetItem(QString::number(ch.gaps.size())));
-      auto *barItem = new QTableWidgetItem(bar);
+      auto *barItem = new QTableWidgetItem(ch.timeline);
       barItem->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
       barItem->setToolTip(big ? tr("largest gap: %1 at %2 (%3)")
                                     .arg(formatSeconds(big->seconds()),
@@ -164,7 +137,7 @@ void CoveragePane::showGaps(int row) {
   const auto [si, ci] = rowIndex_[row];
   if (ci < 0)
     return;
-  const ChannelCoverage &ch = report_[si].channels[ci];
+  const api::TdvmsCoverageChannel &ch = report_.stations[si].channels[ci];
   QStringList lines;
   for (const Gap &g : ch.gaps)
     if (g.seconds() >= 1)

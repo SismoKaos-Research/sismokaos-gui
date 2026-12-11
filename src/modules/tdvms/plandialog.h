@@ -12,6 +12,8 @@ class QLabel;
 class QPushButton;
 class QDate;
 
+#include "api/tdvmsservice.h"
+
 namespace skg {
 
 struct PlanRequest {
@@ -27,6 +29,8 @@ class PlanDialog : public QDialog {
 public:
   explicit PlanDialog(const QString &ledgerPath, QWidget *parent = nullptr);
   PlanRequest request() const;
+  // The same for the service.
+  api::TdvmsPlanRequest planRequest() const;
   // Starts the dialog on a station and a period (a case's, from Cases).
   void prefill(const QString &station, const QDate &from, const QDate &to);
   // Why Plan cannot be pressed now, or nothing.

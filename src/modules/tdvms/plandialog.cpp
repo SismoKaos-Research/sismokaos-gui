@@ -12,8 +12,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 
-#include "tdvms/catalog.h"
-#include "tdvms/history.h"
+#include "api/tdvmsservice.h"
 #include "tdvms/plan.h"
 #include <QVBoxLayout>
 
@@ -27,7 +26,7 @@ PlanDialog::PlanDialog(const QString &ledgerPath, QWidget *parent)
   station_ = new QComboBox(this);
   station_->setEditable(true);
   station_->setInsertPolicy(QComboBox::NoInsert);
-  for (const CatalogStation &s : loadStations())
+  for (const CatalogStation &s : api::TdvmsService::catalogStations())
     station_->addItem(
         QStringLiteral("%1   %2  %3").arg(s.code, -6).arg(s.network, s.devices),
         s.code);
@@ -128,11 +127,19 @@ void PlanDialog::prefill(const QString &station, const QDate &from,
 }
 
 QString PlanDialog::blockedReason() const {
-  if (request().station.isEmpty())
-    return tr("Choose the station to plan.");
-  if (start_->date() >= end_->date())
-    return tr("\"To\" must be later than \"From\".");
-  return {};
+  return api::TdvmsService::planCheck(ledgerPath_, planRequest()).problem;
+}
+
+api::TdvmsPlanRequest PlanDialog::planRequest() const {
+  const PlanRequest r = request();
+  api::TdvmsPlanRequest out;
+  out.station = r.station;
+  out.start = start_->date();
+  out.end = end_->date();
+  out.chunkDays = r.chunkDays;
+  out.everyDays = r.everyDays;
+  out.verify = r.verify;
+  return out;
 }
 
 PlanRequest PlanDialog::request() const {
@@ -151,33 +158,23 @@ PlanRequest PlanDialog::request() const {
 }
 
 void PlanDialog::updateHint() {
-  const PlanRequest r = request();
-  QStringList bits;
-  const QString why = blockedReason();
+  const api::TdvmsPlanCheck check =
+      api::TdvmsService::planCheck(ledgerPath_, planRequest());
   if (ok_)
-    ok_->setEnabled(why.isEmpty());
-  if (!why.isEmpty()) {
-    bits << why;
+    ok_->setEnabled(check.problem.isEmpty());
+  QStringList bits;
+  if (!check.problem.isEmpty()) {
+    bits << check.problem;
   } else {
-    try {
-      const int n = planWindows(r.startIso, r.endIso, r.chunkDays,
-                                r.everyDays > 0 ? r.everyDays : -1)
-                        .size();
-      bits << tr("%n window(s) for %1", nullptr, n).arg(r.station);
-    } catch (const std::exception &e) {
-      bits << QString::fromUtf8(e.what());
-    }
-    const auto hist = gatherHistory(campaignsAround(ledgerPath_));
-    if (hist.contains(r.station)) {
-      const QString w = hist[r.station].warning();
-      if (!w.isEmpty())
-        bits << tr("Earlier campaigns: %1. Planned anyway if you continue; "
-                   "no-data is "
-                   "about a period, not forever.")
-                    .arg(w);
-    }
+    if (check.windowError.isEmpty())
+      bits << tr("%n window(s) for %1", nullptr, check.windows)
+                  .arg(request().station);
+    else
+      bits << check.windowError;
+    if (!check.warning.isEmpty())
+      bits << check.warning;
   }
-  hint_->setText(bits.join('\n'));
+  hint_->setText(bits.join(QLatin1Char(10)));
 }
 
 } // namespace skg

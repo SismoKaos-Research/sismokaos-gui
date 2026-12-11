@@ -9,17 +9,16 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
-#include <QThread>
 #include <QTimeZone>
 
 #include <algorithm>
 #include <cmath>
 #include <exception>
 
+#include "api/featuresservice.h"
 #include "core/card.h"
 #include "core/theme.h"
 #include "core/ui.h"
-#include "fx/preprocess.h"
 
 namespace skg {
 
@@ -49,8 +48,7 @@ void TracePlot::paintEvent(QPaintEvent *) {
   p.setRenderHint(QPainter::Antialiasing);
   const Theme *t = Theme::current();
   const QColor ink = t ? t->color(QStringLiteral("accent")) : QColor(Qt::blue);
-  const QColor muted =
-      t ? t->color(QStringLiteral("muted")) : QColor(Qt::gray);
+  const QColor muted = t ? t->color(QStringLiteral("muted")) : QColor(Qt::gray);
   const QColor frame =
       t ? t->color(QStringLiteral("border")) : QColor(Qt::lightGray);
   const QRectF area = QRectF(rect()).adjusted(8, 8, -8, -24);
@@ -86,8 +84,8 @@ void TracePlot::paintEvent(QPaintEvent *) {
   const double perColumn = double(samples_.size()) / double(columns);
   for (int c = 0; c < columns; ++c) {
     const size_t a = size_t(c * perColumn);
-    const size_t b = std::min(samples_.size(),
-                              std::max(a + 1, size_t((c + 1) * perColumn)));
+    const size_t b =
+        std::min(samples_.size(), std::max(a + 1, size_t((c + 1) * perColumn)));
     double mn = samples_[a], mx = samples_[a];
     for (size_t i = a; i < b; ++i) {
       mn = std::min(mn, samples_[i]);
@@ -98,8 +96,8 @@ void TracePlot::paintEvent(QPaintEvent *) {
   }
   // The time axis: start and end of what is shown.
   p.setPen(muted);
-  const QDateTime t0 = QDateTime::fromMSecsSinceEpoch(
-      qint64(start_ * 1000.0), QTimeZone::UTC);
+  const QDateTime t0 =
+      QDateTime::fromMSecsSinceEpoch(qint64(start_ * 1000.0), QTimeZone::UTC);
   const QDateTime t1 =
       t0.addMSecs(qint64(double(samples_.size()) / fs_ * 1000.0));
   const QRectF axis(area.left(), area.bottom() + 4, area.width(), 18);
@@ -112,7 +110,8 @@ void TracePlot::paintEvent(QPaintEvent *) {
 
 // ---- the card ---------------------------------------------------------------
 
-PreviewPane::PreviewPane(QWidget *parent) : QObject(parent) {
+PreviewPane::PreviewPane(api::FeaturesService *service, QWidget *parent)
+    : QObject(parent), service_(service) {
   card_ = new Card(parent);
   card_->setObjectName(QStringLiteral("timeSeriesCard"));
   card_->setIcon(QStringLiteral("waveform"));
@@ -140,10 +139,9 @@ PreviewPane::PreviewPane(QWidget *parent) : QObject(parent) {
 }
 
 PreviewPane::~PreviewPane() {
-  // A read still going on ends at its next look at the flag, and finds
-  // nobody to tell.
-  if (stop_)
-    stop_->store(true);
+  // A read still going on ends at its next look, and finds nobody to tell.
+  if (reading_)
+    service_->stopPreview();
 }
 
 void PreviewPane::retranslate() {
@@ -164,9 +162,9 @@ void PreviewPane::retranslate() {
 
 void PreviewPane::clear() {
   // A read going on is dropped: what it finds is not of this station.
-  if (stop_)
-    stop_->store(true);
-  stop_.reset();
+  if (reading_)
+    service_->stopPreview();
+  ++asked_;
   reading_ = false;
   e_.clear();
   n_.clear();
@@ -187,78 +185,43 @@ void PreviewPane::showComponent() {
 
 void PreviewPane::show() {
   if (reading_) {
-    if (stop_)
-      stop_->store(true);
+    service_->stopPreview();
     return;
   }
   if (!source_)
     return;
-  fx::Config cfg = source_();
-  if (cfg.dataDir.isEmpty() && cfg.inputFiles.isEmpty()) {
-    what_ = tr("⚠ No waveforms to read: choose the station's folder, or a "
-               "case and a station of the study.");
-    retranslate();
-    return;
-  }
-  // One block is enough: stop as soon as it is in.
-  if (cfg.startEpoch)
-    cfg.endEpoch = *cfg.startEpoch + 3600.0;
-  auto stop = std::make_shared<std::atomic_bool>(false);
-  stop_ = stop;
   reading_ = true;
   what_ = tr("Reading…");
   retranslate();
-  QPointer<PreviewPane> self(this);
-  QThread *worker = QThread::create([self, cfg, stop] {
-    fx::ChannelChunk first;
-    bool got = false;
-    QString error;
-    try {
-      fx::PreprocessOptions opt;
-      opt.stagingRoot = QDir::tempPath();
-      opt.shouldStop = [&] { return stop->load() || got; };
-      fx::preprocessDirectory(cfg.dataDir, cfg, opt,
-                              [&](fx::ChannelChunk &&c) {
-                                if (!got && !c.z.empty()) {
-                                  first = std::move(c);
-                                  got = true;
-                                }
-                              });
-    } catch (const std::exception &e) {
-      if (!got)
-        error = QString::fromUtf8(e.what());
-    }
-    QMetaObject::invokeMethod(
-        QCoreApplication::instance(),
-        [self, first = std::move(first), got, error, stop]() mutable {
-          if (!self || stop.get() != self->stop_.get())
-            return;
-          self->reading_ = false;
-          if (got) {
-            self->e_ = std::move(first.e);
-            self->n_ = std::move(first.n);
-            self->z_ = std::move(first.z);
-            self->fs_ = first.fs;
-            self->start_ = first.startEpoch;
-            self->what_ =
-                tr("%1 Hz after decimation, band %2 to %3 Hz: the first "
-                   "block of the period read.")
-                    .arg(first.fs, 0, 'g', 4)
-                    .arg(self->source_().freqmin, 0, 'g', 3)
-                    .arg(self->source_().freqmax, 0, 'g', 3);
-            self->showComponent();
-          } else {
-            self->what_ = error.isEmpty()
-                              ? tr("Nothing was read (stopped, or no data "
-                                   "of the station in the period).")
-                              : tr("⚠ Could not be read: %1").arg(error);
-          }
-          self->retranslate();
-        },
-        Qt::QueuedConnection);
+  const QPointer<PreviewPane> self(this);
+  const int ask = ++asked_;
+  service_->preview(source_(), [self, ask](const api::FeaturesPreview &p,
+                                           const api::Error &e) {
+    if (self && ask == self->asked_)
+      self->shown(p, e);
   });
-  connect(worker, &QThread::finished, worker, &QObject::deleteLater);
-  worker->start(QThread::LowestPriority);
+}
+
+void PreviewPane::shown(const api::FeaturesPreview &p, const api::Error &e) {
+  reading_ = false;
+  if (e.code.isEmpty()) {
+    e_ = p.e;
+    n_ = p.n;
+    z_ = p.z;
+    fs_ = p.fs;
+    start_ = p.startEpoch;
+    what_ = tr("%1 Hz after decimation, band %2 to %3 Hz: the first "
+               "block of the period read.")
+                .arg(p.fs, 0, 'g', 4)
+                .arg(p.freqmin, 0, 'g', 3)
+                .arg(p.freqmax, 0, 'g', 3);
+    showComponent();
+  } else {
+    // Nothing to read, nothing read, or it could not be read: the
+    // service says which.
+    what_ = e.message;
+  }
+  retranslate();
 }
 
 } // namespace skg

@@ -17,21 +17,23 @@
 #include <QTableView>
 #include <QVBoxLayout>
 
+#include "api/featuresservice.h"
 #include "core/card.h"
+#include "fx/csv.h"
 #include "modules/features/bandsmodel.h"
 #include <QDir>
+#include <QFileInfo>
 #include <QGridLayout>
 #include <QLocale>
-#include <cmath>
-#include <QFileInfo>
 #include <QSignalBlocker>
 #include <QTimeZone>
-#include "fx/csv.h"
 #include <algorithm>
+#include <cmath>
 
 namespace skg {
 
-ConfigPane::ConfigPane(QWidget *parent) : QWidget(parent) {
+ConfigPane::ConfigPane(api::FeaturesService *service, QWidget *parent)
+    : QWidget(parent), service_(service) {
   // Fields two to a row, each with its label above it (the label is the
   // field's buddy, so its help reaches both).
   struct Grid {
@@ -193,7 +195,7 @@ ConfigPane::ConfigPane(QWidget *parent) : QWidget(parent) {
   // --- bands --------------------------------------------------------------
   bandsCard_ = card("bandsCard", QStringLiteral("analysis"));
   bandsCard_->setBodyMargins(0);
-  bands_ = new BandsModel(this);
+  bands_ = new BandsModel(service_, this);
   bandsView_ = new QTableView(this);
   bandsView_->setObjectName(QStringLiteral("bandsTable"));
   bandsView_->setModel(bands_);
@@ -233,23 +235,16 @@ ConfigPane::ConfigPane(QWidget *parent) : QWidget(parent) {
   connect(stationCoordsBrowse_, &QPushButton::clicked, this, [this] {
     browseFile(stationCoords_, tr("Station lists (*.csv);;All files (*)"));
   });
+  // A band copying the settings above (the service's, which are these).
   connect(addBand_, &QPushButton::clicked, this, [this] {
-    fx::Band b;
-    b.freqmin = freqmin_->value();
-    b.freqmax = freqmax_->value();
-    b.fs = fs_->value();
-    b.winSec = winSec_->value();
-    b.stepSec = stepSec_->value();
-    b.staSec = staSec_->value();
-    b.ltaSec = ltaSec_->value();
-    bands_->addBand(b);
+    service_->addBand();
     emit edited();
   });
   connect(removeBand_, &QPushButton::clicked, this, [this] {
     QList<int> rows;
     for (const QModelIndex &i : bandsView_->selectionModel()->selectedRows())
       rows << i.row();
-    bands_->removeBands(rows);
+    service_->removeBands(rows);
     emit edited();
   });
   connect(bands_, &QAbstractItemModel::dataChanged, this,
@@ -272,7 +267,20 @@ ConfigPane::ConfigPane(QWidget *parent) : QWidget(parent) {
     connect(w, &QLineEdit::textChanged, this, &ConfigPane::updateWindowCount);
 
   retranslate();
-  setConfig(fx::Config());
+  // Every edit is the service's; a change made elsewhere (a loaded config,
+  // a case, the other step) is shown.
+  connect(this, &ConfigPane::edited, this, &ConfigPane::push);
+  connect(service_, &api::FeaturesService::changed, this, [this] {
+    if (!pushing_)
+      setConfig(service_->config());
+  });
+  setConfig(service_->config());
+}
+
+void ConfigPane::push() {
+  pushing_ = true;
+  service_->setConfig(config());
+  pushing_ = false;
 }
 
 void ConfigPane::setHeld(bool held) {
@@ -281,17 +289,13 @@ void ConfigPane::setHeld(bool held) {
 }
 
 int ConfigPane::periodDays() const {
-  const std::optional<double> a = fx::parseIsoUtc(from_->text());
-  const std::optional<double> b = fx::parseIsoUtc(to_->text());
-  if (!a || !b || *b <= *a)
-    return 0;
-  return int(std::ceil((*b - *a) / 86400.0));
+  return api::FeaturesService::periodDays(from_->text(), to_->text());
 }
 
 void ConfigPane::updateWindowCount() {
   // As fx::windowStarts counts them in a day without gaps.
   const int win = winSec_->value(), step = stepSec_->value();
-  const int perDay = win > 86400 || step <= 0 ? 0 : (86400 - win) / step + 1;
+  const int perDay = api::FeaturesService::windowsPerDay(win, step);
   const int days = periodDays();
   QString text =
       tr("%1 s windows every %2 s: %n window(s) a day", nullptr, perDay)
@@ -533,12 +537,11 @@ void ConfigPane::retranslate() {
               tr("Computes only the chaotic features (Lyapunov exponents, "
                  "sample entropy and the like) and writes them to a "
                  "separate file, <name>_chaos_features."));
-  ui::setHelp(tau_,
-              tr("The embedding delay: how many samples apart the values "
-                 "are that are combined into one point of the "
-                 "reconstructed state space. In a full run it is "
-                 "calibrated from the data and this is only the starting "
-                 "value."));
+  ui::setHelp(tau_, tr("The embedding delay: how many samples apart the values "
+                       "are that are combined into one point of the "
+                       "reconstructed state space. In a full run it is "
+                       "calibrated from the data and this is only the starting "
+                       "value."));
   ui::setHelp(dim_,
               tr("The embedding dimension: how many delayed values make up "
                  "one point of the reconstructed state space. Calibrated "
@@ -600,17 +603,15 @@ void ConfigPane::retranslate() {
               tr("The time after an earthquake that is excluded at least, "
                  "in seconds. The larger of this and the coda duration "
                  "counts."));
-  ui::setHelp(coda_,
-              tr("Multiplies the estimated coda duration (how long the "
-                 "shaking takes to die down, after Lee) to get the time "
-                 "excluded after an earthquake. Larger excludes more."));
+  ui::setHelp(coda_, tr("Multiplies the estimated coda duration (how long the "
+                        "shaking takes to die down, after Lee) to get the time "
+                        "excluded after an earthquake. Larger excludes more."));
   ui::setHelp(maxWindows_,
               tr("How many quiet, gap-free windows are drawn at random for "
                  "the calibration. More is slower and steadier."));
-  ui::setHelp(loud_,
-              tr("Of the sampled quiet windows, those louder than this "
-                 "factor times the median level are dropped, per "
-                 "component, as probably not quiet after all."));
+  ui::setHelp(loud_, tr("Of the sampled quiet windows, those louder than this "
+                        "factor times the median level are dropped, per "
+                        "component, as probably not quiet after all."));
   ui::setHelp(seed_, tr("Starting value of the random draw of quiet "
                         "windows. The same seed repeats the same "
                         "calibration."));
@@ -627,8 +628,7 @@ void ConfigPane::retranslate() {
          "a sub-folder named after the band. Edit a cell in place.")));
   addBand_->setToolTip(ui::helpText(
       tr("Adds a band row filled with the settings shown above.")));
-  removeBand_->setToolTip(
-      ui::helpText(tr("Removes the selected band row.")));
+  removeBand_->setToolTip(ui::helpText(tr("Removes the selected band row.")));
 }
 
 } // namespace skg

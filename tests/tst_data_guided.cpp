@@ -21,6 +21,7 @@
 #include <memory>
 #include <utility>
 
+#include "api/backend.h"
 #include "core/module.h"
 #include "core/stepstrip.h"
 #include "core/theme.h"
@@ -31,7 +32,6 @@
 #include "study/runs.h"
 #include "study/store.h"
 #include "study/waveindex.h"
-#include <QScopeGuard>
 #include "tdvms/fdsn.h"
 #include "tdvms/guide.h"
 #include "tdvms/ledger.h"
@@ -39,6 +39,7 @@
 #include "tdvms/settings.h"
 #include "tdvms/stationdates.h"
 #include "tools/toolregistry.h"
+#include <QScopeGuard>
 
 using namespace skg;
 using namespace skg::study;
@@ -190,6 +191,7 @@ private:
   std::unique_ptr<ToolRegistry> tools_;
   std::unique_ptr<StudyStore> store_;
   std::unique_ptr<Navigator> nav_;
+  std::unique_ptr<api::Backend> api_;
   AppContext ctx_;
   std::shared_ptr<QStringList> broken_;
   std::shared_ptr<QList<QUrl>> asked_;
@@ -214,6 +216,7 @@ void TstDataGuided::initTestCase() {
 }
 
 void TstDataGuided::init() {
+  api_.reset(); // before the parts it works on
   dir_ = std::make_unique<QTemporaryDir>();
   settings_ = std::make_unique<QSettings>(dir_->filePath("s.ini"),
                                           QSettings::IniFormat);
@@ -225,6 +228,9 @@ void TstDataGuided::init() {
   nav_ = std::make_unique<Navigator>();
   ctx_ = AppContext{jobs_.get(), tools_.get(), settings_.get(), theme_.get(),
                     store_.get(), nav_.get()};
+  api_ = std::make_unique<api::Backend>(
+      api::Backend::Parts{settings_.get(), jobs_.get(), store_.get(), nullptr});
+  ctx_.api = api_.get();
   broken_ = std::make_shared<QStringList>();
   asked_ = std::make_shared<QList<QUrl>>();
   portalFails_ = std::make_shared<QStringList>();
@@ -240,6 +246,7 @@ void TstDataGuided::init() {
 
 void TstDataGuided::cleanup() {
   QTRY_COMPARE_WITH_TIMEOUT(jobs_->runningCount(), 0, 30000);
+  api_.reset();
   store_.reset();
   jobs_.reset();
 }

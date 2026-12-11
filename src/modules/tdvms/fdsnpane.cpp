@@ -16,8 +16,7 @@
 #include <QTableView>
 #include <QVBoxLayout>
 
-#include "jobs/jobmodel.h"
-#include "jobs/taskjob.h"
+#include "api/tdvmsservice.h"
 #include "modules/tdvms/ledgermodel.h"
 #include "tdvms/fdsn.h"
 #include "tdvms/plan.h"
@@ -26,8 +25,8 @@ namespace skg {
 
 using namespace tdvms;
 
-FdsnPane::FdsnPane(JobModel *jobs, QWidget *parent)
-    : QWidget(parent), jobs_(jobs) {
+FdsnPane::FdsnPane(api::TdvmsService *service, QWidget *parent)
+    : QWidget(parent), api_(service) {
   model_ = new LedgerModel(this);
   table_ = new QTableView(this);
   table_->setModel(model_);
@@ -103,9 +102,16 @@ FdsnPane::FdsnPane(JobModel *jobs, QWidget *parent)
           &FdsnPane::defaultsChanged);
   connect(start_, &QDateEdit::dateChanged, this, &FdsnPane::updateButtons);
   connect(end_, &QDateEdit::dateChanged, this, &FdsnPane::updateButtons);
-  connect(stop_, &QPushButton::clicked, this, [this] {
-    if (running_)
-      running_->cancel();
+  connect(stop_, &QPushButton::clicked, api_, &api::TdvmsService::stopFdsn);
+  // The ledger shown was written, or a pull started or ended.
+  connect(api_, &api::TdvmsService::ledgerChanged, this,
+          [this](const QString &ledger) {
+            if (ledger == model_->ledgerPath())
+              reload();
+          });
+  connect(api_, &api::TdvmsService::runChanged, this, [this] {
+    reload();
+    updateButtons();
   });
   retranslate();
   updateButtons();
@@ -141,93 +147,27 @@ QString FdsnPane::service() const { return service_->text().trimmed(); }
 QString FdsnPane::channels() const { return channels_->text().trimmed(); }
 
 QString FdsnPane::blockedReason() const {
-  if (campaign_.ledgerPath.isEmpty())
-    return tr("Choose or create a campaign first: the days are recorded in "
-              "it.");
-  if (normaliseStation(station_->text()).isEmpty())
-    return tr("Give the station code.");
-  if (start_->date() >= end_->date())
-    return tr("The day after the last must be later than the first day.");
-  return {};
+  return api::TdvmsService::fdsnProblem(campaign_.ledgerPath, station_->text(),
+                                        start_->date(), end_->date());
 }
 
+bool FdsnPane::running() const { return api_->runState().fdsn != 0; }
+
 void FdsnPane::start() {
-  if (running_ || !blockedReason().isEmpty())
+  if (running() || !blockedReason().isEmpty())
     return;
-  const QString station = normaliseStation(station_->text());
-  const QString statePath = fdsnStatePath(campaign_),
-                outDir = fdsnDefaultOut(campaign_);
-  const QString network = network_->text().trimmed().toUpper(),
-                channels = channels_->text().trimmed(),
-                service = service_->text().trimmed();
-  const QList<QDate> days = daysBetween(start_->date(), end_->date());
-  FdsnOptions opt;
-  opt.retries = retries_->value();
-  const bool planOnly = planOnly_->isChecked(),
-             retryFailed = retryFailed_->isChecked();
-  QPointer<FdsnPane> self(this);
-  auto *job = new TaskJob(
-      tr("fdsn %1").arg(station), QStringLiteral("tdvms"),
-      tr("%n day(s) of %1 from %2", nullptr, days.size()).arg(station, service),
-      [=](TaskContext &ctx) -> int {
-        Ledger ledger(statePath);
-        const int added =
-            fdsnPlan(ledger, station, days, network, channels, service);
-        int back = fdsnReclaim(ledger);
-        if (retryFailed)
-          back += fdsnRetryFailed(ledger, station);
-        const int adopted = fdsnAdopt(ledger, outDir);
-        const int pending = ledger.inState({QStringLiteral("pending")}).size();
-        ctx.log(tr("%1: %2 day(s) added, %3 already on disk, %4 back to "
-                   "pending; %5 to fetch "
-                   "from %6 into %7")
-                    .arg(statePath)
-                    .arg(added)
-                    .arg(adopted)
-                    .arg(back)
-                    .arg(pending)
-                    .arg(service, outDir));
-        auto refresh = [self] {
-          QMetaObject::invokeMethod(
-              self.data(),
-              [self] {
-                if (self)
-                  self->reload();
-              },
-              Qt::QueuedConnection);
-        };
-        refresh();
-        if (planOnly)
-          return 0;
-        auto http = makeQtHttp();
-        const auto counts = fdsnWork(
-            ledger, outDir, *http, opt,
-            [&](const QString &m) {
-              ctx.log(m);
-              refresh();
-            },
-            [&] { return ctx.cancelled(); },
-            [&](int done, int total) {
-              if (total)
-                ctx.progress(double(done) / total,
-                             QStringLiteral("%1/%2").arg(done).arg(total));
-            });
-        QStringList bits;
-        for (auto it = counts.begin(); it != counts.end(); ++it)
-          bits << QStringLiteral("%1 %2").arg(it.value()).arg(it.key());
-        ctx.log(tr("done: %1").arg(bits.join(", ")));
-        refresh();
-        return 0;
-      });
-  emit fetchStarted(outDir);
-  running_ = jobs_->add(job);
-  connect(running_, &Job::stateChanged, this, [this] {
-    if (running_ && running_->state() != Job::State::Running) {
-      running_ = nullptr;
-      reload();
-      updateButtons();
-    }
-  });
+  api::TdvmsFdsnRequest r;
+  r.station = station_->text();
+  r.network = network_->text();
+  r.channels = channels_->text();
+  r.service = service_->text();
+  r.first = start_->date();
+  r.dayAfterLast = end_->date();
+  r.retries = retries_->value();
+  r.planOnly = planOnly_->isChecked();
+  r.retryFailed = retryFailed_->isChecked();
+  api::Error e;
+  api_->fdsnFetch(campaign_.ledgerPath, r, nullptr, &e);
   updateButtons();
 }
 
@@ -235,8 +175,8 @@ void FdsnPane::updateButtons() {
   const QString why = blockedReason();
   why_->setText(why);
   why_->setVisible(!why.isEmpty());
-  go_->setEnabled(why.isEmpty() && !running_);
-  stop_->setEnabled(running_ != nullptr);
+  go_->setEnabled(why.isEmpty() && !running());
+  stop_->setEnabled(running());
 }
 
 void FdsnPane::changeEvent(QEvent *e) {

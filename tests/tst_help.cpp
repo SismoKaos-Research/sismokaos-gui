@@ -273,7 +273,7 @@ void TstHelp::everyOptionHasHelp() {
     QVERIFY(n >= 3); // which stations, the radius, the magnitude
   }
   {
-    MailboxDialog d(jobs_.get());
+    MailboxDialog d(&ctx_.api->tdvms());
     qInfo() << "mailbox options:"
             << audit(&d, QStringLiteral("mailbox"), &missing);
   }
