@@ -23,6 +23,9 @@ public:
   // Convenience: a ProcessJob for `spec`.
   Job *addProcess(JobSpec spec);
   Job *jobAt(int row) const;
+  // The job with this id (Job::id()), in the table or cleared from it; null
+  // when there is none.
+  Job *jobById(quint64 id) const;
   int rowOf(const Job *job) const;
   int runningCount() const;
   // Jobs that are waiting for their turn (State::Queued).
@@ -49,6 +52,7 @@ private:
 
   QList<Job *> jobs_;
   QList<Job *> cleared_; // out of the table, still owned
+  quint64 nextId_ = 1;
   QTimer tick_; // refreshes the Elapsed column of running jobs
 };
 

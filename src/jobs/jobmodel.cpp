@@ -21,6 +21,7 @@ Job *JobModel::addProcess(JobSpec spec) {
 }
 
 Job *JobModel::add(Job *job) {
+  job->id_ = nextId_++;
   job->setParent(this);
   beginInsertRows({}, jobs_.size(), jobs_.size());
   jobs_ << job;
@@ -184,6 +185,18 @@ void JobModel::rowChanged(const Job *job, int firstCol, int lastCol) {
   if (row < 0)
     return;
   emit dataChanged(index(row, firstCol), index(row, lastCol));
+}
+
+} // namespace skg
+
+namespace skg {
+
+Job *JobModel::jobById(quint64 id) const {
+  for (const QList<Job *> *list : {&jobs_, &cleared_})
+    for (Job *j : *list)
+      if (j->id() == id)
+        return j;
+  return nullptr;
 }
 
 } // namespace skg

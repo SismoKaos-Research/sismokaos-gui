@@ -100,3 +100,13 @@ target_link_libraries(tst_ml_steps PRIVATE skg_core skg_studyui skg_mod_study sk
 # place, Home's cards, a request that does not take the user away.
 skg_test(tst_app_steps tst_app_steps.cpp)
 target_link_libraries(tst_app_steps PRIVATE skg_shell skg_appmodules skg_core skg_studyui Qt6::Widgets Qt6::Network)
+
+# The API (src/api) and its headless host. Each tst_api_* checks every
+# answer and event against the shape the API declares (apitest.h).
+function(skg_api_test name)
+  skg_test(${name} ${ARGN})
+  target_link_libraries(${name} PRIVATE skg_api)
+  target_compile_definitions(${name} PRIVATE SKG_CORE="$<TARGET_FILE:skg-core>")
+  add_dependencies(${name} skg-core)
+endfunction()
+skg_api_test(tst_api_core tst_api_core.cpp)

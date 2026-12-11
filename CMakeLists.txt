@@ -34,6 +34,9 @@ target_compile_options(skg_warnings INTERFACE
 #   ayzek   the launcher logic for the bundled ayzek (not a port; third_party/)
 #   cbi     the catalog-based indicators port
 #   study   studies: cases, recipes, the layout of runs, the comparison
+#   api     the logic and state of the work as services, reachable as C++
+#           and as JSON (docs/API.md); no Widgets at or below it
+#   server  skg-core, the headless host of the API (JSON-RPC over stdio)
 #   core    the Module interface, AppContext, registry, language switching
 #   modules/<name>  one GUI module (a tab) per directory
 #   app     the main window and main()
@@ -48,6 +51,8 @@ add_subdirectory(src/sfc)
 add_subdirectory(src/ayzek)
 add_subdirectory(src/cbi)
 add_subdirectory(src/study)
+add_subdirectory(src/api)
+add_subdirectory(src/server)
 add_subdirectory(src/core)
 add_subdirectory(src/studyui)
 add_subdirectory(src/modules)
@@ -79,3 +84,7 @@ endif()
 
 enable_testing()
 add_subdirectory(tests)
+
+# The API and its headless host link no Widgets (docs/API.md).
+include(cmake/NoWidgets.cmake)
+skg_check_no_widgets(skg_api skg-core)

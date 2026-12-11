@@ -24,6 +24,9 @@ public:
 
   const QString &name() const { return name_; }
   const QString &tool() const { return tool_; }
+  // Unique in the session, never reused (also after clearFinished()): how
+  // the API and its clients name a job. 0 until the job model takes it.
+  quint64 id() const { return id_; }
   State state() const { return state_; }
   // Exit code of the work: 0 success, >0 failure, -1 abnormal end.
   int exitCode() const { return exitCode_; }
@@ -56,6 +59,8 @@ protected:
 private:
   QString name_;
   QString tool_;
+  quint64 id_ = 0;
+  friend class JobModel; // sets id_
   QStringList log_;
   QElapsedTimer timer_;
   QDateTime startedAt_;

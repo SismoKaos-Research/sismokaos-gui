@@ -1,0 +1,316 @@
+#include "api/dispatcher.h"
+
+#include <QCoreApplication>
+#include <QEventLoop>
+#include <QJsonArray>
+#include <QTimer>
+#include <QtLogging>
+
+#include <memory>
+
+namespace skg::api {
+
+Dispatcher::Dispatcher(QObject *parent) : QObject(parent) {
+  add({QStringLiteral("rpc.describe"),
+       QStringLiteral("Every method, event and type of the API, with its "
+                      "shape in TypeScript notation."),
+       QStringLiteral("{}"),
+       QStringLiteral("{ methods: { name: string; summary: string; params: "
+                      "string; result: string }[]; events: { name: string; "
+                      "summary: string; payload: string }[]; types: { name: "
+                      "string; summary: string; definition: string }[] }")},
+      [this](const QJsonObject &) { return describe(); });
+}
+
+void Dispatcher::add(const MethodInfo &info, Sync handler) {
+  addAsync(info, [h = std::move(handler)](const QJsonObject &p, Done done) {
+    done(h(p));
+  });
+}
+
+void Dispatcher::addAsync(const MethodInfo &info, Async handler) {
+  Q_ASSERT(!methods_.contains(info.name));
+  if (!methods_.contains(info.name))
+    order_ << info.name;
+  methods_.insert(info.name, Method{info, std::move(handler)});
+}
+
+void Dispatcher::addEvent(const EventInfo &info) { events_ << info; }
+
+void Dispatcher::addType(const TypeInfo &info) { types_ << info; }
+
+bool Dispatcher::hasMethod(const QString &name) const {
+  return methods_.contains(name);
+}
+
+QList<MethodInfo> Dispatcher::methods() const {
+  QList<MethodInfo> out;
+  for (const QString &n : order_)
+    out << methods_.value(n).info;
+  return out;
+}
+
+QList<EventInfo> Dispatcher::events() const { return events_; }
+
+QList<TypeInfo> Dispatcher::types() const { return types_; }
+
+void Dispatcher::call(const QString &method, const QJsonObject &params,
+                      Done done) {
+  const auto it = methods_.constFind(method);
+  if (it == methods_.cend()) {
+    done(Result::fail(errors::kUnknownMethod,
+                      QCoreApplication::translate("skg::api::Dispatcher",
+                                                  "There is no method %1.")
+                          .arg(method)));
+    return;
+  }
+  // A handler answers once; a second answer (a bug) is dropped.
+  auto answered = std::make_shared<bool>(false);
+  it->handler(params, [done = std::move(done), answered](const Result &r) {
+    if (*answered)
+      return;
+    *answered = true;
+    done(r);
+  });
+}
+
+Result Dispatcher::callAndWait(const QString &method, const QJsonObject &params,
+                               int timeoutMs) {
+  auto result = std::make_shared<std::optional<Result>>();
+  QEventLoop loop;
+  call(method, params, [result, &loop](const Result &r) {
+    *result = r;
+    loop.quit();
+  });
+  if (!result->has_value()) {
+    QTimer::singleShot(timeoutMs, &loop, &QEventLoop::quit);
+    loop.exec();
+  }
+  if (!result->has_value())
+    return Result::fail(QStringLiteral("rpc.timeout"),
+                        QStringLiteral("%1 did not answer within %2 ms")
+                            .arg(method)
+                            .arg(timeoutMs));
+  return **result;
+}
+
+void Dispatcher::emitEvent(const QString &name, const QJsonObject &payload) {
+  bool declared = false;
+  for (const EventInfo &e : std::as_const(events_))
+    if (e.name == name) {
+      declared = true;
+      break;
+    }
+  if (!declared) {
+    ++undeclared_;
+    qWarning("api: event %s is not declared", qPrintable(name));
+  }
+  emit eventEmitted(name, payload);
+}
+
+QJsonObject Dispatcher::describe() const {
+  QJsonArray ms, es, ts;
+  for (const MethodInfo &m : methods())
+    ms.append(QJsonObject{{QStringLiteral("name"), m.name},
+                          {QStringLiteral("summary"), m.summary},
+                          {QStringLiteral("params"), m.params},
+                          {QStringLiteral("result"), m.result}});
+  for (const EventInfo &e : events_)
+    es.append(QJsonObject{{QStringLiteral("name"), e.name},
+                          {QStringLiteral("summary"), e.summary},
+                          {QStringLiteral("payload"), e.payload}});
+  for (const TypeInfo &t : types_)
+    ts.append(QJsonObject{{QStringLiteral("name"), t.name},
+                          {QStringLiteral("summary"), t.summary},
+                          {QStringLiteral("definition"), t.definition}});
+  return QJsonObject{{QStringLiteral("methods"), ms},
+                     {QStringLiteral("events"), es},
+                     {QStringLiteral("types"), ts}};
+}
+
+namespace {
+QString comment(const QString &summary, const QString &indent) {
+  if (summary.isEmpty())
+    return {};
+  return indent + QStringLiteral("/** ") + summary + QStringLiteral(" */\n");
+}
+} // namespace
+
+QString Dispatcher::typescript() const {
+  QString out = QStringLiteral(
+      "// The sismokaos-gui API, as declared by the C++ services.\n"
+      "// Generated by `skg-core --typescript`; do not edit.\n"
+      "// Reach it with JSON-RPC 2.0 over skg-core's stdin and stdout (one\n"
+      "// message per line); events arrive as the notification \"event\"\n"
+      "// with params { name, payload }. See docs/API.md.\n\n");
+  out += QStringLiteral("export interface ApiError {\n  code: string;\n  "
+                        "message: string;\n  details?: Record<string, "
+                        "unknown>;\n}\n\n");
+  for (const TypeInfo &t : types_) {
+    out += comment(t.summary, {});
+    if (t.definition.trimmed().startsWith(QLatin1Char('{')))
+      out += QStringLiteral("export interface %1 %2\n\n")
+                 .arg(t.name, t.definition.trimmed());
+    else
+      out += QStringLiteral("export type %1 = %2;\n\n")
+                 .arg(t.name, t.definition.trimmed());
+  }
+  out += QStringLiteral("export interface Methods {\n");
+  for (const MethodInfo &m : methods()) {
+    out += comment(m.summary, QStringLiteral("  "));
+    out += QStringLiteral("  \"%1\": { params: %2; result: %3 };\n")
+               .arg(m.name, m.params, m.result);
+  }
+  out += QStringLiteral("}\n\nexport interface Events {\n");
+  for (const EventInfo &e : events_) {
+    out += comment(e.summary, QStringLiteral("  "));
+    out += QStringLiteral("  \"%1\": %2;\n").arg(e.name, e.payload);
+  }
+  out += QStringLiteral("}\n\n"
+                        "export type MethodName = keyof Methods;\n"
+                        "export type EventName = keyof Events;\n");
+  return out;
+}
+
+namespace {
+
+// `text` split at the top level (outside {}, [], (), <>) by any of `seps`.
+QStringList splitTop(const QString &text, const QString &seps) {
+  QStringList parts;
+  int depth = 0;
+  QString cur;
+  for (const QChar c : text) {
+    if (c == QLatin1Char('{') || c == QLatin1Char('[') ||
+        c == QLatin1Char('(') || c == QLatin1Char('<'))
+      ++depth;
+    else if (c == QLatin1Char('}') || c == QLatin1Char(']') ||
+             c == QLatin1Char(')') || c == QLatin1Char('>'))
+      --depth;
+    if (depth == 0 && seps.contains(c)) {
+      parts << cur;
+      cur.clear();
+    } else {
+      cur += c;
+    }
+  }
+  parts << cur;
+  return parts;
+}
+
+} // namespace
+
+QList<FieldInfo> objectFields(const QString &definition) {
+  const QString d = definition.trimmed();
+  if (!d.startsWith(QLatin1Char('{')) || !d.endsWith(QLatin1Char('}')))
+    return {};
+  QList<FieldInfo> out;
+  for (QString p : splitTop(d.mid(1, d.size() - 2), QStringLiteral(";,"))) {
+    p = p.trimmed();
+    // Drop a leading /** comment */.
+    while (p.startsWith(QStringLiteral("/*"))) {
+      const qsizetype end = p.indexOf(QStringLiteral("*/"));
+      if (end < 0)
+        break;
+      p = p.mid(end + 2).trimmed();
+    }
+    const qsizetype colon = p.indexOf(QLatin1Char(':'));
+    if (colon <= 0)
+      continue;
+    QString name = p.left(colon).trimmed();
+    FieldInfo f;
+    if (name.endsWith(QLatin1Char('?'))) {
+      f.optional = true;
+      name.chop(1);
+    }
+    if (name.startsWith(QLatin1Char('"')) && name.endsWith(QLatin1Char('"')))
+      name = name.mid(1, name.size() - 2);
+    f.name = name;
+    f.type = p.mid(colon + 1).trimmed();
+    out << f;
+  }
+  return out;
+}
+
+QString Dispatcher::definitionOf(const QString &type) const {
+  for (const TypeInfo &t : types_)
+    if (t.name == type)
+      return t.definition;
+  return {};
+}
+
+void Dispatcher::checkValue(const QString &typeText, const QJsonValue &value,
+                            const QString &path, int depth,
+                            QStringList *problems) const {
+  if (depth > 16)
+    return;
+  QString t = typeText.trimmed();
+  // "X | null": null is fine, otherwise check X. Other unions are not
+  // looked into.
+  const QStringList alternatives = splitTop(t, QStringLiteral("|"));
+  if (alternatives.size() > 1) {
+    QStringList rest;
+    for (const QString &a : alternatives)
+      if (a.trimmed() != QStringLiteral("null"))
+        rest << a.trimmed();
+    if (value.isNull() && rest.size() < alternatives.size())
+      return;
+    if (rest.size() != 1)
+      return;
+    t = rest.first();
+  }
+  if (t.endsWith(QStringLiteral("[]"))) {
+    if (!value.isArray()) {
+      *problems << QStringLiteral("%1: expected a list").arg(path);
+      return;
+    }
+    const QString element = t.left(t.size() - 2);
+    const QJsonArray a = value.toArray();
+    for (qsizetype i = 0; i < a.size(); ++i)
+      checkValue(element, a.at(i), QStringLiteral("%1[%2]").arg(path).arg(i),
+                 depth + 1, problems);
+    return;
+  }
+  QString definition = t;
+  if (!t.startsWith(QLatin1Char('{'))) {
+    definition = definitionOf(t);
+    if (definition.isEmpty())
+      return; // string, number, Record<…>, a literal: not looked into
+  }
+  const QList<FieldInfo> fields = objectFields(definition);
+  if (fields.isEmpty()) {
+    if (definition != t) // an alias of another type
+      checkValue(definition, value, path, depth + 1, problems);
+    return;
+  }
+  if (!value.isObject()) {
+    *problems << QStringLiteral("%1: expected an object").arg(path);
+    return;
+  }
+  const QJsonObject o = value.toObject();
+  QStringList declared;
+  for (const FieldInfo &f : fields) {
+    declared << f.name;
+    const QString at = QStringLiteral("%1.%2").arg(path, f.name);
+    if (!o.contains(f.name)) {
+      if (!f.optional)
+        *problems << QStringLiteral("%1: missing").arg(at);
+      continue;
+    }
+    checkValue(f.type, o.value(f.name), at, depth + 1, problems);
+  }
+  for (auto it = o.constBegin(); it != o.constEnd(); ++it)
+    if (!declared.contains(it.key()))
+      *problems << QStringLiteral("%1.%2: not declared").arg(path, it.key());
+}
+
+QStringList Dispatcher::shapeProblems(const QString &type,
+                                      const QJsonValue &value) const {
+  if (definitionOf(type).isEmpty() && !type.contains(QLatin1Char('{')) &&
+      !type.endsWith(QStringLiteral("[]")))
+    return {QStringLiteral("%1: no such type").arg(type)};
+  QStringList problems;
+  checkValue(type, value, type, 0, &problems);
+  return problems;
+}
+
+} // namespace skg::api

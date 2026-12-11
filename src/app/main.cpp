@@ -10,6 +10,7 @@
 #include <QSettings>
 #include <memory>
 
+#include "api/backend.h"
 #include "app/appmodules.h"
 #include "app/diagnostics.h"
 #include "app/mainwindow.h"
@@ -82,8 +83,11 @@ int main(int argc, char *argv[]) {
   WorkQueue queue;
   // The case every page works on; made before the pages, which follow it.
   auto *active = new study::ActiveCase(&studies);
+  // The logic and state of the work, as services the pages call (and
+  // skg-core serves to other front ends).
+  api::Backend backend({&settings, &jobs, &studies, active});
   AppContext ctx{&jobs, &tools, &settings, &theme,
-                 &studies, &nav, &queue, active};
+                 &studies, &nav, &queue, active, &backend};
 
   // The modules (app/appmodules.cpp; a new module is one more line there).
   ModuleRegistry modules;

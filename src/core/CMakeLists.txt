@@ -62,7 +62,7 @@ if(SKG_QT_QM)
     BASE "${CMAKE_CURRENT_BINARY_DIR}/qt-i18n" FILES ${SKG_QT_QM})
 endif()
 target_include_directories(skg_core PUBLIC ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(skg_core PUBLIC Qt6::Core Qt6::Widgets Qt6::Svg skg_jobs skg_tools
+target_link_libraries(skg_core PUBLIC Qt6::Core Qt6::Widgets Qt6::Svg skg_jobs skg_jobsui skg_tools
                                 PRIVATE skg_warnings)
 list(APPEND SKG_TRANSLATED_TARGETS skg_core)
 set(SKG_TRANSLATED_TARGETS ${SKG_TRANSLATED_TARGETS} PARENT_SCOPE)

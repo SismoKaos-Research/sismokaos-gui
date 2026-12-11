@@ -54,6 +54,9 @@ namespace skg {
 class JobModel;
 class ToolRegistry;
 class Theme;
+namespace api {
+class Backend;
+} // namespace api
 namespace study {
 class StudyStore;
 class ActiveCase;
@@ -166,6 +169,11 @@ struct AppContext {
   // and the tool pages' study bars (study/activecase.h). May be null in
   // tests; ActiveCase::of(study) finds it from the store as well.
   study::ActiveCase *active = nullptr;
+  // The application's logic and state as services (api/backend.h): what a
+  // page asks of the study, the runs, the catalogue, … goes through it, so
+  // that another front end can do the same through skg-core. May be null in
+  // tests that make none.
+  api::Backend *api = nullptr;
 };
 
 // One tab of a page.
