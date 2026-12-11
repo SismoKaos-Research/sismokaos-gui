@@ -51,6 +51,16 @@ struct TypeInfo {
   QString summary;
 };
 
+// A part of the API: the methods and events whose names start with `name.`
+// ("cases.add"; events may use the singular, "job.changed" for "jobs"),
+// and the types whose names start with its title-cased name ("Cases…",
+// "Case"). Only for the reference (markdown()).
+struct AreaInfo {
+  QString name;    // "cases"
+  QString title;   // "Cases and study inputs"
+  QString summary; // a sentence or two
+};
+
 class Dispatcher : public QObject {
   Q_OBJECT
 public:
@@ -68,11 +78,15 @@ public:
   void addAsync(const MethodInfo &info, Async handler);
   void addEvent(const EventInfo &info);
   void addType(const TypeInfo &info);
+  void addArea(const AreaInfo &info);
 
   bool hasMethod(const QString &name) const;
   QList<MethodInfo> methods() const;
   QList<EventInfo> events() const;
   QList<TypeInfo> types() const;
+  QList<AreaInfo> areas() const;
+  // The area a method or event belongs to, or empty.
+  QString areaOf(const QString &name) const;
 
   // Calls `method`; `done` gets the answer, possibly before call() returns.
   // An unknown method answers rpc.unknownMethod.
@@ -91,6 +105,9 @@ public:
   // TypeScript declaration file.
   QJsonObject describe() const;
   QString typescript() const;
+  // The same as a reference for people, in Markdown: the areas in their
+  // order, each with its methods, events and types (docs/api-reference.md).
+  QString markdown() const;
 
   // The problems of `value` as `type` (a declared type's name, or any
   // declaration: "Case[]", "{ id: number }"): fields the declaration
@@ -115,6 +132,7 @@ private:
   QStringList order_; // methods in the order added
   QList<EventInfo> events_;
   QList<TypeInfo> types_;
+  QList<AreaInfo> areas_;
   int undeclared_ = 0;
 };
 

@@ -141,11 +141,15 @@ private slots:
     QVERIFY(!d.shapeProblems(QStringLiteral("Job[]"), job).isEmpty());
     QCOMPARE(d.shapeProblems(QStringLiteral("NoSuchType"), job).size(), 1);
     // Primitives, "X | null" and Record<…> are fine as a whole result.
-    QCOMPARE(d.shapeProblems(QStringLiteral("string"), QJsonValue(QStringLiteral("x"))), QStringList());
-    QCOMPARE(d.shapeProblems(QStringLiteral("Job | null"), QJsonValue()), QStringList());
+    QCOMPARE(d.shapeProblems(QStringLiteral("string"),
+                             QJsonValue(QStringLiteral("x"))),
+             QStringList());
+    QCOMPARE(d.shapeProblems(QStringLiteral("Job | null"), QJsonValue()),
+             QStringList());
     QCOMPARE(d.shapeProblems(QStringLiteral("Job | null"), job), QStringList());
     QVERIFY(!d.shapeProblems(QStringLiteral("Job | null"), bad).isEmpty());
-    QCOMPARE(d.shapeProblems(QStringLiteral("Record<string, unknown>"), job), QStringList());
+    QCOMPARE(d.shapeProblems(QStringLiteral("Record<string, unknown>"), job),
+             QStringList());
   }
 
   void paramsAndErrors() {
@@ -358,17 +362,41 @@ private slots:
     QVERIFY(sent.last()["result"].isNull());
   }
 
-  // docs/api.d.ts is what the services declare, for a front end written in
-  // TypeScript to compile against.
-  void typescriptFileIsCurrent() {
+  // docs/api.d.ts (for a front end written in TypeScript to compile
+  // against) and docs/api-reference.md (for people) are what the services
+  // declare.
+  void generatedDocsAreCurrent_data() {
+    QTest::addColumn<QString>("file");
+    QTest::newRow("api.d.ts") << QStringLiteral("api.d.ts");
+    QTest::newRow("api-reference.md") << QStringLiteral("api-reference.md");
+  }
+  void generatedDocsAreCurrent() {
+    QFETCH(QString, file);
     ApiFixture fx;
-    QFile f(QStringLiteral(SKG_SOURCE_DIR "/docs/api.d.ts"));
+    QFile f(QStringLiteral(SKG_SOURCE_DIR "/docs/") + file);
     QVERIFY2(f.open(QIODevice::ReadOnly),
-             "docs/api.d.ts is missing: cmake --build <build dir> --target "
-             "api_typescript");
-    QVERIFY2(QString::fromUtf8(f.readAll()) == fx.d().typescript(),
-             "docs/api.d.ts is out of date: cmake --build <build dir> --target "
-             "api_typescript");
+             qPrintable(QStringLiteral("docs/%1 is missing: cmake --build "
+                                       "<build dir> --target api_docs")
+                            .arg(file)));
+    const QString now = file.endsWith(QStringLiteral(".md"))
+                            ? fx.d().markdown()
+                            : fx.d().typescript();
+    QVERIFY2(QString::fromUtf8(f.readAll()) == now,
+             qPrintable(QStringLiteral("docs/%1 is out of date: cmake --build "
+                                       "<build dir> --target api_docs")
+                            .arg(file)));
+  }
+
+  // Every method and event is in an area the reference lists.
+  void everythingHasAnArea() {
+    ApiFixture fx;
+    for (const api::MethodInfo &m : fx.d().methods())
+      QVERIFY2(!fx.d().areaOf(m.name).isEmpty(),
+               qPrintable(m.name + QStringLiteral(": no area (Backend's "
+                                                  "declareAreas)")));
+    for (const api::EventInfo &e : fx.d().events())
+      QVERIFY2(!fx.d().areaOf(e.name).isEmpty(),
+               qPrintable(e.name + QStringLiteral(": no area")));
   }
 
   void headlessHost() {

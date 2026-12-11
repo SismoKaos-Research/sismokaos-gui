@@ -7,15 +7,16 @@
 //   skg-core [--settings file.ini]   serve
 //   skg-core --typescript            print the API's TypeScript declarations
 //   skg-core --describe              print the API as JSON
-//   … --output file                  write either to a file instead
+//   skg-core --markdown              print the API reference (Markdown)
+//   … --output file                  write any of these to a file instead
 //
 // It is a QGuiApplication on the offscreen platform (no display needed), so
 // the libraries can draw their figures to files.
 #include <QCommandLineParser>
+#include <QFile>
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QLocale>
-#include <QFile>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QThread>
@@ -92,17 +93,22 @@ int main(int argc, char *argv[]) {
                                 "exit.")});
   cli.addOption({QStringLiteral("describe"),
                  QStringLiteral("Print the API as JSON and exit.")});
+  cli.addOption({QStringLiteral("markdown"),
+                 QStringLiteral("Print the API reference in Markdown and "
+                                "exit.")});
   cli.addOption({QStringLiteral("output"),
-                 QStringLiteral("With --typescript or --describe: write to this "
-                                "file instead of stdout."),
+                 QStringLiteral("With --typescript, --describe or --markdown: "
+                                "write to this file instead of stdout."),
                  QStringLiteral("file")});
   cli.process(app);
 
   const bool describeOnly = cli.isSet(QStringLiteral("typescript")) ||
-                            cli.isSet(QStringLiteral("describe"));
+                            cli.isSet(QStringLiteral("describe")) ||
+                            cli.isSet(QStringLiteral("markdown"));
   // Describing the API reads no settings of the user's: a throwaway file.
   QTemporaryDir scratch;
-  const bool ownSettings = cli.isSet(QStringLiteral("settings")) || describeOnly;
+  const bool ownSettings =
+      cli.isSet(QStringLiteral("settings")) || describeOnly;
   const QString settingsFile =
       cli.isSet(QStringLiteral("settings"))
           ? cli.value(QStringLiteral("settings"))
@@ -121,8 +127,9 @@ int main(int argc, char *argv[]) {
 
   if (describeOnly) {
     const QByteArray text =
-        cli.isSet(QStringLiteral("typescript"))
-            ? d.typescript().toUtf8()
+        cli.isSet(QStringLiteral("typescript")) ? d.typescript().toUtf8()
+        : cli.isSet(QStringLiteral("markdown"))
+            ? d.markdown().toUtf8()
             : QJsonDocument(d.describe()).toJson(QJsonDocument::Indented);
     if (!cli.isSet(QStringLiteral("output"))) {
       writeLine(text);

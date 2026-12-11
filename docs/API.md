@@ -157,10 +157,16 @@ skg-core speaks the language chosen in the settings (the window's, or those
 of `--settings`); `settings.setLanguage` switches it while it runs. Not done
 yet: skg-core is not packaged with releases.
 
-## The contract as TypeScript
+## The reference and the TypeScript
 
-`docs/api.d.ts` is every method, event and type, generated from the
-declarations: `cmake --build <build dir> --target api_typescript` writes it
-again, and `tst_api_core` fails while it is out of date. A TypeScript front
-end compiles against it (`Methods["study.open"]["params"]`,
-`Events["job.changed"]`).
+Two files are generated from the declarations, so they always say what the
+code does:
+
+- [`docs/api-reference.md`](api-reference.md): every method, event and type,
+  area by area, for people.
+- `docs/api.d.ts`: the same as TypeScript, for a front end to compile against
+  (`Methods["study.open"]["params"]`, `Events["job.changed"]`).
+
+`cmake --build <build dir> --target api_docs` writes both again, and
+`tst_api_core` fails while either is out of date. A new area of methods gets
+its title and summary in `declareAreas()` (`api/backend.cpp`).

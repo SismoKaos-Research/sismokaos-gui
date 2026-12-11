@@ -28,6 +28,61 @@ struct Backend::Owned {
 };
 
 namespace {
+
+// The parts of the API as the reference lists them (Dispatcher::markdown).
+void declareAreas(Dispatcher &d) {
+  const auto area = [&d](const char *name, const char *title,
+                         const char *summary) {
+    d.addArea({QString::fromLatin1(name), QString::fromUtf8(title),
+               QString::fromUtf8(summary)});
+  };
+  area("rpc", "The API itself",
+       "The whole contract, as `skg-core --describe` gives it.");
+  area("jobs", "Jobs",
+       "The long work of this session: tool runs, downloads, scans. Every "
+       "method that starts work answers with its `jobId`; follow it with "
+       "the `job.*` events, stop it with `jobs.cancel`.");
+  area("study", "The open study",
+       "Opening, creating, closing and reading again a study folder. A study "
+       "is open in one process at a time (`study.locked`).");
+  area("active", "The active case",
+       "The case and station every page works on.");
+  area("cases", "Cases and study inputs",
+       "The earthquakes (and reference dates) the study analyses, their "
+       "stations, the waveform scan, and the study's inputs: catalogue, "
+       "station list, waveform folders.");
+  area("recipes", "Recipes",
+       "A tool's settings, run the same way on every case.");
+  area("runs", "Runs",
+       "The matrix of every recipe on every case (and station), the queue, "
+       "the runs and their logs.");
+  area("catalog", "Earthquake catalogue",
+       "Reading a catalogue, the filter, the kept events, labels, the grid, "
+       "sub-regions and the figures drawn from it.");
+  area("map", "Map",
+       "Earthquakes and stations for the map and its time slider, picks and "
+       "areas.");
+  area("indicators", "Seismicity indicators",
+       "The catalogue-based indicators: settings, runs, results.");
+  area("tdvms", "Getting waveforms",
+       "TDVMS campaigns and the request ledger, FDSN downloads, coverage, "
+       "and the guide that gets a case's missing waveforms.");
+  area("features", "Feature extraction",
+       "Filtering, windowing and chaos features: settings, preview, runs, "
+       "result tables.");
+  area("classification", "Machine learning",
+       "The dataset and its classes, the models, tuning, runs and "
+       "experiments.");
+  area("compare", "Comparison across cases",
+       "One recipe's results across cases: scores and series.");
+  area("home", "Home", "The overview of the open study and the next step.");
+  area("settings", "Settings",
+       "The application's settings, its language and the external tools.");
+  area("app", "The application", "Version, diagnostics and the update check.");
+  area("earlyWarning", "Early warning",
+       "The bundled ayzek: its form, running it, the events it reports.");
+}
+
 Backend::Parts completed(Backend::Parts p) {
   Q_ASSERT(p.settings && p.jobs && p.study);
   if (!p.active)
@@ -57,6 +112,7 @@ Backend::Backend(const Parts &parts, QObject *parent)
   earlyWarning_ = new EarlyWarningService(*this);
 
   declareTypes(*dispatcher_);
+  declareAreas(*dispatcher_);
   for (Service *s : std::initializer_list<Service *>{
            jobs_, study_, cases_, runs_, catalog_, map_, indicators_, tdvms_,
            features_, classification_, compare_, home_, settings_,
