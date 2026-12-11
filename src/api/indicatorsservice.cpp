@@ -1046,13 +1046,13 @@ void IndicatorsService::install(Dispatcher &d) {
   d.add({s("indicators.recipeSettings"),
          s("The settings as a study recipe's; indicators.notMonths when the "
            "window or the step is not in months."),
-         s("{}"), s("Record<string, unknown>")},
+         s("{}"), s("{ settings: Record<string, unknown> }")},
         [this](const QJsonObject &) -> Result {
           QString error;
           const QVariantMap m = recipeSettings(&error);
           if (m.isEmpty())
             return Result::fail(s("indicators.notMonths"), error);
-          return jsonMap(m);
+          return QJsonObject{{s("settings"), jsonMap(m)}};
         });
   d.add({s("indicators.describe"),
          s("Reads the catalogue, applies the selection and reports the "
@@ -1131,11 +1131,11 @@ void IndicatorsService::install(Dispatcher &d) {
           return Result();
         });
   d.add({s("indicators.result"), s("The run folder shown, or null."), s("{}"),
-         s("IndicatorsResult | null")},
+         s("{ result: IndicatorsResult | null }")},
         [this](const QJsonObject &) -> Result {
-          if (shown_.dir.isEmpty())
-            return QJsonValue();
-          return shownJson();
+          return QJsonObject{{s("result"), shown_.dir.isEmpty()
+                                               ? QJsonValue()
+                                               : QJsonValue(shownJson())}};
         });
   d.add({s("indicators.table"), s("The shown run's window table."), s("{}"),
          s("IndicatorsTable")},

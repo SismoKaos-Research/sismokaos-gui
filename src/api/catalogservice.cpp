@@ -561,15 +561,18 @@ CatalogService::Choice CatalogService::savedChoice() const {
   return c;
 }
 
+void CatalogService::saveChoice(const Choice &c) const {
+  QSettings *st = backend().qsettings();
+  st->setValue(key("catalogSource"), int(c.source));
+  st->setValue(key("catalog"), c.path.trimmed());
+  st->setValue(key("catalogTz"), c.utcOffsetHours);
+}
+
 void CatalogService::choose(const Choice &c, bool rememberIt) {
   choice_ = c;
   hasChoice_ = true;
-  if (rememberIt) {
-    QSettings *st = backend().qsettings();
-    st->setValue(key("catalogSource"), int(c.source));
-    st->setValue(key("catalog"), c.path.trimmed());
-    st->setValue(key("catalogTz"), c.utcOffsetHours);
-  }
+  if (rememberIt)
+    saveChoice(c);
   if (wanted_)
     load(choice_, false, false);
 }
@@ -591,7 +594,7 @@ quint64 CatalogService::open(const Choice &c, bool rememberIt, bool force,
   choice_ = c;
   hasChoice_ = true;
   if (rememberIt)
-    choose(c, true);
+    saveChoice(c);
   return load(c, wait, force);
 }
 
@@ -1627,8 +1630,8 @@ quint64 CatalogService::buildGrid(const QStringList &paths,
 }
 
 bool CatalogService::saveGrid(const QString &path, Error *error) const {
-  const QImage img(grid_.path);
-  if (grid_.path.isEmpty() || img.isNull())
+  const QImage img = grid_.path.isEmpty() ? QImage() : QImage(grid_.path);
+  if (img.isNull())
     return fail(error, s("catalog.noGrid"), tr("No grid has been built yet."));
   if (!img.save(path))
     return fail(error, s("catalog.writeFailed"),
@@ -2570,15 +2573,16 @@ void CatalogService::install(Dispatcher &d) {
           return QJsonObject{{s("jobId"), double(id)}};
         });
   d.add({s("catalog.grid"), s("The last comparison grid built, or null."),
-         s("{}"), s("CatalogGrid | null")},
+         s("{}"), s("{ grid: CatalogGrid | null }")},
         [this](const QJsonObject &) -> Result {
           if (grid_.path.isEmpty())
-            return QJsonValue();
-          return QJsonObject{{s("path"), grid_.path},
-                             {s("width"), grid_.size.width()},
-                             {s("height"), grid_.size.height()},
-                             {s("stations"), grid_.stations},
-                             {s("days"), grid_.days}};
+            return QJsonObject{{s("grid"), QJsonValue()}};
+          return QJsonObject{
+              {s("grid"), QJsonObject{{s("path"), grid_.path},
+                                      {s("width"), grid_.size.width()},
+                                      {s("height"), grid_.size.height()},
+                                      {s("stations"), grid_.stations},
+                                      {s("days"), grid_.days}}}};
         });
   d.add({s("catalog.saveGrid"), s("Saves the last grid as a PNG."),
          s("{ path: string }"), s("null")},

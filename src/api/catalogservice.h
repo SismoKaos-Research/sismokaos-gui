@@ -389,6 +389,7 @@ private:
   void changed();
   void stationChangedNow();
   void saveFilter() const;
+  void saveChoice(const Choice &c) const;
   bool regionOptions(const RegionsSettings &s, analysis::RegionRunOptions *o,
                      std::shared_ptr<const std::vector<analysis::Event>> *sel,
                      QString *error);
