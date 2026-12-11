@@ -38,6 +38,8 @@
 #include <climits>
 #include <cmath>
 
+#include "api/backend.h"
+#include "api/classificationservice.h"
 #include "core/card.h"
 #include "core/stattile.h"
 #include "core/stepstrip.h"
@@ -110,27 +112,11 @@ QWidget *inRow(QWidget *parent, std::initializer_list<QWidget *> widgets) {
   return w;
 }
 
-// The days of one class in training, validation and test, as sfc's split
-// draws them (sfc/split.cpp): validation and training each at least one.
-struct DaySplit {
-  int train = 0, val = 0, test = 0;
-};
-DaySplit splitDays(int n, double train, double val) {
-  DaySplit d;
-  if (n <= 0)
-    return d;
-  d.val = std::max(1, int(std::lround(n * val)));
-  d.train = std::max(1, int(std::lround(n * train)));
-  d.test = std::max(0, n - d.train - d.val);
-  return d;
-}
-
 } // namespace
 
 // -------------------------------------------------------------- the base
 
-MlStep::MlStep(ClassificationController *c, QWidget *parent)
-    : QWidget(parent), c_(c) {
+MlStep::MlStep(MlFields *c, QWidget *parent) : QWidget(parent), c_(c) {
   strip_ = new StepStrip(this);
   auto *layout = new QVBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
@@ -140,7 +126,7 @@ MlStep::MlStep(ClassificationController *c, QWidget *parent)
   body_->setContentsMargins(0, 0, 0, 0);
   body_->setSpacing(12);
   layout->addLayout(body_, 1);
-  connect(c_, &ClassificationController::cellsChanged, this,
+  connect(&service(), &api::ClassificationService::cellChanged, this,
           &MlStep::updateCells);
 }
 
@@ -194,22 +180,23 @@ void MlStep::retranslateCommon() {
 void MlStep::updateCells() {
   if (!isVisible())
     return;
-  Pill::Kind kind = Pill::Kind::Missing;
-  const QString status = c_->cellStatus(&kind);
+  const api::ClassificationCell cell = service().cell();
+  const Pill::Kind kind =
+      cell.state == QLatin1String("done")     ? Pill::Kind::Ok
+      : cell.state == QLatin1String("stale")  ? Pill::Kind::Stale
+      : cell.state == QLatin1String("failed") ? Pill::Kind::Failed
+                                              : Pill::Kind::Missing;
   if (ContextBar *bar = ContextBar::forWidget(this))
-    bar->setStatus(status, kind);
+    bar->setStatus(cell.text, kind);
   // The study's buttons while its inputs are used; behind the "without a
   // study" switch the hand-made project is run instead.
-  const bool study = c_->usingStudy() &&
-                     !c_->recipeId().isEmpty() && c_->ctx().nav;
-  const int todo = study ? c_->cellsToRun() : 0;
+  const bool study = cell.study && c_->ctx().nav;
+  const int todo = study ? cell.toRun : 0;
   for (const RunButton &r : std::as_const(runs_)) {
     r.button->setVisible(study);
     if (r.oneCell) {
       r.button->setText(tr("Run this cell"));
-      r.button->setEnabled(kind == Pill::Kind::Missing ||
-                           kind == Pill::Kind::Stale ||
-                           kind == Pill::Kind::Failed);
+      r.button->setEnabled(cell.canRunCell);
     } else {
       r.button->setText(tr("Run missing and stale (%1)").arg(todo));
       r.button->setEnabled(todo > 0);
@@ -219,7 +206,7 @@ void MlStep::updateCells() {
 
 void MlStep::showEvent(QShowEvent *e) {
   QWidget::showEvent(e);
-  c_->shown();
+  service().begin();
   updateCells();
 }
 
@@ -348,8 +335,7 @@ void SplitBar::paintEvent(QPaintEvent *) {
 
 // ---------------------------------------------------------------- dataset
 
-DatasetStep::DatasetStep(ClassificationController *c, QWidget *parent)
-    : MlStep(c, parent) {
+DatasetStep::DatasetStep(MlFields *c, QWidget *parent) : MlStep(c, parent) {
   const AppContext &ctx = c_->ctx();
   addStudyRun(false);
   addNext(QStringLiteral("classification.models"));
@@ -580,45 +566,51 @@ DatasetStep::DatasetStep(ClassificationController *c, QWidget *parent)
     const QString dir = QFileDialog::getExistingDirectory(
         this, tr("Project folder (project.toml lives here)"), start);
     if (!dir.isEmpty())
-      c_->setProject(dir);
+      service().setProject(dir);
   });
   connect(project_, &QLineEdit::editingFinished, this, [this] {
-    if (project_->text().trimmed() != c_->state()->projectDir)
-      c_->setProject(project_->text());
+    if (project_->text().trimmed() != service().projectDir())
+      service().setProject(project_->text());
   });
   connect(sourceBrowse_, &QPushButton::clicked, this, [this] {
     const QString start =
         source_->text().isEmpty()
-            ? (c_->state()->projectDir.isEmpty() ? QDir::homePath()
-                                                 : c_->state()->projectDir)
+            ? (service().projectDir().isEmpty() ? QDir::homePath()
+                                                : service().projectDir())
             : QFileInfo(source_->text()).absolutePath();
     const QString p = QFileDialog::getOpenFileName(
         this, tr("Labelled windows or a feature table"), start,
         tr("sfc feature tables (*_features_labeled.csv);;fx feature tables "
            "(*.npy *.csv);;All files (*)"));
     if (!p.isEmpty())
-      c_->setSource(p);
+      service().setSource(p);
   });
   connect(source_, &QLineEdit::editingFinished, this, [this] {
-    if (source_->text().trimmed() != c_->sourceText())
-      c_->setSource(source_->text());
+    if (source_->text().trimmed() != service().sourceText())
+      service().setSource(source_->text());
   });
   connect(band_, &QComboBox::activated, this,
-          [this] { c_->setBand(band_->currentData().toString()); });
-  connect(c_, &ClassificationController::projectChanged, this,
+          [this] { service().setBand(band_->currentData().toString()); });
+  connect(&service(), &api::ClassificationService::projectChanged, this,
           &DatasetStep::showProject);
-  connect(c_, &ClassificationController::datasetChanged, this, [this] {
-    showSummary();
-    showSplit();
-    fillFeatures();
-  });
-  connect(c_, &ClassificationController::messageChanged, this, [this] {
+  connect(&service(), &api::ClassificationService::projectChanged, this,
+          [this] {
+            if (isVisible())
+              showStudy();
+          });
+  connect(&service(), &api::ClassificationService::datasetChanged, this,
+          [this] {
+            showSummary();
+            showSplit();
+            fillFeatures();
+          });
+  connect(c_, &MlFields::messageChanged, this, [this] {
     message_->setText(c_->message());
     message_->setProperty("warn", c_->messageWarns());
     message_->style()->unpolish(message_);
     message_->style()->polish(message_);
   });
-  connect(c_, &ClassificationController::cellsChanged, this, [this] {
+  connect(&service(), &api::ClassificationService::cellChanged, this, [this] {
     if (isVisible())
       showStudy();
   });
@@ -683,17 +675,8 @@ void DatasetStep::fillFields(const sfc::Settings &s) {
 
 void DatasetStep::fillFeatures() {
   // The source's numeric columns, the settings' ones ticked.
-  const ClassificationState &st = *c_->state();
-  const sfc::Settings &s = st.settings;
-  QStringList candidates = st.tableColumns;
-  if (st.dataset)
-    for (const QString &col :
-         st.dataset->featureNames + st.dataset->extraColumns)
-      if (!candidates.contains(col))
-        candidates << col;
-  for (const QString &f : s.featureColumns)
-    if (!candidates.contains(f))
-      candidates << f;
+  const sfc::Settings &s = service().settings();
+  const QStringList candidates = service().featureCandidates();
   QStringList now;
   for (int i = 0; i < features_->count(); ++i)
     now << features_->item(i)->text();
@@ -789,73 +772,34 @@ bool DatasetStep::readFields(sfc::Settings &s, QString *error) {
 
 void DatasetStep::showProject() {
   if (!project_->hasFocus())
-    project_->setText(c_->projectText());
+    project_->setText(service().projectText());
   if (!source_->hasFocus())
-    source_->setText(c_->sourceText());
+    source_->setText(service().sourceText());
 }
 
-void DatasetStep::fillBands() {
+void DatasetStep::fillBands(const QStringList &bands) {
   // The bands the features run of the active station has tables for.
-  QStringList bands;
-  const study::Study *s = studyBar_->study();
-  const study::Case *c = studyBar_->currentCase();
-  const study::StationRef *st = studyBar_->currentStation();
-  if (s && c && st)
-    for (const study::Recipe &r : s->recipes) {
-      if (r.tool != study::kToolFeatures)
-        continue;
-      const study::Cell cell = study::cellOf(*s, *c, st->code, r);
-      if (!cell.record)
-        continue;
-      for (auto it = cell.record->outputs.cbegin();
-           it != cell.record->outputs.cend(); ++it)
-        if (it.key().startsWith(QLatin1String("features_")))
-          bands << it.key().mid(9);
-    }
-  bands.removeDuplicates();
-  bands.sort();
-  if (!c_->band().isEmpty() && !bands.contains(c_->band()))
-    bands.prepend(c_->band());
   const QSignalBlocker block(band_);
   band_->clear();
   band_->addItem(tr("every band"), QString());
-  for (const QString &b : std::as_const(bands))
+  for (const QString &b : bands)
     band_->addItem(b, b);
-  band_->setCurrentIndex(std::max(0, band_->findData(c_->band())));
+  band_->setCurrentIndex(std::max(0, band_->findData(service().band())));
 }
 
 void DatasetStep::showStudy() {
-  const bool study = c_->usingStudy();
+  const bool study = service().usingStudy();
   handBox_->setVisible(!study);
   studyBox_->setVisible(study);
   if (!study) {
     stations_->hide();
     return;
   }
-  fillBands();
   // Which features recipe the tables come from, and how many case-stations
   // have one.
-  const study::Study *s = studyBar_->study();
-  QString fid;
-  if (const study::Recipe *r = s->findRecipe(c_->recipeId()))
-    fid = r->settings.value(QStringLiteral("features_recipe")).toString();
-  const study::Recipe *features = s->findRecipe(fid);
-  if (!features)
-    for (const study::Recipe &r : s->recipes)
-      if (r.tool == study::kToolFeatures) {
-        features = &r;
-        break;
-      }
-  int rows = 0, done = 0;
-  if (features)
-    for (const study::Case &c : s->cases)
-      for (const study::StationRef &st : c.stations) {
-        ++rows;
-        done += study::cellOf(*s, c, st.code, *features).state ==
-                        study::CellState::Done
-                    ? 1
-                    : 0;
-      }
+  const api::ClassificationStudySource src = service().studySource();
+  fillBands(src.bands);
+  const int rows = src.caseStations, done = src.withTables;
   stations_->setVisible(true);
   stations_->setValue(QStringLiteral("%1 / %2").arg(done).arg(rows));
   stations_->setCaption(rows > done
@@ -864,161 +808,96 @@ void DatasetStep::showStudy() {
                             : tr("Case-stations with feature tables"));
   stations_->setTone(rows > done ? Pill::Kind::Stale : Pill::Kind::Ok);
   QString text =
-      features
+      !src.featuresRecipe.isEmpty()
           ? tr("The feature tables of the features recipe \"%1\" (revision "
                "%2), one for each case and station; the active case's "
                "station is read here.")
-                .arg(features->name)
-                .arg(features->revision)
+                .arg(src.featuresName)
+                .arg(src.featuresRevision)
           : tr("The study has no features recipe yet: add one on Home's Runs "
                "tab, run it, and its tables are read here.");
-  if (!c_->sourceText().isEmpty())
+  if (!src.table.isEmpty())
     text += QLatin1Char('\n') +
-            tr("Table: %1").arg(QDir::toNativeSeparators(c_->sourceText()));
+            tr("Table: %1").arg(QDir::toNativeSeparators(src.table));
   studySource_->setText(text);
 }
 
 void DatasetStep::showSummary() {
-  dataInfo_->setText(c_->dataInfo());
-  const ClassificationState &st = *c_->state();
-  if (!st.dataLog.isEmpty())
-    dataInfo_->setToolTip(st.dataLog.join('\n'));
-  const auto &d = st.dataset;
-  windows_->setValue(d ? QLocale().toString(d->rows()) : QStringLiteral("–"));
-  featureCount_->setValue(d ? QString::number(d->nFeatures())
-                            : QStringLiteral("–"));
-  windows_->setTone(d ? Pill::Kind::Ok : Pill::Kind::Running);
+  dataInfo_->setText(service().dataInfo());
+  if (!service().dataLog().isEmpty())
+    dataInfo_->setToolTip(service().dataLog().join('\n'));
+  const api::ClassificationSummary sum = service().summary();
+  windows_->setValue(sum.read ? QLocale().toString(sum.windows)
+                              : QStringLiteral("–"));
+  featureCount_->setValue(sum.read ? QString::number(sum.features)
+                                   : QStringLiteral("–"));
+  windows_->setTone(sum.read ? Pill::Kind::Ok : Pill::Kind::Running);
   // Days per class, as they are in the data (or as planned in the class
   // table while there is none).
-  const sfc::Settings &s = st.settings;
-  QMap<int, int> classOf;
-  try {
-    classOf = s.labelToClass();
-  } catch (...) {
-  }
-  QMap<int, QSet<QDate>> daysOf;
-  QMap<int, int> windowsOf;
-  if (d)
-    for (int r = 0; r < d->rows(); ++r) {
-      const int k = classOf.value(d->label[size_t(r)], d->label[size_t(r)]);
-      daysOf[k].insert(d->date[size_t(r)]);
-      ++windowsOf[k];
-    }
   QStringList perClass;
-  int total = 0;
-  if (d) {
-    for (auto it = daysOf.cbegin(); it != daysOf.cend(); ++it) {
-      perClass << QString::number(it.value().size());
-      total += int(it.value().size());
-    }
-  } else {
-    QMap<int, int> planned;
-    for (const sfc::ClassRow &r : s.classTable)
-      planned[classOf.value(r.label, r.label)] += r.count;
-    for (int n : planned) {
-      perClass << QString::number(n);
-      total += n;
-    }
-  }
-  days_->setValue(QString::number(total));
+  for (const auto &[k, n] : sum.daysPerClass)
+    perClass << QString::number(n);
+  days_->setValue(QString::number(sum.days));
   days_->setCaption(
-      d ? tr("Days · per class %1").arg(perClass.join(QStringLiteral(" / ")))
-        : tr("Days planned · per class %1")
-              .arg(perClass.join(QStringLiteral(" / "))));
-  windows_->setCaption(
-      d && total > 0
-          ? tr("Windows · about %1 a day").arg(qRound(double(d->rows()) / total))
-          : tr("Windows"));
+      sum.read
+          ? tr("Days · per class %1").arg(perClass.join(QStringLiteral(" / ")))
+          : tr("Days planned · per class %1")
+                .arg(perClass.join(QStringLiteral(" / "))));
+  windows_->setCaption(sum.read && sum.days > 0
+                           ? tr("Windows · about %1 a day")
+                                 .arg(qRound(double(sum.windows) / sum.days))
+                           : tr("Windows"));
   featureCount_->setCaption(tr("Features"));
   // Whether the classes are balanced, from the counts.
-  if (!d || windowsOf.isEmpty()) {
+  if (!sum.read || sum.windowsPerClass.isEmpty()) {
     balance_->setText(tr("The class balance is known once the windows are "
                          "read."));
     return;
   }
-  int least = INT_MAX, most = 0;
   QStringList counts;
-  for (auto it = windowsOf.cbegin(); it != windowsOf.cend(); ++it) {
-    least = std::min(least, it.value());
-    most = std::max(most, it.value());
-    counts << tr("class %1: %2").arg(it.key()).arg(it.value());
-  }
-  const bool weighted = s.classWeight.has_value();
-  const QString weights = weighted
+  for (const auto &[k, n] : sum.windowsPerClass)
+    counts << tr("class %1: %2").arg(k).arg(n);
+  const QString weights = sum.weighted
                               ? tr("Balanced class weights are on.")
                               : tr("Balanced class weights are off (Models).");
-  if (most <= least * 1.2)
+  if (sum.balanced)
     balance_->setText(tr("The classes are about the same size (%1). %2")
                           .arg(counts.join(QStringLiteral(", ")), weights));
   else
     balance_->setText(tr("⚠ The classes differ in size: the largest has %1 "
                          "times the windows of the smallest (%2). %3")
-                          .arg(QString::number(double(most) / least, 'f', 1),
+                          .arg(QString::number(sum.sizeRatio, 'f', 1),
                                counts.join(QStringLiteral(", ")), weights));
 }
 
 void DatasetStep::showSplit() {
   const double train = trainSize_->value(), val = valSize_->value();
-  const double test = 1.0 - train - val;
-  testShare_->setText(QString::number(std::max(0.0, test), 'f', 2));
-  const ClassificationState &st = *c_->state();
-  const sfc::Settings &s = st.settings;
-  QMap<int, int> classOf;
-  try {
-    classOf = s.labelToClass();
-  } catch (...) {
-  }
-  // The days of each class: in the data when it is read (sfc splits the
-  // days each label has), else as the class table plans them.
-  QMap<int, int> days;
-  bool real = false;
-  if (st.dataset) {
-    QMap<int, QSet<QDate>> byLabel;
-    for (int r = 0; r < st.dataset->rows(); ++r)
-      byLabel[st.dataset->label[size_t(r)]].insert(
-          st.dataset->date[size_t(r)]);
-    for (auto it = byLabel.cbegin(); it != byLabel.cend(); ++it)
-      days[it.key()] = int(it.value().size());
-    real = true;
-  } else {
-    for (const sfc::ClassRow &r : s.classTable)
-      days[r.label] = r.count;
-  }
-  DaySplit all;
-  QMap<int, DaySplit> perClass;
-  for (auto it = days.cbegin(); it != days.cend(); ++it) {
-    const DaySplit one = splitDays(it.value(), train, val);
-    DaySplit &k = perClass[classOf.value(it.key(), it.key())];
-    k.train += one.train;
-    k.val += one.val;
-    k.test += one.test;
-    all.train += one.train;
-    all.val += one.val;
-    all.test += one.test;
-  }
-  splitBar_->setDays(all.train, all.val, all.test);
+  const api::ClassificationSplit sp = service().split(train, val);
+  testShare_->setText(QString::number(sp.testShare, 'f', 2));
+  splitBar_->setDays(sp.all.train, sp.all.val, sp.all.test);
   QStringList lines;
-  for (auto it = perClass.cbegin(); it != perClass.cend(); ++it)
+  for (const auto &[k, d] : sp.perClass)
     lines << tr("class %1: %2 / %3 / %4")
-                 .arg(it.key())
-                 .arg(it->train)
-                 .arg(it->val)
-                 .arg(it->test);
+                 .arg(k)
+                 .arg(d.train)
+                 .arg(d.val)
+                 .arg(d.test);
   splitText_->setText(
-      (real ? tr("Days in training / validation / test, from the windows "
-                 "read: %1. Per station %2 / %3 / %4 days.")
-            : tr("Days in training / validation / test, as the class table "
-                 "plans them: %1. Per station %2 / %3 / %4 days."))
+      (sp.fromData
+           ? tr("Days in training / validation / test, from the windows "
+                "read: %1. Per station %2 / %3 / %4 days.")
+           : tr("Days in training / validation / test, as the class table "
+                "plans them: %1. Per station %2 / %3 / %4 days."))
           .arg(lines.join(QStringLiteral("; ")))
-          .arg(all.train)
-          .arg(all.val)
-          .arg(all.test));
+          .arg(sp.all.train)
+          .arg(sp.all.val)
+          .arg(sp.all.test));
   QString note =
       tr("A day's windows always stay in one set: days are never split, and "
          "windows are not shuffled across the sets. Which days go to which "
          "set is drawn within each label with the random seed (Tuning), the "
          "same shares from every label.");
-  if (test <= 0.0)
+  if (1.0 - train - val <= 0.0)
     note = tr("⚠ Training and validation take every day: no test day is "
               "left. Lower one of the shares.") +
            QLatin1Char(' ') + note;
@@ -1107,19 +986,7 @@ void DatasetStep::retranslate() {
 
 // ----------------------------------------------------------------- models
 
-namespace {
-struct ModelInfo {
-  const char *id;
-  int group; // 0 baseline, 1 trees, 2 network
-};
-const ModelInfo kModels[] = {
-    {"logistic", 0},      {"svm_linear", 0},        {"svm_poly", 0},
-    {"svm_rbf", 0},       {"random_forest", 1},     {"gradient_boosting", 1},
-    {"xgboost", 1},       {"ann", 2}};
-} // namespace
-
-ModelsStep::ModelsStep(ClassificationController *c, QWidget *parent)
-    : MlStep(c, parent) {
+ModelsStep::ModelsStep(MlFields *c, QWidget *parent) : MlStep(c, parent) {
   addStudyRun(false);
   addNext(QStringLiteral("classification.tuning"));
   modelsCard_ = new Card(this);
@@ -1141,10 +1008,10 @@ ModelsStep::ModelsStep(ClassificationController *c, QWidget *parent)
     auto *grid = new QGridLayout;
     grid->setSpacing(10);
     int i = 0;
-    for (const ModelInfo &m : kModels) {
+    for (const api::ClassificationModel &m : service().models()) {
       if (m.group != g)
         continue;
-      auto *card = new ModelCard(QLatin1String(m.id), modelsCard_);
+      auto *card = new ModelCard(m.id, modelsCard_);
       cards_ << card;
       grid->addWidget(card, i / 2, i % 2);
       ++i;
@@ -1152,7 +1019,7 @@ ModelsStep::ModelsStep(ClassificationController *c, QWidget *parent)
         if (filling_)
           return;
         if (card->model() == QLatin1String("ann"))
-          c_->setStepOn(QStringLiteral("ann"), on);
+          service().setStepOn(QStringLiteral("ann"), on);
         else
           c_->edited();
         count();
@@ -1206,8 +1073,8 @@ ModelsStep::ModelsStep(ClassificationController *c, QWidget *parent)
         c_->edited();
     });
   connect(clip_, &QCheckBox::toggled, clipValue_, &QWidget::setEnabled);
-  connect(c_, &ClassificationController::stepsChanged, this, [this] {
-    const bool ann = c_->steps().contains(QStringLiteral("ann"));
+  connect(&service(), &api::ClassificationService::stepsChanged, this, [this] {
+    const bool ann = service().steps().contains(QStringLiteral("ann"));
     for (ModelCard *card : std::as_const(cards_))
       if (card->model() == QLatin1String("ann"))
         card->setOn(ann);
@@ -1222,8 +1089,9 @@ void ModelsStep::fillFields(const sfc::Settings &s) {
   for (ModelCard *card : std::as_const(cards_)) {
     const QString m = card->model();
     card->setOn(m == QLatin1String("ann")
-                    ? c_->steps().contains(QStringLiteral("ann"))
-                    : s.modelsToRun.contains(m) || s.treeModelsToRun.contains(m));
+                    ? service().steps().contains(QStringLiteral("ann"))
+                    : s.modelsToRun.contains(m) ||
+                          s.treeModelsToRun.contains(m));
   }
   scaler_->setCurrentText(s.scaler);
   clip_->setChecked(s.clipAfterScaling.has_value());
@@ -1239,11 +1107,12 @@ void ModelsStep::fillFields(const sfc::Settings &s) {
 bool ModelsStep::readFields(sfc::Settings &s, QString *) {
   // In the order sfc lists them, whatever the order of the cards.
   QStringList baseline, trees;
+  const QList<api::ClassificationModel> models = service().models();
   for (ModelCard *card : std::as_const(cards_)) {
     if (!card->isOn())
       continue;
-    for (const ModelInfo &m : kModels)
-      if (card->model() == QLatin1String(m.id)) {
+    for (const api::ClassificationModel &m : models)
+      if (card->model() == m.id) {
         if (m.group == 0)
           baseline << card->model();
         else if (m.group == 1)
@@ -1283,30 +1152,11 @@ void ModelsStep::retranslate() {
   groupTitles_[2]->setText(tr("Neural network"));
   groupNotes_[2]->setText(
       tr("the application's own small network; no GPU needed"));
-  for (ModelCard *card : std::as_const(cards_)) {
-    const QString m = card->model();
-    if (m == QLatin1String("logistic"))
-      card->setTexts(tr("Logistic regression"),
-                     tr("Linear and fast: the first line to look at."));
-    else if (m == QLatin1String("svm_linear"))
-      card->setTexts(tr("Linear SVM"),
-                     tr("A linear boundary with a wide margin."));
-    else if (m == QLatin1String("svm_poly"))
-      card->setTexts(tr("Polynomial SVM"), tr("A kernel of degree 3."));
-    else if (m == QLatin1String("svm_rbf"))
-      card->setTexts(tr("RBF SVM"), tr("Boundaries that bend; libsvm."));
-    else if (m == QLatin1String("random_forest"))
-      card->setTexts(tr("Random forest"),
-                     tr("Many deep trees; robust to noise."));
-    else if (m == QLatin1String("gradient_boosting"))
-      card->setTexts(tr("Gradient boosting"), tr("Shallow trees in sequence."));
-    else if (m == QLatin1String("xgboost"))
-      card->setTexts(tr("XGBoost"), tr("Regularized gradient boosting."));
-    else if (m == QLatin1String("ann"))
-      card->setTexts(tr("Multilayer perceptron"),
-                     tr("Hidden layers (16) or (32, 16); stops early. Its "
-                        "step (ann) is ticked on Tuning too."));
-  }
+  // The names and lines are the service's.
+  for (const api::ClassificationModel &m : service().models())
+    for (ModelCard *card : std::as_const(cards_))
+      if (card->model() == m.id)
+        card->setTexts(m.name, m.description);
   baselineNote_->setText(
       tr("Baseline models are trained in the baseline step, tree models in "
          "the trees step, the network in the ann step."));
@@ -1354,39 +1204,7 @@ void ModelsStep::retranslate() {
 
 // ----------------------------------------------------------------- tuning
 
-namespace {
-
-// A grid in a line: "C ∈ {1, 10} · gamma ∈ {scale, 1}".
-QString gridText(const sfc::Grid &g, const QVariantMap &fixed = {}) {
-  const auto value = [](const QVariant &v) -> QString {
-    if (v.metaType().id() == QMetaType::QVariantList) {
-      QStringList parts;
-      for (const QVariant &e : v.toList())
-        parts << e.toString();
-      return QStringLiteral("(") + parts.join(QStringLiteral(", ")) +
-             QStringLiteral(")");
-    }
-    return v.toString();
-  };
-  QStringList parts;
-  for (auto it = g.cbegin(); it != g.cend(); ++it) {
-    QStringList values;
-    for (const QVariant &v : it.value())
-      values << value(v);
-    parts << (values.size() == 1
-                  ? QStringLiteral("%1 %2").arg(it.key(), values.first())
-                  : QStringLiteral("%1 ∈ {%2}")
-                        .arg(it.key(), values.join(QStringLiteral(", "))));
-  }
-  for (auto it = fixed.cbegin(); it != fixed.cend(); ++it)
-    parts << it.value().toString();
-  return parts.join(QStringLiteral(" · "));
-}
-
-} // namespace
-
-TuningStep::TuningStep(ClassificationController *c, QWidget *parent)
-    : MlStep(c, parent) {
+TuningStep::TuningStep(MlFields *c, QWidget *parent) : MlStep(c, parent) {
   addStudyRun(false);
   addNext(QStringLiteral("classification.results"));
   const auto label = [this](QFormLayout *form, const char *text,
@@ -1484,23 +1302,22 @@ TuningStep::TuningStep(ClassificationController *c, QWidget *parent)
   connect(cv_, &QCheckBox::toggled, cvFolds_, &QWidget::setEnabled);
   connect(quick_, &QCheckBox::toggled, this, [this](bool on) {
     if (!filling_)
-      c_->setQuick(on);
+      service().setQuick(on);
   });
   connect(runName_, &QLineEdit::editingFinished, this, [this] {
     if (!filling_)
       c_->edited();
   });
   connect(cvFolds_, &QSpinBox::valueChanged, this, &TuningStep::showGrids);
-  connect(steps_, &QListWidget::itemChanged, this,
-          [this](QListWidgetItem *item) {
-            c_->setStepOn(item->text(), item->checkState() == Qt::Checked);
-          });
+  connect(
+      steps_, &QListWidget::itemChanged, this, [this](QListWidgetItem *item) {
+        service().setStepOn(item->text(), item->checkState() == Qt::Checked);
+      });
   connect(toml_, &QPushButton::clicked, this, &TuningStep::editToml);
-  connect(c_, &ClassificationController::stepsChanged, this,
+  connect(&service(), &api::ClassificationService::stepsChanged, this,
           &TuningStep::showSteps);
-  connect(c_, &ClassificationController::settingsFilled, this,
-          &TuningStep::showGrids);
-  connect(c_, &ClassificationController::datasetChanged, this,
+  connect(c_, &MlFields::filled, this, &TuningStep::showGrids);
+  connect(&service(), &api::ClassificationService::datasetChanged, this,
           &TuningStep::showGrids);
   retranslate();
   retranslateCommon();
@@ -1518,7 +1335,7 @@ void TuningStep::fillFields(const sfc::Settings &s) {
   annEpochs_->setValue(s.annMaxEpochs);
   annPatience_->setValue(s.annPatience);
   annBalance_->setChecked(s.annBalanceClasses);
-  quick_->setChecked(c_->quick());
+  quick_->setChecked(service().quick());
   filling_ = false;
   showSteps();
 }
@@ -1540,41 +1357,22 @@ void TuningStep::showSteps() {
   const QSignalBlocker block(steps_);
   for (int i = 0; i < steps_->count(); ++i)
     steps_->item(i)->setCheckState(
-        c_->steps().contains(steps_->item(i)->text()) ? Qt::Checked
-                                                      : Qt::Unchecked);
+        service().steps().contains(steps_->item(i)->text()) ? Qt::Checked
+                                                            : Qt::Unchecked);
   showGrids();
 }
 
 void TuningStep::showGrids() {
   // The grids a run is made with (Quick's when it is on), every model, the
   // ones not trained in grey.
-  const sfc::Settings s = c_->effectiveSettings();
-  struct Line {
-    QString model;
-    sfc::Grid grid;
-    QVariantMap fixed;
-    bool on;
-  };
-  QList<Line> lines;
-  lines << Line{QStringLiteral("logistic"), s.logisticGrid, {},
-                s.modelsToRun.contains(QStringLiteral("logistic"))};
-  for (const char *m : {"svm_linear", "svm_poly", "svm_rbf"})
-    lines << Line{QLatin1String(m), s.svmGrids.value(QLatin1String(m)), {},
-                  s.modelsToRun.contains(QLatin1String(m))};
-  lines << Line{QStringLiteral("ann"), s.annGrid, s.annFixed,
-                c_->steps().contains(QStringLiteral("ann"))};
-  for (const char *m : {"random_forest", "gradient_boosting", "xgboost"})
-    lines << Line{QLatin1String(m), s.treeGrids.value(QLatin1String(m)), {},
-                  s.treeModelsToRun.contains(QLatin1String(m))};
+  const QList<api::ClassificationGrid> lines = service().grids();
   grids_->setRowCount(int(lines.size()));
   const QColor muted = palette().color(QPalette::PlaceholderText);
   int candidates = 0;
   for (int i = 0; i < int(lines.size()); ++i) {
-    const Line &l = lines[i];
-    const int n = int(sfc::expandGrid(l.grid).size());
-    candidates += l.on ? n : 0;
-    const QStringList cells{l.model, gridText(l.grid, l.fixed),
-                            QString::number(n)};
+    const api::ClassificationGrid &l = lines[i];
+    candidates += l.on ? l.candidates : 0;
+    const QStringList cells{l.model, l.grid, QString::number(l.candidates)};
     for (int j = 0; j < 3; ++j) {
       auto *item = new QTableWidgetItem(cells[j]);
       if (!l.on) {
@@ -1601,10 +1399,10 @@ void TuningStep::showGrids() {
   gridNote_->setText(
       folds + QLatin1Char(' ') +
       tr("The test days are not seen until the end.") +
-      (c_->quick() ? QStringLiteral("\n") +
-                         tr("Quick is on: one small setting per model in "
-                            "place of the grids of project.toml.")
-                   : QString()));
+      (service().quick() ? QStringLiteral("\n") +
+                               tr("Quick is on: one small setting per model in "
+                                  "place of the grids of project.toml.")
+                         : QString()));
 }
 
 void TuningStep::editToml() {
@@ -1626,7 +1424,7 @@ void TuningStep::editToml() {
   auto *text = new QPlainTextEdit(&d);
   text->setObjectName(QStringLiteral("tomlText"));
   text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-  text->setPlainText(c_->state()->settings.toToml());
+  text->setPlainText(service().toml());
   ui::setHelp(text, tr("Every setting as text in the layout of sfc's "
                        "project.toml. Edit the parameter grids and the "
                        "scatter lists here, then Apply."));
@@ -1646,17 +1444,13 @@ void TuningStep::editToml() {
   connect(buttons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
   connect(buttons->button(QDialogButtonBox::Apply), &QPushButton::clicked, &d,
           [this, text, error] {
-            try {
-              c_->state()->settings = sfc::Settings::fromToml(text->toPlainText());
-            } catch (const std::exception &e) {
-              error->setText(
-                  tr("Not applied: %1").arg(QString::fromUtf8(e.what())));
+            api::Error e;
+            if (!service().setToml(text->toPlainText(), &e)) {
+              error->setText(tr("Not applied: %1").arg(e.message));
               return;
             }
             error->setText(tr("Applied."));
-            c_->fill();
-            c_->edited();
-            text->setPlainText(c_->state()->settings.toToml());
+            text->setPlainText(service().toml());
           });
   d.exec();
 }
@@ -1722,8 +1516,7 @@ void TuningStep::retranslate() {
 
 // ---------------------------------------------------------------- results
 
-ResultsStep::ResultsStep(ClassificationController *c, QWidget *parent)
-    : MlStep(c, parent) {
+ResultsStep::ResultsStep(MlFields *c, QWidget *parent) : MlStep(c, parent) {
   AppContext ctx = c_->ctx();
   // With a study: its classification runs; without: the project by hand.
   addStudyRun(true);
@@ -1745,10 +1538,10 @@ ResultsStep::ResultsStep(ClassificationController *c, QWidget *parent)
   split->setObjectName(QStringLiteral("resultsSplit"));
   split->setChildrenCollapsible(true);
   if (ctx.study) {
-    scores_ = new CompareScores(ctx, CompareModel::of(ctx), split);
+    scores_ = new CompareScores(ctx, split);
     split->addWidget(scores_);
   }
-  experiments_ = new ExperimentsPane(split);
+  experiments_ = new ExperimentsPane(&service(), split);
   split->addWidget(experiments_);
   logCard_ = new Card(split);
   logCard_->setObjectName(QStringLiteral("logCard"));
@@ -1768,23 +1561,44 @@ ResultsStep::ResultsStep(ClassificationController *c, QWidget *parent)
   scroll->setFrameShape(QFrame::NoFrame);
   body_->addWidget(scroll, 1);
 
-  connect(save_, &QPushButton::clicked, c_,
-          &ClassificationController::saveProject);
-  connect(run_, &QPushButton::clicked, c_, &ClassificationController::startRun);
-  connect(stop_, &QPushButton::clicked, c_, &ClassificationController::stop);
-  connect(c_, &ClassificationController::runningChanged, this,
+  // The fields are read into the settings first, then the service saves
+  // or runs them.
+  connect(save_, &QPushButton::clicked, this, [this] {
+    QString err;
+    if (c_->apply(&err))
+      service().saveProject(nullptr);
+    else
+      c_->edited(); // says what is wrong
+  });
+  connect(run_, &QPushButton::clicked, this, [this] {
+    QString err;
+    if (c_->apply(&err))
+      service().run(nullptr);
+    else
+      c_->edited();
+  });
+  connect(stop_, &QPushButton::clicked, this, [this] { service().stop(); });
+  connect(&service(), &api::ClassificationService::runningChanged, this,
           &ResultsStep::updateControls);
-  connect(c_, &ClassificationController::logCleared, log_,
+  connect(&service(), &api::ClassificationService::logCleared, log_,
           &QPlainTextEdit::clear);
-  connect(c_, &ClassificationController::logLine, log_,
-          &QPlainTextEdit::appendPlainText);
-  connect(c_, &ClassificationController::experimentsChanged, this,
+  connect(&service(), &api::ClassificationService::logLines, log_,
+          [this](const QStringList &lines) {
+            for (const QString &l : lines)
+              log_->appendPlainText(l);
+          });
+  connect(&service(), &api::ClassificationService::experimentsChanged, this,
           &ResultsStep::showExperiments);
-  connect(c_, &ClassificationController::cellsChanged, this, [this] {
+  connect(&service(), &api::ClassificationService::cellChanged, this, [this] {
     if (isVisible())
       showMode();
   });
-  connect(c_, &ClassificationController::messageChanged, this, [this] {
+  connect(&service(), &api::ClassificationService::projectChanged, this,
+          [this] {
+            if (isVisible())
+              showMode();
+          });
+  connect(c_, &MlFields::messageChanged, this, [this] {
     message_->setText(c_->message());
     message_->setVisible(!c_->message().isEmpty());
   });
@@ -1802,7 +1616,7 @@ void ResultsStep::showEvent(QShowEvent *e) {
 
 void ResultsStep::showMode() {
   const bool open = c_->ctx().study && c_->ctx().study->isOpen();
-  const bool study = c_->usingStudy();
+  const bool study = service().usingStudy();
   if (scores_)
     scores_->setVisible(open);
   // The hand-made project's buttons, without the study.
@@ -1815,49 +1629,15 @@ void ResultsStep::showMode() {
 }
 
 void ResultsStep::showExperiments() {
-  // With the study: the run of the active case's station, read as it is.
-  if (c_->usingStudy()) {
-    const study::Study &s = c_->ctx().study->study();
-    const study::Recipe *r = s.findRecipe(c_->recipeId());
-    study::ActiveCase *a = c_->ctx().active
-                               ? c_->ctx().active
-                               : study::ActiveCase::of(c_->ctx().study);
-    const study::Case *cs = a ? a->currentCase() : nullptr;
-    if (r && cs && !a->station().isEmpty()) {
-      const QString dir = study::runDir(s, *cs, a->station(), *r);
-      sfc::Settings st;
-      st.station = a->station();
-      st.earthquakeName = cs->id;
-      st.runName = QStringLiteral("run");
-      // The run's own settings, so the table shows no differences of its
-      // own making.
-      const QString own =
-          sfc::modelsDir(dir, st) + QStringLiteral("/run/settings.toml");
-      if (QFileInfo::exists(own)) {
-        try {
-          st = sfc::Settings::load(own, st);
-          st.station = a->station();
-          st.earthquakeName = cs->id;
-        } catch (...) {
-        }
-      }
-      experiments_->setProject(dir, st, true,
-                               QStringLiteral("%1 · %2").arg(cs->name,
-                                                             a->station()));
-      return;
-    }
-    experiments_->setProject(QString(), sfc::Settings(), true);
-    return;
-  }
-  const ClassificationState &st = *c_->state();
-  experiments_->setProject(st.projectDir, st.settings, false,
-                           st.settings.station);
+  // With the study: the run of the active case's station, read as it is;
+  // without: the hand-made project (the service says which).
+  experiments_->refresh();
 }
 
 void ResultsStep::updateControls() {
-  run_->setEnabled(c_->canRun());
-  stop_->setEnabled(c_->running());
-  save_->setEnabled(!c_->state()->projectDir.isEmpty());
+  run_->setEnabled(service().canRun());
+  stop_->setEnabled(service().running());
+  save_->setEnabled(!service().projectDir().isEmpty());
 }
 
 void ResultsStep::retranslate() {

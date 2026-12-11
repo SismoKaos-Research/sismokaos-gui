@@ -25,7 +25,7 @@ qt_add_library(skg_api STATIC
   earlywarningservice.cpp earlywarningservice.h
 )
 target_include_directories(skg_api PUBLIC ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(skg_api PUBLIC Qt6::Core skg_jobs skg_tools skg_study skg_ayzek
+target_link_libraries(skg_api PUBLIC Qt6::Core Qt6::Gui Qt6::Svg skg_jobs skg_tools skg_study skg_ayzek
                               PRIVATE skg_warnings)
 list(APPEND SKG_TRANSLATED_TARGETS skg_api)
 set(SKG_TRANSLATED_TARGETS ${SKG_TRANSLATED_TARGETS} PARENT_SCOPE)

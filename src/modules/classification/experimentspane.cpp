@@ -25,8 +25,8 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include "api/classificationservice.h"
 #include "modules/analysis/figureview.h"
-#include "sfc/run.h"
 
 namespace skg {
 
@@ -176,7 +176,9 @@ QVariant TrialsModel::headerData(int s, Qt::Orientation o, int role) const {
 // --- pane
 // -----------------------------------------------------------------------------
 
-ExperimentsPane::ExperimentsPane(QWidget *parent) : QWidget(parent) {
+ExperimentsPane::ExperimentsPane(api::ClassificationService *service,
+                                 QWidget *parent)
+    : QWidget(parent), service_(service) {
   runsModel_ = new RunsModel(this);
   runs_ = new QTableView(this);
   runs_->setModel(runsModel_);
@@ -271,39 +273,30 @@ ExperimentsPane::ExperimentsPane(QWidget *parent) : QWidget(parent) {
   retranslate();
 }
 
-void ExperimentsPane::setProject(const QString &dir,
-                                 const sfc::Settings &settings, bool readOnly,
-                                 const QString &label) {
-  projectDir_ = dir;
-  settings_ = settings;
-  readOnly_ = readOnly;
-  label_ = label;
-  retranslate();
-  refresh();
-}
-
 void ExperimentsPane::refresh() {
   const QString keep = runsModel_->at(runs_->currentIndex().row())
                            ? runsModel_->at(runs_->currentIndex().row())->run
                            : QString();
-  modelsDir_ = projectDir_.isEmpty() ? QString()
-                                     : sfc::modelsDir(projectDir_, settings_);
-  summaries_ = modelsDir_.isEmpty()
-                   ? std::vector<sfc::RunSummary>()
-                   : sfc::summarize(modelsDir_, settings_.asMap());
+  const api::ClassificationExperiments x = service_->experiments();
+  modelsDir_ = x.modelsDir;
+  readOnly_ = x.readOnly;
+  if (label_ != x.label) {
+    label_ = x.label;
+    retranslate();
+  }
   remove_->setVisible(!readOnly_);
   // Where the runs are, on hover: the path is too long for the header.
   runsCard_->setToolTip(QDir::toNativeSeparators(modelsDir_));
-  runsModel_->setRuns(summaries_);
+  runsModel_->setRuns(x.runs);
   int row = 0;
-  for (size_t i = 0; i < summaries_.size(); ++i)
-    if (summaries_[i].run == keep)
+  for (size_t i = 0; i < x.runs.size(); ++i)
+    if (x.runs[i].run == keep)
       row = int(i);
-  if (!summaries_.empty())
+  if (!x.runs.empty())
     runs_->selectRow(row);
   else
     selectRun(-1);
-  report_->setEnabled(!summaries_.empty());
+  report_->setEnabled(!x.runs.empty());
 }
 
 void ExperimentsPane::selectRun(int row) {
@@ -317,16 +310,7 @@ void ExperimentsPane::selectRun(int row) {
     stack_->setCurrentWidget(text_);
     return;
   }
-  std::vector<sfc::Trial> mine;
-  for (const sfc::Trial &t :
-       sfc::loadTrials(modelsDir_ + QStringLiteral("/experiments.csv")))
-    if (t.run == r->run)
-      mine.push_back(t);
-  std::sort(mine.begin(), mine.end(),
-            [](const sfc::Trial &a, const sfc::Trial &b) {
-              return a.valF1 > b.valF1;
-            });
-  trialsModel_->setTrials(mine);
+  trialsModel_->setTrials(service_->trials(r->run));
   QString info = tr("%1: %n model(s)", nullptr, r->models).arg(r->run);
   if (r->changes)
     info += r->changes->isEmpty()
@@ -334,13 +318,7 @@ void ExperimentsPane::selectRun(int row) {
                 : tr("; changed: %1").arg(r->changes->join(", "));
   runInfo_->setText(info);
   const QString folder = modelsDir_ + '/' + r->run;
-  QStringList paths;
-  QDirIterator it(folder, {"*.png", "*.txt", "*.csv", "*.toml"}, QDir::Files,
-                  QDirIterator::Subdirectories);
-  while (it.hasNext())
-    paths << it.next();
-  std::sort(paths.begin(), paths.end());
-  for (const QString &p : paths) {
+  for (const QString &p : service_->runFiles(r->run)) {
     auto *item = new QListWidgetItem(QDir(folder).relativeFilePath(p), files_);
     item->setData(Qt::UserRole, p);
   }
@@ -360,10 +338,9 @@ void ExperimentsPane::showFile(QListWidgetItem *item) {
     stack_->setCurrentWidget(figure_);
     return;
   }
-  QFile f(path);
-  text_->setPlainText(f.open(QIODevice::ReadOnly)
-                          ? QString::fromUtf8(f.read(2 << 20))
-                          : tr("Cannot read %1").arg(path));
+  api::Error e;
+  const QString text = service_->fileText(path, &e);
+  text_->setPlainText(e.code.isEmpty() ? text : e.message);
   stack_->setCurrentWidget(text_);
 }
 
@@ -377,19 +354,21 @@ void ExperimentsPane::removeRun() {
           .arg(r->run));
   if (answer != QMessageBox::Yes)
     return;
-  sfc::removeRun(modelsDir_, r->run);
+  api::Error e;
+  if (!service_->removeExperiment(r->run, &e))
+    QMessageBox::warning(this, tr("Delete run"), e.message);
   refresh();
 }
 
 void ExperimentsPane::writeReport() {
   if (modelsDir_.isEmpty())
     return;
-  const QString path =
-      sfc::writeHtmlReport(projectDir_, settings_);
-  if (QFileInfo::exists(path))
+  api::Error e;
+  const QString path = service_->writeReport(&e);
+  if (!path.isEmpty())
     QDesktopServices::openUrl(QUrl::fromLocalFile(path));
   else
-    QMessageBox::warning(this, tr("Report"), tr("Could not write the report."));
+    QMessageBox::warning(this, tr("Report"), e.message);
 }
 
 void ExperimentsPane::changeEvent(QEvent *e) {

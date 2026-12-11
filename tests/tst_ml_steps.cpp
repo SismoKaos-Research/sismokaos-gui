@@ -26,6 +26,8 @@
 #include <memory>
 
 #include "api/backend.h"
+#include "api/classificationservice.h"
+#include "api/compareservice.h"
 #include "core/module.h"
 #include "core/stepstrip.h"
 #include "core/theme.h"
@@ -100,6 +102,9 @@ private:
   // features and a classification recipe.
   void makeStudy(StudyStore &store, const QString &name);
   QList<Step> steps(QWidget *holder, AppContext ctx);
+  // A backend over the context's parts (each test its own, so that no
+  // test sees another's settings), set as its api.
+  static std::unique_ptr<api::Backend> backendFor(AppContext &ctx);
 
   QTemporaryDir dir_;
   std::unique_ptr<QSettings> settings_;
@@ -148,14 +153,23 @@ void TstMlSteps::makeStudy(StudyStore &store, const QString &name) {
   }));
 }
 
+std::unique_ptr<api::Backend> TstMlSteps::backendFor(AppContext &ctx) {
+  auto backend = std::make_unique<api::Backend>(
+      api::Backend::Parts{ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = backend.get();
+  return backend;
+}
+
 QList<Step> TstMlSteps::steps(QWidget *holder, AppContext ctx) {
   ClassificationModule module;
   return module.createSteps(ctx, holder);
 }
 
 void TstMlSteps::fourStepsInTheGroup() {
+  AppContext ctx = ctx_;
+  const auto backend = backendFor(ctx);
   QWidget holder;
-  const QList<Step> s = steps(&holder, ctx_);
+  const QList<Step> s = steps(&holder, ctx);
   QCOMPARE(s.size(), 4);
   const QStringList ids{"classification.dataset", "classification.models",
                         "classification.tuning", "classification.results"};
@@ -169,15 +183,17 @@ void TstMlSteps::fourStepsInTheGroup() {
     QVERIFY(!s[i].title().isEmpty());
     QVERIFY(!s[i].description().isEmpty());
   }
-  // One controller for the four.
-  ClassificationController *c =
-      qobject_cast<MlStep *>(s[0].widget)->controller();
+  // One set of fields for the four, over the one service.
+  MlFields *c = qobject_cast<MlStep *>(s[0].widget)->fields();
   QVERIFY(c);
-  for (const Step &st : s)
-    QCOMPARE(qobject_cast<MlStep *>(st.widget)->controller(), c);
+  for (const Step &st : s) {
+    QCOMPARE(qobject_cast<MlStep *>(st.widget)->fields(), c);
+    QCOMPARE(&qobject_cast<MlStep *>(st.widget)->service(),
+             &backend->classification());
+  }
   // As one widget (the module's createWidget), the four are tabs.
   ClassificationModule module;
-  std::unique_ptr<QWidget> one(module.createWidget(ctx_, nullptr));
+  std::unique_ptr<QWidget> one(module.createWidget(ctx, nullptr));
   auto *tabs = qobject_cast<QTabWidget *>(one.get());
   QVERIFY(tabs);
   QCOMPARE(tabs->count(), 4);
@@ -222,18 +238,20 @@ void TstMlSteps::settingsRoundTripThroughEveryStep() {
   f.close();
   const QString expected = sfc::Settings::load(file).toToml();
 
+  AppContext ctx = ctx_;
+  const auto backend = backendFor(ctx);
+  api::ClassificationService &service = backend->classification();
   QWidget holder;
-  const QList<Step> st = steps(&holder, ctx_);
-  ClassificationController *c =
-      qobject_cast<MlStep *>(st[0].widget)->controller();
-  c->setProject(project);
-  QCOMPARE(c->state()->settings.toToml(), expected);
+  const QList<Step> st = steps(&holder, ctx);
+  MlFields *c = qobject_cast<MlStep *>(st[0].widget)->fields();
+  service.setProject(project);
+  QCOMPARE(service.settings().toToml(), expected);
   // The fields of the four steps are read back into one copy: nothing is
   // lost or changed on the way.
   QString error;
   QVERIFY2(c->apply(&error), qPrintable(error));
-  QCOMPARE(c->state()->settings.toToml(), expected);
-  c->saveProject();
+  QCOMPARE(service.settings().toToml(), expected);
+  QVERIFY(service.saveProject(nullptr));
   QVERIFY(f.open(QIODevice::ReadOnly));
   QCOMPARE(f.readAll(), written);
   f.close();
@@ -258,12 +276,14 @@ void TstMlSteps::settingsRoundTripThroughEveryStep() {
 void TstMlSteps::aFieldOfAnyStepReachesTheFile() {
   const QString project = dir_.filePath("project2");
   QVERIFY(QDir().mkpath(project));
+  AppContext ctx = ctx_;
+  const auto backend = backendFor(ctx);
+  api::ClassificationService &service = backend->classification();
   QWidget holder;
-  const QList<Step> st = steps(&holder, ctx_);
-  ClassificationController *c =
-      qobject_cast<MlStep *>(st[0].widget)->controller();
-  c->setProject(project); // a new project: the defaults
-  sfc::Settings want = c->state()->settings;
+  const QList<Step> st = steps(&holder, ctx);
+  MlFields *c = qobject_cast<MlStep *>(st[0].widget)->fields();
+  service.setProject(project); // a new project: the defaults
+  sfc::Settings want = service.settings();
   // A model on Models, the selection score on Tuning, a share on Dataset.
   ModelCard *rf = nullptr;
   for (ModelCard *card : st[1].widget->findChildren<ModelCard *>())
@@ -279,7 +299,9 @@ void TstMlSteps::aFieldOfAnyStepReachesTheFile() {
   st[0].widget->findChild<QDoubleSpinBox *>(QStringLiteral("valShare"))
       ->setValue(0.3);
   want.valSize = 0.3;
-  c->saveProject();
+  QString error;
+  QVERIFY2(c->apply(&error), qPrintable(error)); // as Save does
+  QVERIFY(service.saveProject(nullptr));
   QCOMPARE(sfc::Settings::load(QDir(project).filePath("project.toml")).toToml(),
            want.toToml());
   // The network is a step of a run: its card and the steps' list agree.
@@ -289,7 +311,7 @@ void TstMlSteps::aFieldOfAnyStepReachesTheFile() {
       ann = card;
   QVERIFY(ann && ann->isOn());
   ann->box()->setChecked(false);
-  QVERIFY(!c->steps().contains(QStringLiteral("ann")));
+  QVERIFY(!service.steps().contains(QStringLiteral("ann")));
   auto *list = st[2].widget->findChild<QListWidget *>(QStringLiteral("runSteps"));
   QVERIFY(list);
   for (int i = 0; i < list->count(); ++i)
@@ -297,7 +319,7 @@ void TstMlSteps::aFieldOfAnyStepReachesTheFile() {
              list->item(i)->text() != QLatin1String("ann"));
   // A recipe saved from here has every model that is ticked.
   const QVariantList models =
-      c->recipeSettings().value(QStringLiteral("models")).toList();
+      service.recipeSettings().value(QStringLiteral("models")).toList();
   QVERIFY(models.contains(QStringLiteral("xgboost")));
   QVERIFY(!models.contains(QStringLiteral("random_forest")));
   QVERIFY(!models.contains(QStringLiteral("ann")));
@@ -312,6 +334,7 @@ void TstMlSteps::contextBarSaysTheCell() {
   ctx.study = &store;
   ctx.active = active;
   ctx.nav = &nav;
+  const auto backend = backendFor(ctx);
   // A page as the window makes one: the bar over the step.
   QWidget page;
   page.setObjectName(QStringLiteral("groupPage"));
@@ -348,16 +371,16 @@ void TstMlSteps::compareHalvesShareOneRead() {
   makeStudy(store, QStringLiteral("halves"));
   AppContext ctx = ctx_;
   ctx.study = &store;
-  CompareModel *model = CompareModel::of(ctx);
-  QVERIFY(model);
-  QCOMPARE(CompareModel::of(ctx), model); // one per study store
-  CompareScores scores(ctx, model);
+  const auto backend = backendFor(ctx);
+  api::CompareService *model = &backend->compare();
+  CompareScores scores(ctx);
   CompareSeriesStep series(ctx);
-  QCOMPARE(series.series()->model(), model);
+  QCOMPARE(scores.service(), model); // one per backend
+  QCOMPARE(series.series()->service(), model);
   QTRY_VERIFY(!model->loading());
   // One read feeds both parts.
-  QSignalSpy started(model, &CompareModel::loadingStarted);
-  QSignalSpy done(model, &CompareModel::loaded);
+  QSignalSpy started(model, &api::CompareService::loadingStarted);
+  QSignalSpy done(model, &api::CompareService::loaded);
   model->refresh();
   QCOMPARE(started.size(), 1);
   QTRY_COMPARE(done.size(), 1);
@@ -377,8 +400,8 @@ void TstMlSteps::compareHalvesShareOneRead() {
   QCOMPARE(scores.rows().size(), 3);
   // The page of both, for the module as one widget, has both over the model.
   ComparePage both(ctx);
-  QCOMPARE(both.scores()->model(), model);
-  QCOMPARE(both.series()->model(), model);
+  QCOMPARE(both.scores()->service(), model);
+  QCOMPARE(both.series()->service(), model);
   QVERIFY(both.series()->strip()->isHidden());
   store.close();
 }
@@ -390,6 +413,7 @@ void TstMlSteps::compareRequestForScoresGoesOn() {
   AppContext ctx = ctx_;
   ctx.study = &store;
   ctx.nav = &nav;
+  const auto backend = backendFor(ctx);
   CompareSeriesStep step(ctx);
   QSignalSpy went(&nav, &Navigator::requested);
   // "compare" alone is the series step.
@@ -403,7 +427,7 @@ void TstMlSteps::compareRequestForScoresGoesOn() {
   QCOMPARE(went[2][0].toString(), QStringLiteral("classification.results"));
   QCOMPARE(went[2][1].toMap().value(QStringLiteral("scoreRecipe")).toString(),
            cls);
-  QCOMPARE(step.series()->model()->scoreRecipe(), cls);
+  QCOMPARE(step.series()->service()->scoreRecipe(), cls);
   nav.show(QStringLiteral("compare"), {{QStringLiteral("scores"), true}});
   QTRY_COMPARE(went.size(), 5);
   QCOMPARE(went[4][0].toString(), QStringLiteral("classification.results"));
@@ -490,13 +514,12 @@ void TstMlSteps::runRecipeLeavesTheUserWhereTheyWere() {
   ctx.study = &store;
   ctx.nav = &nav;
   ctx.active = active;
-  QWidget holder;
-  const QList<Step> st = steps(&holder, ctx);
-  ClassificationController *c =
-      qobject_cast<MlStep *>(st[0].widget)->controller();
-  QVERIFY(c);
   api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
   ctx.api = &backend;
+  QWidget holder;
+  const QList<Step> st = steps(&holder, ctx);
+  MlFields *c = qobject_cast<MlStep *>(st[0].widget)->fields();
+  QVERIFY(c);
   RunsPage runs(ctx);
   QStringList asked;
   runs.confirm = [&](const QString &, const QString &text) {
@@ -505,7 +528,7 @@ void TstMlSteps::runRecipeLeavesTheUserWhereTheyWere() {
   };
   QSignalSpy went(&nav, &Navigator::requested);
   const QString cls = store.study().recipes[2].id;
-  QCOMPARE(c->recipeId(), cls);
+  QCOMPARE(backend.classification().recipeId(), cls);
   // Every row of the recipe.
   c->runRecipe(false);
   QCOMPARE(went.size(), 1);

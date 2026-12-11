@@ -34,6 +34,7 @@
 #include <memory>
 
 #include "api/backend.h"
+#include "api/compareservice.h"
 #include "core/defaults.h"
 #include "core/module.h"
 #include "core/theme.h"
@@ -1277,7 +1278,10 @@ void TstStudyPages::catalogOffsetRereadsCaseTimes() {
 }
 
 void TstStudyPages::comparePage() {
-  ComparePage page(ctx_);
+  AppContext ctx = ctx_;
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
+  ComparePage page(ctx);
   page.resize(1100, 800);
   page.show();
   QVERIFY(QTest::qWaitForWindowExposed(&page));
@@ -1323,7 +1327,10 @@ void TstStudyPages::comparePage() {
 }
 
 void TstStudyPages::compareExportsAndKeys() {
-  ComparePage page(ctx_);
+  AppContext ctx = ctx_;
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
+  ComparePage page(ctx);
   page.resize(1100, 800);
   page.show();
   QVERIFY(QTest::qWaitForWindowExposed(&page));
@@ -1343,7 +1350,13 @@ void TstStudyPages::compareExportsAndKeys() {
   QVERIFY(table.open(QIODevice::ReadOnly));
   QCOMPARE(table.readAll().split('\n').size(), 5); // heading, 3 rows, end
 
-  // The figure is light whatever the theme, as a PNG and as an SVG.
+  // The figure is light whatever the theme, as a PNG and as an SVG. The
+  // service, which cannot reach the theme, keeps its own copy of the light
+  // scheme's colours: they are the theme's.
+  const api::CompareFigureLook light = api::lightFigureLook();
+  for (const char *token : {"surface", "border", "grid", "muted", "text"})
+    QCOMPARE(light.color(token), Theme::lightColor(QLatin1String(token)));
+  QCOMPARE(light.series, Theme::lightSeriesColors());
   theme_->setMode(Theme::Mode::Dark);
   const QString png = QDir(exports).filePath("series.png");
   QVERIFY2(page.writeFigure(png, &error), qPrintable(error));
@@ -1401,6 +1414,8 @@ void TstStudyPages::compareManySeriesAndEmptyStates() {
   AppContext ctx = ctx_;
   ctx.study = &store;
   ctx.nav = &nav;
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
   QSignalSpy went(&nav, &Navigator::requested);
   ComparePage page(ctx);
   page.resize(1100, 800);

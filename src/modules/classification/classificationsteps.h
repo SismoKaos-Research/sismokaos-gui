@@ -1,6 +1,7 @@
 // The four steps of the machine-learning group (classificationmodule.h says
 // what each is for). Each is a page of cards under a step strip; each puts
-// its own fields into the controller's one set of settings.
+// its own fields into the service's one set of settings (through MlFields)
+// and shows what the service says of them.
 #pragma once
 
 #include <QFrame>
@@ -34,12 +35,11 @@ class StepStrip;
 class MlStep : public QWidget {
   Q_OBJECT
 public:
-  MlStep(ClassificationController *c, QWidget *parent);
+  MlStep(MlFields *c, QWidget *parent);
   StepStrip *strip() const { return strip_; }
-  ClassificationController *controller() const { return c_; }
-  void share(std::shared_ptr<ClassificationController> c) {
-    shared_ = std::move(c);
-  }
+  MlFields *fields() const { return c_; }
+  api::ClassificationService &service() const { return c_->service(); }
+  void share(std::shared_ptr<MlFields> c) { shared_ = std::move(c); }
 
 protected:
   void showEvent(QShowEvent *e) override;
@@ -56,9 +56,9 @@ protected:
   void updateCells();
   void retranslateCommon();
 
-  ClassificationController *c_;
-  // The four steps own the controller together: it goes with the last.
-  std::shared_ptr<ClassificationController> shared_;
+  MlFields *c_;
+  // The four steps own the fields together: they go with the last.
+  std::shared_ptr<MlFields> shared_;
   StepStrip *strip_;
   QVBoxLayout *body_; // under the strip
 
@@ -116,7 +116,7 @@ private:
 class DatasetStep : public MlStep {
   Q_OBJECT
 public:
-  DatasetStep(ClassificationController *c, QWidget *parent = nullptr);
+  DatasetStep(MlFields *c, QWidget *parent = nullptr);
 
 protected:
   void retranslate() override;
@@ -128,7 +128,7 @@ private:
   void showStudy(); // the source card with or without the study
   void showSummary();
   void showSplit();
-  void fillBands();
+  void fillBands(const QStringList &bands);
   void fillFeatures();
 
   // The source.
@@ -161,7 +161,7 @@ private:
 class ModelsStep : public MlStep {
   Q_OBJECT
 public:
-  ModelsStep(ClassificationController *c, QWidget *parent = nullptr);
+  ModelsStep(MlFields *c, QWidget *parent = nullptr);
 
 protected:
   void retranslate() override;
@@ -185,7 +185,7 @@ private:
 class TuningStep : public MlStep {
   Q_OBJECT
 public:
-  TuningStep(ClassificationController *c, QWidget *parent = nullptr);
+  TuningStep(MlFields *c, QWidget *parent = nullptr);
 
 protected:
   void retranslate() override;
@@ -214,7 +214,7 @@ private:
 class ResultsStep : public MlStep {
   Q_OBJECT
 public:
-  ResultsStep(ClassificationController *c, QWidget *parent = nullptr);
+  ResultsStep(MlFields *c, QWidget *parent = nullptr);
   CompareScores *scores() const { return scores_; }
   ExperimentsPane *experiments() const { return experiments_; }
 

@@ -689,7 +689,10 @@ void TstMaps::faultZoneCasesShowTheirTraces() {
 
 void TstMaps::compareShowsWhere() {
   QVERIFY(makeStudy());
-  ComparePage page(ctx_);
+  AppContext ctx = ctx_;
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
+  ComparePage page(ctx);
   page.resize(1360, 900);
   page.show();
   QVERIFY(QTest::qWaitForWindowExposed(&page));
@@ -722,7 +725,7 @@ void TstMaps::compareShowsWhere() {
   QVERIFY(!map->isVisible());
   QCOMPARE(settings_->value(QStringLiteral("compare/whereOpen")).toBool(),
            false);
-  ComparePage again(ctx_);
+  ComparePage again(ctx);
   QVERIFY(child<GeoMap>(again, "whereMap")->isHidden());
   toggle->click();
   QVERIFY(map->isVisible());

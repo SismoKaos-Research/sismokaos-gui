@@ -1,6 +1,8 @@
 // The experiments of a classification project: every run with its best
 // model and the settings it changed, the trials of the chosen run, its
-// confusion matrices and figures, the HTML report.
+// confusion matrices and figures, the HTML report. The classification
+// service reads them and says which project they are of; the tables here
+// are views over what it gives.
 #pragma once
 
 #include <QAbstractTableModel>
@@ -9,7 +11,6 @@
 #include <memory>
 #include <vector>
 
-#include "modules/classification/classificationmodule.h"
 #include "sfc/experiments.h"
 
 class QTableView;
@@ -22,6 +23,10 @@ class QStackedWidget;
 class QComboBox;
 
 namespace skg {
+
+namespace api {
+class ClassificationService;
+}
 
 class Card;
 class FigureView;
@@ -46,12 +51,10 @@ private:
 class ExperimentsPane : public QWidget {
   Q_OBJECT
 public:
-  explicit ExperimentsPane(QWidget *parent = nullptr);
-  // The project whose experiments are shown: a hand-made project folder, or
-  // a study's classification run (`readOnly`: nothing is deleted there).
-  // `label` names it on the models card ("Pazarcık · KHMR").
-  void setProject(const QString &dir, const sfc::Settings &settings,
-                  bool readOnly, const QString &label = QString());
+  explicit ExperimentsPane(api::ClassificationService *service,
+                           QWidget *parent = nullptr);
+  // Reads the experiments again: a hand-made project folder's, or a study's
+  // classification run (nothing is deleted there).
   void refresh();
   QString modelsDir() const { return modelsDir_; }
 
@@ -65,12 +68,11 @@ private:
   void removeRun();
   void writeReport();
 
-  QString projectDir_, label_;
-  sfc::Settings settings_;
+  api::ClassificationService *service_;
+  QString label_;
   bool readOnly_ = false;
   Card *runsCard_, *modelsCard_, *filesCard_;
   QString modelsDir_;
-  std::vector<sfc::RunSummary> summaries_;
   QTableView *runs_;
   class RunsModel *runsModel_;
   TrialsModel *trialsModel_;

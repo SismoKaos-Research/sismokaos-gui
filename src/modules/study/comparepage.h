@@ -1,5 +1,5 @@
 // Comparing one recipe across every case, in two parts that share one read
-// of the runs (CompareModel):
+// of the runs (the compare service, api/compareservice.h):
 //
 //   - the scores of a classification recipe, the baseline beside each
 //     (CompareScores), on top of the machine-learning group's "Results and
@@ -12,8 +12,9 @@
 // ComparePage puts both on one page, as the Compare page was before the
 // steps (the module's createWidget(), and the tests).
 //
-// The runs are read off the GUI thread (study/compare.h keeps what it has
-// read until a run changes), so showing a page never waits on the disk.
+// The service reads the runs off the GUI thread, so showing a page never
+// waits on the disk; the pages draw what it has read and pass the user's
+// choices to it.
 #pragma once
 
 #include <QList>
@@ -37,6 +38,10 @@ class QTableWidget;
 class QToolButton;
 
 namespace skg {
+
+namespace api {
+class CompareService;
+}
 
 class Theme;
 class GeoMap;
@@ -126,8 +131,8 @@ public:
   // case's colour.
   void setSeries(const QList<study::Series> &series, const QString &column,
                  double spanDays, const QStringList &order, int notDrawn = 0);
-  // Draws the plot into `rect`. `forFile`: in the light scheme whatever the
-  // theme, as a figure written to a file is.
+  // Draws the plot into `rect` (api::paintCompareFigure). `forFile`: in the
+  // light scheme whatever the theme, as a figure written to a file is.
   void paintPlot(QPainter &p, const QRectF &rect, bool forFile = false) const;
   bool isEmpty() const { return series_.isEmpty(); }
   int seriesCount() const { return int(series_.size()); }
@@ -157,67 +162,10 @@ private:
   std::optional<double> guide_; // the day the guide stands on
   bool byKeys_ = false;         // put there by the keys: it stays on leave
   // Of the last paint on the screen: where things are.
-  mutable QRectF plotRect_;
-  mutable double lo_ = 0, hi_ = 1;
-  mutable QList<QRectF> legend_;
-  mutable QList<QColor> colors_;
-};
-
-// The choices (which recipes, which column) and the read of the runs that
-// the two parts show. One per study store: of() makes it, as a child of the
-// store, the first time a part asks, so the series step and the results step
-// read the runs once and choose the same recipes. The choices are kept per
-// study in the settings.
-class CompareModel : public QObject {
-  Q_OBJECT
-public:
-  // The model of `ctx.study` (made on first use); null without a store.
-  static CompareModel *of(const AppContext &ctx);
-  CompareModel(const AppContext &ctx, study::StudyStore *store);
-
-  // Whether a read of the runs is under way (the parts show the previous
-  // result until it is back).
-  bool loading() const { return loading_; }
-  const study::CompareData &data() const { return data_; }
-  QString scoreRecipe() const { return scoreRecipe_; }
-  QString seriesRecipe() const { return seriesRecipe_; }
-  QString column() const { return column_; }
-  // A choice of the user: kept, then the runs are read again.
-  void setScoreRecipe(const QString &id);
-  void setSeriesRecipe(const QString &id); // its columns are others
-  void setColumn(const QString &column);
-  // The series hidden through the legend, kept per study.
-  QStringList storedHidden() const;
-  void saveHidden(const QStringList &keys);
-  // A settings key of the open study ("compare/<study hash>/<name>").
-  QString choiceKey(const char *name) const;
-  // <study>/exports, made when missing: where the exports go by default.
-  QString exportDir() const;
-  // The choices against the study's recipes (a study opened anew gets what
-  // it had the last time), then load().
-  void refresh();
-  // Reads the runs on a worker thread; loaded() when the answer is back.
-  void load();
-
-signals:
-  // The recipes to choose from, or the choices, may have changed.
-  void choicesChanged();
-  // The choices are those of another study now (the hidden series too).
-  void studyChanged();
-  void loadingStarted();
-  void loaded();
-
-private:
-  void apply(const study::CompareData &d);
-  void save();
-
-  AppContext ctx_;
-  study::StudyStore *store_;
-  QString choicesOf_; // the study the choices are of
-  QString scoreRecipe_, seriesRecipe_, column_;
-  bool loading_ = false;
-  int generation_ = 0;
-  study::CompareData data_;
+  QRectF plotRect_;
+  double lo_ = 0, hi_ = 1;
+  QList<QRectF> legend_;
+  QList<QColor> colors_;
 };
 
 // The scores of a classification recipe, one row per case and station, the
@@ -226,16 +174,16 @@ private:
 class CompareScores : public QWidget {
   Q_OBJECT
 public:
-  CompareScores(AppContext &ctx, CompareModel *model,
-                QWidget *parent = nullptr);
+  explicit CompareScores(AppContext &ctx, QWidget *parent = nullptr);
   bool loading() const;
+  // The rows as shown, through the service.
   bool writeTable(const QString &path, QString *error = nullptr) const;
   // The score table as shown, tab-separated, for pasting into a sheet.
   QString scoresTsv() const;
   const QList<study::ScoreRow> &rows() const;
   // The card the table is on (a step adds its own buttons to it).
   Card *card() const { return card_; }
-  CompareModel *model() const { return model_; }
+  api::CompareService *service() const;
 
 signals:
   void exported(const QString &path);
@@ -252,8 +200,9 @@ private:
   void copyTable();
   void note(const QString &text, bool rich = false);
 
+  QStringList shownOrder() const; // the rows' keys as the table has them
+
   AppContext ctx_;
-  QPointer<CompareModel> model_;
   Card *card_;
   QLabel *recipeLabel_, *headline_, *busy_, *note_;
   QComboBox *recipe_;
@@ -269,15 +218,14 @@ private:
 class CompareSeries : public QWidget {
   Q_OBJECT
 public:
-  CompareSeries(AppContext &ctx, CompareModel *model,
-                QWidget *parent = nullptr);
+  explicit CompareSeries(AppContext &ctx, QWidget *parent = nullptr);
   bool loading() const;
   // The figure is a PNG, or an SVG when the name ends in .svg; always in the
   // light scheme. False with `error` set when the file is not written.
   bool writeFigure(const QString &path, QString *error = nullptr) const;
   // The step strip on top (ComparePage, which is no step, hides it).
   StepStrip *strip() const { return strip_; }
-  CompareModel *model() const { return model_; }
+  api::CompareService *service() const;
 
 signals:
   void exported(const QString &path);
@@ -294,13 +242,8 @@ private:
   void updateWhere(); // the cases on the map of the "Where" panel
   void exportFigure();
   void noteExport(const QString &path);
-  static QString seriesKey(const study::Series &s);
 
   AppContext ctx_;
-  QPointer<CompareModel> model_;
-  // Which series are drawn when there are more than eight, per recipe.
-  QString chosenFor_;
-  QSet<QString> chosen_;
 
   StepStrip *strip_;
   QLabel *seriesLabel_, *columnLabel_, *aligned_, *busy_;

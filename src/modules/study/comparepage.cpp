@@ -4,7 +4,6 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QComboBox>
-#include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
 #include <QEvent>
@@ -31,9 +30,7 @@
 #include <QSignalBlocker>
 #include <QSplitter>
 #include <QStackedWidget>
-#include <QSvgGenerator>
 #include <QTableWidget>
-#include <QThreadPool>
 #include <QTimer>
 #include <QToolButton>
 #include <QToolTip>
@@ -45,6 +42,8 @@
 #include <exception>
 #include <limits>
 
+#include "api/backend.h"
+#include "api/compareservice.h"
 #include "core/card.h"
 #include "core/stepstrip.h"
 #include "core/theme.h"
@@ -66,11 +65,9 @@ namespace {
 
 constexpr double kHead = 40, kRow = 42;
 
-constexpr int kMostSeries = 8; // the eight colours
+constexpr int kMostSeries = api::kCompareMostSeries; // the eight colours
 
-// The columns the score table can be sorted by.
-const int kSortable[] = {0, 2, 3, 5, 6};
-
+// A case's colour: its place among the study's cases.
 QColor caseColor(const QList<QColor> &colors, const QColor &muted,
                  const QStringList &order, const QString &caseId) {
   const qsizetype i = order.indexOf(caseId);
@@ -79,21 +76,11 @@ QColor caseColor(const QList<QColor> &colors, const QColor &muted,
   return colors[i];
 }
 
-// A round step for an axis of about `ticks` divisions.
-double niceStep(double range, int ticks) {
-  if (!(range > 0))
-    return 1.0;
-  const double raw = range / ticks;
-  const double mag = std::pow(10.0, std::floor(std::log10(raw)));
-  for (double m : {1.0, 2.0, 2.5, 5.0, 10.0})
-    if (m * mag >= raw)
-      return m * mag;
-  return 10.0 * mag;
-}
+// The columns the score table can be sorted by.
+const int kSortable[] = {0, 2, 3, 5, 6};
 
 QString seriesLabel(const Series &s) {
-  return s.station.isEmpty() ? s.caseName
-                             : s.caseName + QStringLiteral(" · ") + s.station;
+  return api::CompareService::seriesLabel(s);
 }
 
 } // namespace
@@ -450,7 +437,7 @@ SeriesPlot::SeriesPlot(Theme *theme, QWidget *parent)
 }
 
 QString SeriesPlot::seriesKey(const Series &s) {
-  return s.caseId + QLatin1Char('|') + s.station;
+  return api::CompareService::seriesKey(s);
 }
 
 QStringList SeriesPlot::hiddenSeries() const {
@@ -605,9 +592,19 @@ void SeriesPlot::setSeries(const QList<Series> &series, const QString &column,
 
 void SeriesPlot::paintEvent(QPaintEvent *) {
   QPainter p(this);
-  plotRect_ = QRectF();
-  legend_.clear();
-  paintPlot(p, QRectF(rect()));
+  api::CompareFigureLook look;
+  look.color = [this](const char *t) {
+    return theme_->color(QLatin1String(t));
+  };
+  look.series = theme_->seriesColors();
+  api::CompareFigureGeometry where;
+  api::paintCompareFigure(p, QRectF(rect()), series_, column_, span_, order_,
+                          hidden_, off_, look, &where);
+  plotRect_ = where.plot;
+  lo_ = where.lo;
+  hi_ = where.hi;
+  legend_ = where.legend;
+  colors_ = where.colors;
   if (guide_ && plotRect_.width() > 0)
     paintGuide(p);
   if (hasFocus()) { // the keys act on the plot
@@ -692,422 +689,44 @@ void SeriesPlot::paintGuide(QPainter &p) const {
 
 void SeriesPlot::paintPlot(QPainter &p, const QRectF &rect,
                            bool forFile) const {
-  p.setRenderHint(QPainter::Antialiasing);
-  // A figure for a file is light whatever the theme.
-  const auto col = [this, forFile](const char *t) {
-    return forFile ? Theme::lightColor(QLatin1String(t))
-                   : theme_->color(QLatin1String(t));
-  };
-  if (forFile)
-    p.fillRect(rect, Qt::white);
-  const QRectF r = rect.adjusted(1, 1, -1, -1);
-  QPainterPath card;
-  card.addRoundedRect(r, 8, 8);
-  p.fillPath(card, col("surface"));
-  p.setPen(col("border"));
-  p.drawPath(card);
-  QFont base = p.font();
-  QFont small = base;
-  small.setPointSizeF(base.pointSizeF() * 0.88);
-  QFont bold = base;
-  bold.setWeight(QFont::DemiBold);
-  if (series_.isEmpty()) {
-    p.setPen(col("muted"));
-    p.setFont(base);
-    p.drawText(r.adjusted(24, 0, -24, 0), Qt::AlignCenter | Qt::TextWordWrap,
-               tr("No series to draw yet.\nRun an indicators or a features "
-                  "recipe on the Runs page, then choose it above."));
-    return;
+  // The service draws; on the screen in the theme's colours, for a file in
+  // the light scheme. The screen's paint is where the guide and the
+  // pointer find things.
+  api::CompareFigureLook look;
+  if (forFile) {
+    look = api::lightFigureLook();
+  } else {
+    look.color = [this](const char *t) {
+      return theme_->color(QLatin1String(t));
+    };
+    look.series = theme_->seriesColors();
   }
-
-  // Each series keeps its colour: by case, and by position when a case has
-  // several stations.
-  QList<QColor> colors;
-  const QList<QColor> palette =
-      forFile ? Theme::lightSeriesColors() : theme_->seriesColors();
-  bool sameCaseTwice = false;
-  for (int i = 0; i < int(series_.size()); ++i)
-    for (int j = 0; j < i; ++j)
-      sameCaseTwice = sameCaseTwice || series_[i].caseId == series_[j].caseId;
-  for (int i = 0; i < int(series_.size()); ++i)
-    colors << (sameCaseTwice ? palette[i % palette.size()]
-                             : caseColor(palette, col("muted"), order_,
-                                         series_[i].caseId));
-
-  // Legend, wrapping to further lines when it is long. On the screen a name
-  // is a switch: a hidden series stays listed, struck through, with an open
-  // mark (never by colour alone); a file lists only what it draws.
-  p.setFont(small);
-  QFont struck = small;
-  struck.setStrikeOut(true);
-  double lx = r.left() + 18, ly = r.top() + 20;
-  int shown = 0;
-  for (int i = 0; i < int(series_.size()); ++i) {
-    const bool off = off_.contains(seriesKey(series_[i]));
-    if (!forFile)
-      legend_ << QRectF();
-    if (off && forFile)
-      continue;
-    shown += off ? 0 : 1;
-    const QString text = seriesLabel(series_[i]);
-    const double w = 26 + p.fontMetrics().horizontalAdvance(text) + 22;
-    if (lx + w > r.right() - 12 && lx > r.left() + 18) {
-      lx = r.left() + 18;
-      ly += 18;
-    }
-    if (off) {
-      p.setPen(QPen(col("muted"), 1));
-      p.setBrush(Qt::NoBrush);
-      p.drawEllipse(QPointF(lx + 10, ly), 4, 4);
-      p.setFont(struck);
-      p.drawText(QPointF(lx + 26, ly + 4), text);
-      p.setFont(small);
-    } else {
-      p.setPen(QPen(colors[i], 2,
-                    series_[i].reference ? Qt::DashLine : Qt::SolidLine));
-      p.drawLine(QPointF(lx, ly), QPointF(lx + 20, ly));
-      p.setPen(col("text"));
-      p.drawText(QPointF(lx + 26, ly + 4), text);
-    }
-    if (!forFile)
-      legend_[i] = QRectF(lx - 2, ly - 9, w - 14, 18);
-    lx += w;
-  }
-  if (!forFile)
-    colors_ = colors;
-  if (hidden_ > 0) {
-    p.setPen(col("muted"));
-    p.drawText(QPointF(lx, ly + 4),
-               tr("+%1 more not drawn (choose with Series)").arg(hidden_));
-  }
-
-  const bool direct = shown <= 4;
-  const QRectF plot(r.left() + 62, ly + 26,
-                    r.width() - 62 - (direct ? 156 : 26),
-                    r.bottom() - 46 - (ly + 26));
-  if (plot.width() < 40 || plot.height() < 40)
-    return;
-
-  double lo = std::numeric_limits<double>::infinity(), hi = -lo;
-  for (const Series &s : series_) {
-    if (off_.contains(seriesKey(s)))
-      continue;
-    for (double v : s.values)
-      if (!std::isnan(v)) {
-        lo = std::min(lo, v);
-        hi = std::max(hi, v);
-      }
-  }
-  if (!(hi >= lo)) {
-    lo = 0;
-    hi = 1;
-  }
-  if (hi == lo) {
-    lo -= 0.5;
-    hi += 0.5;
-  }
-  const double ystep = niceStep(hi - lo, 5);
-  lo = std::floor(lo / ystep) * ystep;
-  hi = std::ceil(hi / ystep) * ystep;
-  if (!forFile) { // where the guide and the pointer find things
-    plotRect_ = plot;
-    lo_ = lo;
-    hi_ = hi;
-  }
-  const auto X = [&](double d) {
-    return plot.left() + (d + span_) / span_ * plot.width();
-  };
-  const auto Y = [&](double v) {
-    return plot.bottom() - (v - lo) / (hi - lo) * plot.height();
-  };
-
-  // One y axis, recessive grid.
-  p.setFont(small);
-  const int decimals =
-      ystep >= 1 ? 0 : std::min(6, int(std::ceil(-std::log10(ystep))) + 0);
-  for (double v = lo; v <= hi + ystep * 0.01; v += ystep) {
-    p.setPen(QPen(col("grid"), 1));
-    p.drawLine(QPointF(plot.left(), Y(v)), QPointF(plot.right(), Y(v)));
-    p.setPen(col("muted"));
-    p.drawText(QRectF(r.left(), Y(v) - 9, 54, 18),
-               Qt::AlignRight | Qt::AlignVCenter,
-               QString::number(v, 'f', decimals));
-  }
-  // Days on the x axis; a span of a day or two gets fractions, not a row
-  // of "-1" and "-0".
-  const double xstep = niceStep(span_, 6);
-  const int xdecimals =
-      xstep >= 1 ? 0 : std::min(3, int(std::ceil(-std::log10(xstep))));
-  for (int i = 0; i * xstep <= span_ + 1e-9; ++i) {
-    const double d = -i * xstep;
-    p.setPen(col("muted"));
-    p.drawText(QRectF(X(d) - 30, plot.bottom() + 6, 60, 16), Qt::AlignHCenter,
-               i == 0 ? QStringLiteral("0") : QString::number(d, 'f', xdecimals));
-  }
-  p.drawText(QRectF(plot.left(), plot.bottom() + 24, plot.width(), 16),
-             Qt::AlignHCenter, tr("Days before the event"));
-  p.save();
-  p.translate(r.left() + 14, plot.center().y());
-  p.rotate(-90);
-  p.drawText(QRectF(-120, -8, 240, 16), Qt::AlignHCenter, column_);
-  p.restore();
-
-  // The event, at zero.
-  p.setPen(QPen(col("text"), 1.4));
-  p.drawLine(QPointF(X(0), plot.top() - 4), QPointF(X(0), plot.bottom()));
-  p.setFont(bold);
-  p.drawText(QRectF(X(0) - 60, plot.top() - 22, 120, 16), Qt::AlignHCenter,
-             tr("event"));
-
-  QList<QPair<double, int>> ends;
-  QList<QPair<QPointF, QColor>> dots; // lone values, drawn last
-  p.save();
-  p.setClipRect(plot.adjusted(-2, -2, 2, 2));
-  for (int i = 0; i < int(series_.size()); ++i) {
-    const Series &s = series_[i];
-    if (off_.contains(seriesKey(s)))
-      continue;
-    QPainterPath path;
-    bool pen = false;
-    double lastY = std::numeric_limits<double>::quiet_NaN();
-    // A value with no neighbour on either side (a series of one window, or
-    // one between two gaps) makes no line: it is drawn as a dot, so that it
-    // is seen at all.
-    QList<QPointF> lone;
-    for (size_t k = 0; k < s.values.size(); ++k) {
-      if (std::isnan(s.values[k])) {
-        pen = false; // a gap, not a line through it
-        continue;
-      }
-      const QPointF q(X(s.daysBefore[k]), Y(s.values[k]));
-      if (pen)
-        path.lineTo(q);
-      else
-        path.moveTo(q);
-      const bool next = k + 1 < s.values.size() && !std::isnan(s.values[k + 1]);
-      if (!pen && !next)
-        lone << q;
-      pen = true;
-      lastY = q.y();
-    }
-    p.setPen(QPen(colors[i], 2, s.reference ? Qt::DashLine : Qt::SolidLine,
-                  Qt::RoundCap, Qt::RoundJoin));
-    p.setBrush(Qt::NoBrush);
-    p.drawPath(path);
-    for (const QPointF &q : std::as_const(lone))
-      dots << qMakePair(q, colors[i]);
-    if (!std::isnan(lastY))
-      ends << qMakePair(lastY, i);
-  }
-  p.restore();
-  // Outside the clip: a value on the span's first day sits on the edge.
-  p.setPen(Qt::NoPen);
-  for (const auto &[q, c] : std::as_const(dots)) {
-    p.setBrush(c);
-    p.drawEllipse(q, 4, 4);
-  }
-  if (direct) {
-    // Names at the line ends, in ink, nudged apart.
-    std::sort(ends.begin(), ends.end());
-    double prev = -1e9;
-    p.setFont(small);
-    for (const auto &e : ends) {
-      const double y = std::max(e.first, prev + 14);
-      prev = y;
-      p.setPen(Qt::NoPen);
-      p.setBrush(colors[e.second]);
-      p.drawEllipse(QPointF(X(0) + 10, y), 4, 4);
-      p.setPen(col("text"));
-      p.drawText(QPointF(X(0) + 19, y + 4),
-                 p.fontMetrics().elidedText(seriesLabel(series_[e.second]),
-                                            Qt::ElideRight, 132));
-    }
-  }
-}
-
-
-// ----------------------------------------------------------------- model
-
-CompareModel *CompareModel::of(const AppContext &ctx) {
-  if (!ctx.study)
-    return nullptr;
-  if (auto *m = ctx.study->findChild<CompareModel *>(
-          QString(), Qt::FindDirectChildrenOnly))
-    return m;
-  return new CompareModel(ctx, ctx.study);
-}
-
-CompareModel::CompareModel(const AppContext &ctx, study::StudyStore *store)
-    : QObject(store), ctx_(ctx), store_(store) {
-  connect(store_, &study::StudyStore::changed, this, &CompareModel::refresh);
-}
-
-QString CompareModel::choiceKey(const char *name) const {
-  const QString dir = store_->isOpen() ? store_->study().dir : QString();
-  return QStringLiteral("compare/%1/%2")
-      .arg(QString::fromLatin1(
-               QCryptographicHash::hash(dir.toUtf8(), QCryptographicHash::Sha1)
-                   .toHex()
-                   .left(16)),
-           QLatin1String(name));
-}
-
-QString CompareModel::exportDir() const {
-  if (!store_->isOpen())
-    return {};
-  const QString dir = QDir(store_->study().dir).filePath(QStringLiteral("exports"));
-  QDir().mkpath(dir);
-  return dir;
-}
-
-QStringList CompareModel::storedHidden() const {
-  return ctx_.settings && store_->isOpen()
-             ? ctx_.settings->value(choiceKey("hidden")).toStringList()
-             : QStringList();
-}
-
-void CompareModel::saveHidden(const QStringList &keys) {
-  if (ctx_.settings && store_->isOpen())
-    ctx_.settings->setValue(choiceKey("hidden"), keys);
-}
-
-void CompareModel::save() {
-  if (!ctx_.settings || !store_->isOpen())
-    return;
-  ctx_.settings->setValue(choiceKey("scores"), scoreRecipe_);
-  ctx_.settings->setValue(choiceKey("series"), seriesRecipe_);
-  ctx_.settings->setValue(choiceKey("column"), column_);
-}
-
-void CompareModel::setScoreRecipe(const QString &id) {
-  scoreRecipe_ = id;
-  save();
-  load();
-}
-
-void CompareModel::setSeriesRecipe(const QString &id) {
-  seriesRecipe_ = id;
-  column_.clear(); // the other recipe has other columns
-  save();
-  load();
-}
-
-void CompareModel::setColumn(const QString &column) {
-  column_ = column;
-  save();
-  load();
-}
-
-void CompareModel::refresh() {
-  if (!store_->isOpen()) {
-    ++generation_; // a read under way is for a study that is closed now
-    loading_ = false;
-    data_ = {};
-    emit choicesChanged();
-    emit loaded();
-    return;
-  }
-  const Study &s = store_->study();
-  // What was chosen stays chosen; a study opened anew gets what it had the
-  // last time (kept per study in the settings).
-  const bool another = choicesOf_ != s.dir;
-  const auto stored = [this, another](const char *name) {
-    return another && ctx_.settings
-               ? ctx_.settings->value(choiceKey(name)).toString()
-               : QString();
-  };
-  // The wanted recipe when the study still has it, else its first of the
-  // tools (or none).
-  const auto pick = [&s](const QStringList &tools, const QString &wanted,
-                         const QString &current) {
-    const QString keep = wanted.isEmpty() ? current : wanted;
-    QString first;
-    for (const Recipe &r : s.recipes) {
-      if (!tools.contains(r.tool))
-        continue;
-      if (r.id == keep)
-        return keep;
-      if (first.isEmpty())
-        first = r.id;
-    }
-    return first;
-  };
-  scoreRecipe_ =
-      pick({study::kToolClassification}, stored("scores"), scoreRecipe_);
-  seriesRecipe_ = pick({study::kToolIndicators, study::kToolFeatures},
-                       stored("series"), seriesRecipe_);
-  if (another) {
-    choicesOf_ = s.dir;
-    const QString column = stored("column");
-    if (!column.isEmpty())
-      column_ = column; // asked for; the read says what there is
-    emit studyChanged();
-  }
-  emit choicesChanged();
-  load();
-}
-
-void CompareModel::load() {
-  if (!store_->isOpen())
-    return;
-  // Read on a worker thread; only the answer to the latest question is
-  // shown. Until it is back the parts keep what they showed.
-  const int generation = ++generation_;
-  loading_ = true;
-  emit loadingStarted();
-  study::CompareRequest q;
-  q.scoreRecipe = scoreRecipe_;
-  q.seriesRecipe = seriesRecipe_;
-  q.column = column_;
-  const Study snapshot = store_->study();
-  const QPointer<CompareModel> self(this);
-  QThreadPool::globalInstance()->start([self, generation, snapshot, q] {
-    study::CompareData d;
-    try {
-      d = study::loadCompare(snapshot, q);
-    } catch (const std::exception &e) {
-      d.skipped << QString::fromUtf8(e.what());
-    }
-    QMetaObject::invokeMethod(
-        qApp,
-        [self, generation, d] {
-          if (self && self->generation_ == generation)
-            self->apply(d);
-        },
-        Qt::QueuedConnection);
-  });
-}
-
-void CompareModel::apply(const study::CompareData &d) {
-  loading_ = false;
-  data_ = d;
-  column_ = d.column;
-  emit loaded();
+  api::paintCompareFigure(p, rect, series_, column_, span_, order_, hidden_,
+                          off_, look);
 }
 
 namespace {
 
 // "◔ reading the results…", said only when a read takes a moment, so a quick
 // one does not flicker.
-void followLoading(QObject *owner, CompareModel *model, QLabel *busy) {
-  QObject::connect(model, &CompareModel::loadingStarted, owner, [model, busy] {
-    QTimer::singleShot(250, busy, [model, busy] {
-      busy->setVisible(model->loading());
-    });
-  });
-  QObject::connect(model, &CompareModel::loaded, busy, &QWidget::hide);
+void followLoading(QObject *owner, api::CompareService *model, QLabel *busy) {
+  QObject::connect(model, &api::CompareService::loadingStarted, owner,
+                   [model, busy] {
+                     QTimer::singleShot(250, busy, [model, busy] {
+                       busy->setVisible(model->loading());
+                     });
+                   });
+  QObject::connect(model, &api::CompareService::loaded, busy, &QWidget::hide);
 }
 
-// A recipe choice filled from the study: the recipes of `tools`, `current`
+// A recipe choice filled with the recipes the service offers, `current`
 // chosen.
-void fillRecipes(QComboBox *box, const study::StudyStore *store,
-                 const QStringList &tools, const QString &current) {
+void fillRecipes(QComboBox *box, const QList<const Recipe *> &recipes,
+                 const QString &current) {
   const QSignalBlocker block(box);
   box->clear();
-  if (store->isOpen())
-    for (const Recipe &r : store->study().recipes)
-      if (tools.contains(r.tool))
-        box->addItem(r.name, r.id);
+  for (const Recipe *r : recipes)
+    box->addItem(r->name, r->id);
   const int i = box->findData(current);
   if (i >= 0)
     box->setCurrentIndex(i);
@@ -1133,9 +752,8 @@ QString writtenNote(const QString &path) {
 
 // ---------------------------------------------------------------- scores
 
-CompareScores::CompareScores(AppContext &ctx, CompareModel *model,
-                             QWidget *parent)
-    : QWidget(parent), ctx_(ctx), model_(model) {
+CompareScores::CompareScores(AppContext &ctx, QWidget *parent)
+    : QWidget(parent), ctx_(ctx) {
   card_ = new Card(this);
   card_->setObjectName(QStringLiteral("scoresCard"));
   card_->setIcon(QStringLiteral("compare"));
@@ -1201,8 +819,7 @@ CompareScores::CompareScores(AppContext &ctx, CompareModel *model,
   layout->addWidget(card_);
 
   connect(recipe_, &QComboBox::activated, this, [this] {
-    if (model_)
-      model_->setScoreRecipe(recipe_->currentData().toString());
+    service()->setScoreRecipe(recipe_->currentData().toString());
   });
   connect(copyTable_, &QPushButton::clicked, this, &CompareScores::copyTable);
   connect(exportTable_, &QPushButton::clicked, this,
@@ -1213,37 +830,34 @@ CompareScores::CompareScores(AppContext &ctx, CompareModel *model,
       ctx_.nav->show(page);
   });
   // A row's run folder, by double click or Enter.
-  connect(scores_, &ScoreTable::rowActivated, this, [this](const ScoreRow &row) {
-    if (!ctx_.study->isOpen() || !model_)
-      return;
-    const Study &s = ctx_.study->study();
-    const Recipe *r = s.findRecipe(model_->scoreRecipe());
-    const study::Case *c = s.findCase(row.caseId);
-    if (!r || !c)
-      return;
-    const QString dir = study::runDir(s, *c, row.station, *r);
-    if (QDir(dir).exists())
-      QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
-  });
-  if (model_) {
-    followLoading(this, model_, busy_);
-    connect(model_, &CompareModel::choicesChanged, this,
-            &CompareScores::fillChoices);
-    connect(model_, &CompareModel::loaded, this, &CompareScores::showData);
-  }
+  connect(scores_, &ScoreTable::rowActivated, this,
+          [this](const ScoreRow &row) {
+            const QString dir =
+                service()->runFolder(row.caseId, row.station, nullptr);
+            if (!dir.isEmpty())
+              QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+          });
+  followLoading(this, service(), busy_);
+  connect(service(), &api::CompareService::choicesChanged, this,
+          &CompareScores::fillChoices);
+  connect(service(), &api::CompareService::loaded, this,
+          &CompareScores::showData);
   // Only a run of the study changes what is shown here.
   connect(ctx_.jobs, &JobModel::jobFinished, this, [this](Job *job) {
-    if (isVisible() && aRecipeRan(job) && model_)
-      model_->refresh();
+    if (isVisible() && aRecipeRan(job))
+      service()->refresh();
   });
   retranslate();
   fillChoices();
   showData();
-  if (model_)
-    model_->refresh();
+  service()->refresh();
 }
 
-bool CompareScores::loading() const { return model_ && model_->loading(); }
+api::CompareService *CompareScores::service() const {
+  return &ctx_.api->compare();
+}
+
+bool CompareScores::loading() const { return service()->loading(); }
 
 const QList<study::ScoreRow> &CompareScores::rows() const {
   return scores_->rows();
@@ -1259,8 +873,7 @@ void CompareScores::changeEvent(QEvent *e) {
 
 void CompareScores::showEvent(QShowEvent *e) {
   QWidget::showEvent(e);
-  if (model_)
-    model_->refresh(); // runs may have finished since it was last seen
+  service()->refresh(); // runs may have finished since it was last seen
 }
 
 void CompareScores::retranslate() {
@@ -1293,13 +906,12 @@ void CompareScores::retranslate() {
 }
 
 void CompareScores::fillChoices() {
-  fillRecipes(recipe_, ctx_.study, {study::kToolClassification},
-              model_ ? model_->scoreRecipe() : QString());
+  fillRecipes(recipe_, service()->scoreRecipes(), service()->scoreRecipe());
 }
 
 void CompareScores::showData() {
-  const bool open = ctx_.study->isOpen() && model_;
-  const study::CompareData d = open ? model_->data() : study::CompareData{};
+  const bool open = ctx_.study->isOpen();
+  const study::CompareData d = open ? service()->data() : study::CompareData{};
   scores_->setRows(d.scores);
   // As tall as its rows, up to about six of them; then it scrolls.
   if (auto *scroll = findChild<QScrollArea *>(QStringLiteral("scoreScroll")))
@@ -1313,71 +925,32 @@ void CompareScores::showData() {
     scoresGo_->hide();
     return;
   }
-  int done = 0;
-  for (const ScoreRow &row : d.scores)
-    done += row.state == study::CellState::Done ? 1 : 0;
   // What the table shows, or what is missing and the page that is done on.
-  QString hint, page, go;
-  if (!d.hasScoreRecipe) {
-    hint = tr("No classification recipe yet. Add one on the Runs page; it "
-              "needs a features recipe to take its table from.");
-    page = QStringLiteral("runs");
-    go = tr("Go to Runs");
-  } else if (d.scores.isEmpty()) {
-    hint = tr("The study has no case with a station yet. Stations are "
-              "ticked on the Cases page.");
-    page = QStringLiteral("cases");
-    go = tr("Go to Cases");
-  } else if (done == 0) {
-    hint = tr("None of the %1 rows has a finished run yet. Run the recipe "
-              "on the Runs page.")
-               .arg(d.scores.size());
-    page = QStringLiteral("runs");
-    go = tr("Go to Runs");
-  } else {
-    hint = tr("%1 of %2 rows have a finished run. Click a column heading to "
-              "sort; double-click a row to open its folder.")
-               .arg(done)
-               .arg(d.scores.size());
-    int warned = 0;
-    for (const study::ScoreRow &r : d.scores)
-      warned += r.warnings.isEmpty() ? 0 : 1;
-    if (warned > 0)
-      hint += QLatin1Char(' ') +
-              tr("⚠ marks %n row(s) whose scores were made under a warning "
-                 "(a sparse catalog, little data): point at the row to read "
-                 "it.",
-                 nullptr, warned);
-    if (done < d.scores.size()) {
-      page = QStringLiteral("runs");
-      go = tr("Go to Runs");
-    }
-  }
-  scoresHint_->setText(hint);
-  scoresGo_->setText(go);
-  scoresGo_->setProperty("page", page);
-  scoresGo_->setVisible(!go.isEmpty() && ctx_.nav != nullptr);
+  const api::CompareScoresNote n = service()->scoresNote();
+  scoresHint_->setText(n.hint);
+  scoresGo_->setText(n.goText);
+  scoresGo_->setProperty("page", n.goPage);
+  scoresGo_->setVisible(!n.goText.isEmpty() && ctx_.nav != nullptr);
+}
+
+QStringList CompareScores::shownOrder() const {
+  QStringList keys;
+  for (const ScoreRow &r : scores_->rows())
+    keys << api::CompareService::rowKey(r);
+  return keys;
 }
 
 bool CompareScores::writeTable(const QString &path, QString *error) const {
-  QFile f(path);
-  if (!f.open(QIODevice::WriteOnly) ||
-      f.write(study::scoresCsv(scores_->rows()).toUtf8()) < 0) {
-    if (error)
-      *error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path),
-                                            f.errorString());
-    return false;
-  }
-  return true;
+  api::Error e;
+  if (service()->writeTable(path, service()->rowsInOrder(shownOrder()), &e))
+    return true;
+  if (error)
+    *error = e.message;
+  return false;
 }
 
 QString CompareScores::scoresTsv() const {
-  // The same columns and numbers as the exported file (a decimal point,
-  // whatever the language), with tabs for a spreadsheet's clipboard.
-  QString text = study::scoresCsv(scores_->rows());
-  text.replace(QLatin1Char('\t'), QLatin1Char(' '));
-  text.replace(QLatin1Char(';'), QLatin1Char('\t'));
-  return text;
+  return api::CompareService::scoresTsv(service()->rowsInOrder(shownOrder()));
 }
 
 void CompareScores::note(const QString &text, bool rich) {
@@ -1393,16 +966,14 @@ void CompareScores::copyTable() {
 }
 
 void CompareScores::exportTable() {
-  if (!model_)
-    return;
   const QString name =
-      QStringLiteral("scores_%1.csv").arg(model_->scoreRecipe());
+      QStringLiteral("scores_%1.csv").arg(service()->scoreRecipe());
   // Starts in the study's exports folder; where the reader last saved an
   // export of this study is remembered.
   const QString path = ui::pickSaveFile(
-      this, ctx_.settings, model_->choiceKey("exportFolder"),
+      this, ctx_.settings, service()->choiceKey("exportFolder"),
       tr("Export the score table"), name, tr("CSV (*.csv)"),
-      model_->exportDir());
+      service()->exportDir());
   if (path.isEmpty())
     return;
   QString error;
@@ -1416,9 +987,8 @@ void CompareScores::exportTable() {
 
 // ---------------------------------------------------------------- series
 
-CompareSeries::CompareSeries(AppContext &ctx, CompareModel *model,
-                             QWidget *parent)
-    : QWidget(parent), ctx_(ctx), model_(model) {
+CompareSeries::CompareSeries(AppContext &ctx, QWidget *parent)
+    : QWidget(parent), ctx_(ctx) {
   strip_ = new StepStrip(this);
   QPushButton *toScores =
       strip_->addButton(QString(), ui::Look::Dark);
@@ -1576,66 +1146,54 @@ CompareSeries::CompareSeries(AppContext &ctx, CompareModel *model,
 
   connect(seriesRecipe_, &QComboBox::activated, this, [this] {
     column_->clear(); // the other recipe has other columns
-    if (model_)
-      model_->setSeriesRecipe(seriesRecipe_->currentData().toString());
+    service()->setSeriesRecipe(seriesRecipe_->currentData().toString());
   });
-  connect(column_, &QComboBox::activated, this, [this] {
-    if (model_)
-      model_->setColumn(column_->currentText());
-  });
-  connect(plot_, &SeriesPlot::hiddenChanged, this, [this] {
-    if (model_)
-      model_->saveHidden(plot_->hiddenSeries());
-  });
-  connect(again_, &QPushButton::clicked, this, [this] {
-    if (model_)
-      model_->load();
-  });
+  connect(column_, &QComboBox::activated, this,
+          [this] { service()->setColumn(column_->currentText()); });
+  connect(plot_, &SeriesPlot::hiddenChanged, this,
+          [this] { service()->setHidden(plot_->hiddenSeries()); });
+  connect(again_, &QPushButton::clicked, this, [this] { service()->load(); });
   connect(exportFigure_, &QPushButton::clicked, this,
           &CompareSeries::exportFigure);
   // The series to draw, when there are more than the eight colours.
   connect(pickMenu, &QMenu::aboutToShow, this, [this, pickMenu] {
     pickMenu->clear();
-    if (!model_)
-      return;
-    for (const Series &series : model_->data().series) {
-      const QString k = seriesKey(series);
+    const QStringList drawn = service()->drawn();
+    for (const Series &series : service()->data().series) {
+      const QString k = api::CompareService::seriesKey(series);
       QAction *a = pickMenu->addAction(seriesLabel(series));
       a->setCheckable(true);
-      a->setChecked(chosen_.contains(k));
-      a->setEnabled(a->isChecked() || chosen_.size() < kMostSeries);
-      connect(a, &QAction::toggled, this, [this, k](bool on) {
-        if (on)
-          chosen_.insert(k);
-        else
-          chosen_.remove(k);
-        showSeries();
-      });
+      a->setChecked(drawn.contains(k));
+      a->setEnabled(a->isChecked() || drawn.size() < kMostSeries);
+      connect(a, &QAction::toggled, this,
+              [this, k](bool on) { service()->setDrawn(k, on, nullptr); });
     }
   });
-  if (model_) {
-    followLoading(this, model_, busy_);
-    connect(model_, &CompareModel::choicesChanged, this,
-            &CompareSeries::fillChoices);
-    connect(model_, &CompareModel::studyChanged, this, [this] {
-      plot_->setHiddenSeries(model_->storedHidden());
-    });
-    connect(model_, &CompareModel::loaded, this, &CompareSeries::showData);
-  }
+  followLoading(this, service(), busy_);
+  connect(service(), &api::CompareService::choicesChanged, this,
+          &CompareSeries::fillChoices);
+  connect(service(), &api::CompareService::loaded, this,
+          &CompareSeries::showData);
+  connect(service(), &api::CompareService::drawnChanged, this, [this] {
+    plot_->setHiddenSeries(service()->hidden());
+    showSeries();
+  });
   connect(ctx_.jobs, &JobModel::jobFinished, this, [this](Job *job) {
-    if (isVisible() && aRecipeRan(job) && model_)
-      model_->refresh();
+    if (isVisible() && aRecipeRan(job))
+      service()->refresh();
   });
   retranslate();
-  if (model_)
-    plot_->setHiddenSeries(model_->storedHidden());
+  plot_->setHiddenSeries(service()->hidden());
   fillChoices();
   showData();
-  if (model_)
-    model_->refresh();
+  service()->refresh();
 }
 
-bool CompareSeries::loading() const { return model_ && model_->loading(); }
+api::CompareService *CompareSeries::service() const {
+  return &ctx_.api->compare();
+}
+
+bool CompareSeries::loading() const { return service()->loading(); }
 
 void CompareSeries::changeEvent(QEvent *e) {
   if (e->type() == QEvent::LanguageChange) {
@@ -1647,8 +1205,7 @@ void CompareSeries::changeEvent(QEvent *e) {
 
 void CompareSeries::showEvent(QShowEvent *e) {
   QWidget::showEvent(e);
-  if (model_)
-    model_->refresh(); // runs may have finished since it was last seen
+  service()->refresh(); // runs may have finished since it was last seen
 }
 
 void CompareSeries::retranslate() {
@@ -1699,23 +1256,19 @@ void CompareSeries::retranslate() {
          "background, whatever the theme.")));
 }
 
-QString CompareSeries::seriesKey(const Series &s) {
-  return s.caseId + QLatin1Char('|') + s.station;
-}
-
 void CompareSeries::fillChoices() {
-  fillRecipes(seriesRecipe_, ctx_.study,
-              {study::kToolIndicators, study::kToolFeatures},
-              model_ ? model_->seriesRecipe() : QString());
-  if (model_ && column_->count() == 0 && !model_->column().isEmpty()) {
+  fillRecipes(seriesRecipe_, service()->seriesRecipes(),
+              service()->seriesRecipe());
+  if (column_->count() == 0 && !service()->column().isEmpty()) {
     const QSignalBlocker block(column_);
-    column_->addItem(model_->column()); // asked for; the read says what is there
+    // Asked for; the read says what is there.
+    column_->addItem(service()->column());
   }
 }
 
 void CompareSeries::showData() {
-  const bool open = ctx_.study->isOpen() && model_;
-  const study::CompareData d = open ? model_->data() : study::CompareData{};
+  const bool open = ctx_.study->isOpen();
+  const study::CompareData d = open ? service()->data() : study::CompareData{};
   again_->setVisible(open && !d.skipped.isEmpty());
   updateWhere();
   {
@@ -1724,11 +1277,7 @@ void CompareSeries::showData() {
     column_->addItems(d.columns);
     column_->setCurrentIndex(std::max(0, int(d.columns.indexOf(d.column))));
   }
-  const QString seriesId = model_ ? model_->seriesRecipe() : QString();
-  if (chosenFor_ != seriesId) {
-    chosenFor_ = seriesId;
-    chosen_.clear();
-  }
+  const QString seriesId = service()->seriesRecipe();
   showSeries();
   plotCard_->setHint(d.column);
 
@@ -1793,79 +1342,25 @@ void CompareSeries::updateWhere() {
 }
 
 void CompareSeries::showSeries() {
-  QStringList order;
-  double span = 1;
-  if (ctx_.study->isOpen())
-    for (const study::Case &c : ctx_.study->study().cases) {
-      order << c.id;
-      span = std::max(span, double(c.spanDays));
-    }
-  const study::CompareData empty;
-  const study::CompareData &data = model_ ? model_->data() : empty;
-  const QList<Series> &all = data.series;
-  QList<Series> drawn = all;
-  if (all.size() > kMostSeries) {
-    // More than the eight colours: the first eight, until the user chooses.
-    QSet<QString> present;
-    for (const Series &series : all)
-      present.insert(seriesKey(series));
-    chosen_.intersect(present);
-    if (chosen_.isEmpty())
-      for (int i = 0; i < kMostSeries; ++i)
-        chosen_.insert(seriesKey(all[i]));
-    drawn.clear();
-    for (const Series &series : all)
-      if (chosen_.contains(seriesKey(series)))
-        drawn << series;
-  }
+  // The service says which are drawn: every series, or the eight chosen
+  // when there are more.
+  const QList<Series> &all = service()->data().series;
+  const QList<Series> drawn = service()->drawnSeries();
   pick_->setVisible(all.size() > kMostSeries);
   pick_->setText(
       tr("Series: %1 of %2").arg(drawn.size()).arg(all.size()));
-  plot_->setSeries(drawn, data.column, span, order,
-                   int(all.size() - drawn.size()));
+  plot_->setSeries(drawn, service()->data().column, service()->spanDays(),
+                   service()->caseOrder(), int(all.size() - drawn.size()));
   exportFigure_->setEnabled(!drawn.isEmpty());
 }
 
 bool CompareSeries::writeFigure(const QString &path, QString *error) const {
-  const auto fail = [&](const QString &why) {
-    if (error)
-      *error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path), why);
-    return false;
-  };
-  if (plot_->isEmpty())
-    return fail(tr("there is no series to draw"));
-  const QSizeF size(960, 540);
-  if (path.endsWith(QLatin1String(".svg"), Qt::CaseInsensitive)) {
-    // QSvgGenerator does not say when it cannot write: ask the file first,
-    // and look at what is there afterwards.
-    QFile probe(path);
-    if (!probe.open(QIODevice::WriteOnly))
-      return fail(probe.errorString());
-    probe.close();
-    QSvgGenerator svg;
-    svg.setFileName(path);
-    svg.setSize(size.toSize());
-    svg.setViewBox(QRectF(QPointF(0, 0), size));
-    QPainter p;
-    if (!p.begin(&svg))
-      return fail(tr("the SVG could not be started"));
-    p.setFont(font());
-    plot_->paintPlot(p, QRectF(QPointF(0, 0), size), true);
-    p.end();
-    if (QFileInfo(path).size() <= 0)
-      return fail(tr("nothing was written"));
+  api::Error e;
+  if (service()->writeFigure(path, &e))
     return true;
-  }
-  QImage img((size * 2).toSize(), QImage::Format_ARGB32_Premultiplied);
-  img.fill(Qt::white);
-  QPainter p(&img);
-  p.scale(2, 2);
-  p.setFont(font());
-  plot_->paintPlot(p, QRectF(QPointF(0, 0), size), true);
-  p.end();
-  if (!img.save(path))
-    return fail(tr("the image could not be written"));
-  return true;
+  if (error)
+    *error = e.message;
+  return false;
 }
 
 void CompareSeries::noteExport(const QString &path) {
@@ -1876,14 +1371,13 @@ void CompareSeries::noteExport(const QString &path) {
 }
 
 void CompareSeries::exportFigure() {
-  if (!model_)
-    return;
-  const QString name = QStringLiteral("%1_%2.png")
-                           .arg(model_->seriesRecipe(), column_->currentText());
+  const QString name =
+      QStringLiteral("%1_%2.png")
+          .arg(service()->seriesRecipe(), column_->currentText());
   QString path = ui::pickSaveFile(
-      this, ctx_.settings, model_->choiceKey("exportFolder"),
+      this, ctx_.settings, service()->choiceKey("exportFolder"),
       tr("Export the figure"), name,
-      tr("PNG image (*.png);;SVG drawing (*.svg)"), model_->exportDir());
+      tr("PNG image (*.png);;SVG drawing (*.svg)"), service()->exportDir());
   if (path.isEmpty())
     return;
   if (QFileInfo(path).suffix().isEmpty())
@@ -1906,7 +1400,7 @@ CompareSeriesStep::CompareSeriesStep(AppContext &ctx, QWidget *parent)
   noStudy_->setAlignment(Qt::AlignCenter);
   noStudy_->setWordWrap(true);
   stack_->addWidget(noStudy_);
-  series_ = new CompareSeries(ctx_, CompareModel::of(ctx_), this);
+  series_ = new CompareSeries(ctx_, this);
   stack_->addWidget(series_);
   auto *layout = new QVBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
@@ -1922,8 +1416,8 @@ CompareSeriesStep::CompareSeriesStep(AppContext &ctx, QWidget *parent)
                 return;
               const QString recipe =
                   args.value(QStringLiteral("scoreRecipe")).toString();
-              if (!recipe.isEmpty() && series_->model())
-                series_->model()->setScoreRecipe(recipe);
+              if (!recipe.isEmpty())
+                series_->service()->setScoreRecipe(recipe);
               // After the window has shown this step for the request.
               const QPointer<Navigator> nav = ctx_.nav;
               QMetaObject::invokeMethod(
@@ -1935,11 +1429,10 @@ CompareSeriesStep::CompareSeriesStep(AppContext &ctx, QWidget *parent)
                   },
                   Qt::QueuedConnection);
             });
-  if (CompareModel *m = series_->model()) {
-    connect(m, &CompareModel::loadingStarted, this,
-            &CompareSeriesStep::showStatus);
-    connect(m, &CompareModel::loaded, this, &CompareSeriesStep::showStatus);
-  }
+  connect(series_->service(), &api::CompareService::loadingStarted, this,
+          &CompareSeriesStep::showStatus);
+  connect(series_->service(), &api::CompareService::loaded, this,
+          &CompareSeriesStep::showStatus);
   retranslate();
   follow();
 }
@@ -1955,22 +1448,15 @@ void CompareSeriesStep::showStatus() {
     return;
   // Across every case: the station choice does not apply.
   bar->setStationVisible(false);
-  const CompareModel *m = series_->model();
-  if (!m || !ctx_.study->isOpen()) {
+  const api::CompareStatus st = series_->service()->seriesStatus();
+  const Pill::Kind kind =
+      st.kind == QLatin1String("running") ? Pill::Kind::Running
+      : st.kind == QLatin1String("ok")    ? Pill::Kind::Ok
+                                          : Pill::Kind::Missing;
+  if (st.kind.isEmpty())
     bar->setStatus(QString());
-    return;
-  }
-  if (m->loading()) {
-    bar->setStatus(tr("reading the runs"), Pill::Kind::Running);
-    return;
-  }
-  const int n = int(m->data().series.size());
-  if (!m->data().hasSeriesRecipe)
-    bar->setStatus(tr("no indicators or features recipe"), Pill::Kind::Missing);
-  else if (n == 0)
-    bar->setStatus(tr("no finished run yet"), Pill::Kind::Missing);
   else
-    bar->setStatus(tr("%n series", nullptr, n), Pill::Kind::Ok);
+    bar->setStatus(st.text, kind);
 }
 
 bool CompareSeriesStep::asksForScores(const QVariantMap &args) {
@@ -2007,10 +1493,9 @@ ComparePage::ComparePage(AppContext &ctx, QWidget *parent)
   noStudy_->setWordWrap(true);
   stack_->addWidget(noStudy_);
 
-  CompareModel *model = CompareModel::of(ctx_);
   auto *main = new QWidget(this);
-  scores_ = new CompareScores(ctx_, model, main);
-  series_ = new CompareSeries(ctx_, model, main);
+  scores_ = new CompareScores(ctx_, main);
+  series_ = new CompareSeries(ctx_, main);
   series_->strip()->hide(); // a page, not a step
   auto *mainLayout = new QVBoxLayout(main);
   mainLayout->setContentsMargins(0, 0, 0, 0);
@@ -2043,7 +1528,7 @@ bool ComparePage::writeFigure(const QString &path, QString *error) const {
 QString ComparePage::scoresTsv() const { return scores_->scoresTsv(); }
 
 QString ComparePage::exportDir() const {
-  return scores_->model() ? scores_->model()->exportDir() : QString();
+  return ctx_.api->compare().exportDir();
 }
 
 void ComparePage::follow() {

@@ -1015,6 +1015,8 @@ void TstRunsQol::scoreRowsInWordsAndCopies() {
   makeStudy(store, QStringLiteral("copy"));
   AppContext ctx = ctx_;
   ctx.study = &store;
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
   ComparePage page(ctx);
   page.resize(1200, 820);
   page.show();

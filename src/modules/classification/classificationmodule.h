@@ -14,11 +14,12 @@
 //                           then the experiments with their figures and
 //                           report.
 //
-// The four steps share one ClassificationController: one sfc::Settings (the
-// project's project.toml), the source, the labelled dataset and the run.
-// Each step fills its own fields from the settings and reads them back; the
-// controller reads every step's fields into one copy, checks it and keeps it,
-// so the settings round-trip to project.toml whatever step a field is on.
+// The settings, the data, the run and the experiments are the
+// classification service's (api/classificationservice.h). The four steps
+// share one MlFields: each step fills its own fields from the service's
+// settings and reads them back; MlFields reads every step's fields into one
+// copy and hands it to the service, so the settings round-trip to
+// project.toml whatever step a field is on.
 //
 // The old id "classification" lands on the first step.
 #pragma once
@@ -33,30 +34,14 @@
 #include <QVariantMap>
 
 #include "core/module.h"
-#include "core/pill.h"
-#include "fx/npy.h"
-#include "sfc/dataset.h"
 #include "sfc/settings.h"
 #include "studyui/studyinputs.h"
 
-class QPushButton;
-
 namespace skg {
 
-class Job;
-
-// What the steps share.
-struct ClassificationState {
-  QString projectDir;
-  QString projectFile; // <project>/project.toml
-  sfc::Settings settings;
-  QString sourcePath; // the CSV or table
-  bool sourceIsSfcCsv = true;
-  std::optional<fx::NpyTable> table;   // when the source is an fx table
-  QStringList tableColumns;            // numeric columns of the table
-  std::optional<sfc::Dataset> dataset; // labelled, before prepareClasses
-  QStringList dataLog;
-};
+namespace api {
+class ClassificationService;
+}
 
 class ClassificationModule : public Module {
   Q_OBJECT
@@ -73,19 +58,20 @@ public:
   // The four steps on one page, as tabs (for a caller that wants the module
   // as one widget).
   QWidget *createWidget(AppContext &ctx, QWidget *parent) override;
-  // The four steps (see the top of this file), sharing one controller.
+  // The four steps (see the top of this file), sharing one MlFields.
   QList<Step> createSteps(AppContext &ctx, QWidget *parent) override;
 };
 
-// The one set of settings, the data and the run that the four steps share.
-class ClassificationController : public QObject {
+// What the four steps share beside the service: their fields, read into
+// one copy of the settings, the study bar of the dataset step, and the
+// message the steps show (the service's, or a field that cannot be read).
+class MlFields : public QObject {
   Q_OBJECT
 public:
-  explicit ClassificationController(const AppContext &ctx,
-                                    QObject *parent = nullptr);
+  explicit MlFields(const AppContext &ctx, QObject *parent = nullptr);
 
   const AppContext &ctx() const { return ctx_; }
-  const std::shared_ptr<ClassificationState> &state() const { return state_; }
+  api::ClassificationService &service() const;
 
   // A step's fields: `fill` puts the settings into them, `read` reads them
   // back into the settings given (false, with a message, when a field is not
@@ -98,108 +84,41 @@ public:
   void addPart(QObject *owner,
                std::function<void(const sfc::Settings &)> fill,
                std::function<bool(sfc::Settings &, QString *)> read);
-  // Every part from the settings.
+  // Every part from the service's settings.
   void fill();
-  // Every part into one copy of the settings, checked (the class merge must
-  // cover the labels), then kept; false with `error` and nothing kept.
+  // Every part into one copy of the settings, which the service checks and
+  // keeps; false with `error` and nothing kept.
   bool apply(QString *error = nullptr);
   // A field was changed: apply(), then the dataset again; a message when
   // the fields are not valid.
   void edited();
 
   // The study bar of the dataset step ("use the study", "Save as study
-  // recipe…"); null until that step is made.
+  // recipe…"); null until that step is made. Its choice is the service's.
   void setStudyBar(StudyInputsBar *bar);
   StudyInputsBar *studyBar() const { return studyBar_; }
-  // A study is open and its inputs are used (the hand-typed folders are
-  // tucked away).
-  bool usingStudy() const;
-  // The classification recipe the steps run and show: the one whose scores
-  // are shown (Compare's choice), else the study's first; empty without.
-  QString recipeId() const;
-  // The active case's station's cell of that recipe, as the context bar
-  // says it; empty text without a study, a case or a recipe.
-  QString cellStatus(Pill::Kind *kind) const;
-  // How many cells of the recipe "Run missing and stale" would run.
-  int cellsToRun() const;
   // Contract with the Runs page: queues the recipe's missing and stale
   // cells (every row, or with `oneCell` the active case's station), and
   // leaves the user where they are.
   void runRecipe(bool oneCell);
 
-  // The hand-made project (no study). The fields show projectText() and
-  // sourceText(): what was chosen last, read on the first look.
-  QString projectText() const { return projectText_; }
-  QString sourceText() const { return sourceText_; }
-  void setProject(const QString &dir);
-  void setSource(const QString &path);
-  void rebuildDataset();
-  void saveProject();
-  // Runs the steps as a job in the project folder.
-  void startRun();
-  void stop();
-  bool running() const { return running_ != nullptr; }
-  bool canRun() const;
-  // The steps of a run (sfc::allSteps(), in that order) that are ticked.
-  QStringList steps() const { return steps_; }
-  void setStepOn(const QString &step, bool on);
-  // Quick: one small setting per model in place of the grids (sfc's
-  // useQuickGrids), at run time and in a recipe saved from here.
-  bool quick() const { return quick_; }
-  void setQuick(bool on);
-  // The settings a run is made with: these, with Quick's grids when on.
-  sfc::Settings effectiveSettings() const;
-
-  // The settings as a study recipe's (study/runs.h lists the keys). The
-  // station and the event are the case's, so they are left out.
-  QVariantMap recipeSettings() const;
-  // The band of the features recipe's table the steps read ("": every
-  // band); kept in the recipe saved from here.
-  QString band() const { return band_; }
-  void setBand(const QString &band);
-
-  // What the dataset is, in words; the last message and whether it warns.
-  QString dataInfo() const { return dataInfo_; }
+  // The last message and whether it warns.
   QString message() const { return message_; }
   bool messageWarns() const { return warns_; }
-  // The first look at any of the steps: the last project and table are read
-  // then, not while the application starts.
-  void shown();
 
 signals:
-  void projectChanged();  // the folder or the source path
-  void settingsFilled();  // the fields were filled from the settings
-  void datasetChanged();  // the dataset (or what is said of it)
+  void filled(); // the fields were filled from the settings
   void messageChanged();
-  void runningChanged();
-  void stepsChanged();
-  void logCleared();
-  void logLine(const QString &line);
-  void experimentsChanged();
-  // The study, the active case, the recipe or a run of it changed: the
-  // status and the run buttons say it again.
-  void cellsChanged();
 
 private:
-  void loadSource();
-  void sourceLoaded(const QString &path,
-                    std::shared_ptr<std::optional<fx::NpyTable>> table,
-                    const QString &error);
-  void applyStudyInputs();
-  void say(const QString &message, bool warning = false);
-  QString studyTable() const; // the band's table of the active station
+  void say(const QString &message, bool warning);
+  void followBar();
 
   AppContext ctx_;
-  std::shared_ptr<ClassificationState> state_;
   QList<Part> parts_;
   QPointer<StudyInputsBar> studyBar_; // the dataset step's; it may go first
-  bool shownOnce_ = false;
-  Job *running_ = nullptr;
-  QStringList steps_;
-  bool quick_ = false;
-  QString band_;
-  QString projectText_, sourceText_;
-  QString dataInfo_, message_;
+  bool applying_ = false; // the settings the service announces are ours
+  QString message_;
   bool warns_ = false;
 };
 
