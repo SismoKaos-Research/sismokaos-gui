@@ -46,11 +46,9 @@ const QString kLookSetting = QStringLiteral("ui/theme");
 
 // For the texts the window showed before they came from here: under the
 // same context, so they keep their translations.
-QString updateText(const char *text, const char *disambiguation = nullptr,
-                   int n = -1) {
-  return QCoreApplication::translate("skg::UpdateCheck", text, disambiguation,
-                                     n);
-}
+struct UpdateCheckText {
+  Q_DECLARE_TR_FUNCTIONS(skg::UpdateCheck)
+};
 
 QString sourceKey(ToolStatus::Source src) {
   switch (src) {
@@ -917,7 +915,8 @@ AppUpdate SettingsService::readUpdate(const QByteArray &body,
   u.updater = updaterPath();
   if (!networkError.isEmpty()) {
     u.error = networkError;
-    u.message = updateText("Could not reach GitHub: %1").arg(networkError);
+    u.message =
+        UpdateCheckText::tr("Could not reach GitHub: %1").arg(networkError);
     return u;
   }
   u.reached = true;
@@ -942,19 +941,19 @@ AppUpdate SettingsService::readUpdate(const QByteArray &body,
   u.anyRelease = any;
   const QString tag = o.value(s("tag_name")).toString();
   if (!any) {
-    u.message = updateText("No release has been published yet.");
+    u.message = UpdateCheckText::tr("No release has been published yet.");
     return u;
   }
   if (tag.isEmpty() || !isNewer(tag, current)) {
-    u.message =
-        updateText("sismokaos-gui %1 is the latest version.").arg(current);
+    u.message = UpdateCheckText::tr("sismokaos-gui %1 is the latest version.")
+                    .arg(current);
     return u;
   }
   u.newer = true;
   u.latest = tag;
   u.url = o.value(s("html_url")).toString();
   u.notes = o.value(s("body")).toString();
-  u.message = updateText("sismokaos-gui %1 is available (this is %2).")
+  u.message = UpdateCheckText::tr("sismokaos-gui %1 is available (this is %2).")
                   .arg(tag, current);
   return u;
 }

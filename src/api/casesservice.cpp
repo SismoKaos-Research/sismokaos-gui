@@ -710,13 +710,15 @@ bool CasesService::hasWaveformsIn(const Study &st, const StationRef &station,
 
 QString CasesService::waveformNote(const Study &st, const StationRef &station,
                                    const QDateTime &from, const QDateTime &to) {
-  const char *ctx = "skg::AddFromCatalogDialog";
   const int total = std::max(1, study::spanCalendarDays(from, to));
   if (!station.dataDir.isEmpty()) {
     const QString dir = st.resolved(station.dataDir);
     return QDir(dir).exists()
-               ? QCoreApplication::translate(ctx, "own folder: %1").arg(dir)
-               : QCoreApplication::translate(ctx, "⚠ folder not found: %1")
+               ? QCoreApplication::translate("skg::AddFromCatalogDialog",
+                                             "own folder: %1")
+                     .arg(dir)
+               : QCoreApplication::translate("skg::AddFromCatalogDialog",
+                                             "⚠ folder not found: %1")
                      .arg(dir);
   }
   const auto index = WaveIndex::shared(st.dir);
@@ -731,7 +733,8 @@ QString CasesService::waveformNote(const Study &st, const StationRef &station,
     if (days == 0 && !atLeast && span.first.isValid() &&
         !hasWaveformsIn(st, station, from, to))
       return QCoreApplication::translate(
-                 ctx, "⚠ data, but none in the span (it has %1 to %2)")
+                 "skg::AddFromCatalogDialog",
+                 "⚠ data, but none in the span (it has %1 to %2)")
           .arg(span.first.toString(Qt::ISODate),
                span.last.toString(Qt::ISODate));
     // Exact once the scan has read the station's files; "about" while some
@@ -739,26 +742,30 @@ QString CasesService::waveformNote(const Study &st, const StationRef &station,
     // least" when some file's name says nothing about its period.
     if (approx && !atLeast)
       return QCoreApplication::translate(
-                 ctx, "about %1 of %2 days in span — exact scan running")
+                 "skg::AddFromCatalogDialog",
+                 "about %1 of %2 days in span — exact scan running")
           .arg(days)
           .arg(total);
     return approx ? QCoreApplication::translate(
-                        ctx, "found: at least %1 of %2 days in span "
-                             "(coverage not read yet)")
+                        "skg::AddFromCatalogDialog",
+                        "found: at least %1 of %2 days in span "
+                        "(coverage not read yet)")
                         .arg(days)
                         .arg(total)
-                  : QCoreApplication::translate(ctx,
+                  : QCoreApplication::translate("skg::AddFromCatalogDialog",
                                                 "found: %1 of %2 days in span")
                         .arg(days)
                         .arg(total);
   }
   if (study::hasWaveforms(st, station))
-    return QCoreApplication::translate(ctx, "folder found, not scanned yet");
+    return QCoreApplication::translate("skg::AddFromCatalogDialog",
+                                       "folder found, not scanned yet");
   // Nothing of it here. AFAD's dates can still say that nothing can be
   // had: the station opened after the span, or closed before it.
   const QString dates = tdvms::operatingNote(station.code, from.toUTC().date(),
                                              to.toUTC().addSecs(-1).date());
-  const QString none = QCoreApplication::translate(ctx, "not found");
+  const QString none =
+      QCoreApplication::translate("skg::AddFromCatalogDialog", "not found");
   if (dates.isEmpty())
     return none;
   return (operatingIn(station, from, to) ? none + QStringLiteral(" — ")
@@ -768,24 +775,24 @@ QString CasesService::waveformNote(const Study &st, const StationRef &station,
 
 QString CasesService::waveformCell(const Study &st, const StationRef &station,
                                    const QDateTime &from, const QDateTime &to) {
-  const char *ctx = "skg::AddFromCatalogDialog";
   QString text = waveformNote(st, station, from, to);
   // Little of the span: usable, and marked.
   if (station.dataDir.isEmpty() &&
       study::spanData(*WaveIndex::shared(st.dir), station.code, from, to)
           .thin())
     text += QStringLiteral("  ") +
-            QCoreApplication::translate(ctx, "⚠ little of the span");
+            QCoreApplication::translate("skg::AddFromCatalogDialog",
+                                        "⚠ little of the span");
   // One component, or two: Features cannot run on it (said here, where the
   // station is ticked, not when a run stops).
   QStringList channels;
   if (station.dataDir.isEmpty() &&
       !WaveIndex::shared(st.dir)->hasThreeComponents(station.code, &channels))
-    text +=
-        QStringLiteral("  ") +
-        QCoreApplication::translate(ctx, "⚠ only %1: no features without E, "
-                                         "N and Z")
-            .arg(channels.join(QStringLiteral(", ")));
+    text += QStringLiteral("  ") +
+            QCoreApplication::translate("skg::AddFromCatalogDialog",
+                                        "⚠ only %1: no features without E, "
+                                        "N and Z")
+                .arg(channels.join(QStringLiteral(", ")));
   return text;
 }
 
@@ -1099,7 +1106,6 @@ CasesPlan CasesService::plan(const Study &st, const CasesPickContext &ctx,
                              const std::vector<analysis::Event> &events,
                              const QList<CasesPick> &picks,
                              const CasesPlanOptions &o) {
-  const char *tc = "skg::AddFromCatalogDialog";
   CasesPlan out;
   for (const CasesPick &pick : picks) {
     if (pick.event < 0 || pick.event >= int(events.size()))
@@ -1151,23 +1157,26 @@ CasesPlan CasesService::plan(const Study &st, const CasesPickContext &ctx,
       const QString name = old ? old->name : item.existingId;
       item.notes << (o.duplicates == CasesDuplicates::Skip
                          ? QCoreApplication::translate(
-                               tc, "⚠ already a case (%1): left out")
+                               "skg::AddFromCatalogDialog",
+                               "⚠ already a case (%1): left out")
                                .arg(name)
                      : o.duplicates == CasesDuplicates::Replace
                          ? QCoreApplication::translate(
-                               tc, "⚠ already a case (%1): replaced")
+                               "skg::AddFromCatalogDialog",
+                               "⚠ already a case (%1): replaced")
                                .arg(name)
                          : QCoreApplication::translate(
-                               tc, "⚠ already a case (%1): added again")
+                               "skg::AddFromCatalogDialog",
+                               "⚠ already a case (%1): added again")
                                .arg(name));
     }
     if (!item.unknown.isEmpty())
-      item.notes << QCoreApplication::translate(tc,
+      item.notes << QCoreApplication::translate("skg::AddFromCatalogDialog",
                                                 "⚠ not in the station list: %1")
                         .arg(item.unknown.join(QStringLiteral(", ")));
     if (item.c.stations.isEmpty()) {
       item.notes << QCoreApplication::translate(
-          tc, "⚠ no station: Indicators only");
+          "skg::AddFromCatalogDialog", "⚠ no station: Indicators only");
     } else {
       int lacking = 0;
       for (const StationRef &x : item.c.stations)
@@ -1175,7 +1184,8 @@ CasesPlan CasesService::plan(const Study &st, const CasesPickContext &ctx,
             hasWaveformsIn(st, x, item.c.spanStart(), item.c.time) ? 0 : 1;
       if (lacking > 0)
         item.notes << QCoreApplication::translate(
-            tc, "%n station(s) without waveforms in the span yet", nullptr,
+            "skg::AddFromCatalogDialog",
+            "%n station(s) without waveforms in the span yet", nullptr,
             lacking);
     }
     out.already += item.existingId.isEmpty() ? 0 : 1;
@@ -1217,22 +1227,26 @@ CasesPlan CasesService::plan(const Study &st, const CasesPickContext &ctx,
     if (!item.existingId.isEmpty()) {
       const Case *old = st.findCase(item.existingId);
       out.warnings << QCoreApplication::translate(
-                          tc, "⚠ This earthquake is already a case: %1.")
+                          "skg::AddFromCatalogDialog",
+                          "⚠ This earthquake is already a case: %1.")
                           .arg(old ? old->name : item.existingId);
     }
     if (item.c.stations.isEmpty())
       out.warnings << QCoreApplication::translate(
-          tc, "⚠ No station is ticked: only the Indicators recipes will "
-              "run for this case.");
+          "skg::AddFromCatalogDialog",
+          "⚠ No station is ticked: only the Indicators recipes will "
+          "run for this case.");
     const double need = spanStartOf(e);
     if (need < first && !o.builtIn)
       out.warnings
           << QCoreApplication::translate(
-                 tc, "⚠ The span%1 starts on %2, before the catalog's first "
-                     "event (%3). The indicators would be computed on a "
-                     "shorter period.")
+                 "skg::AddFromCatalogDialog",
+                 "⚠ The span%1 starts on %2, before the catalog's first "
+                 "event (%3). The indicators would be computed on a "
+                 "shorter period.")
                  .arg(months > 0 ? QCoreApplication::translate(
-                                       tc, " plus a %1 month window")
+                                       "skg::AddFromCatalogDialog",
+                                       " plus a %1 month window")
                                        .arg(months)
                                  : QString(),
                       utcOf(need).toString(QStringLiteral("yyyy-MM-dd")),
@@ -1248,17 +1262,18 @@ CasesPlan CasesService::plan(const Study &st, const CasesPickContext &ctx,
     }
     if (out.already > 0)
       out.warnings << QCoreApplication::translate(
-          tc, "⚠ %n of the chosen earthquakes are already cases.", nullptr,
+          "skg::AddFromCatalogDialog",
+          "⚠ %n of the chosen earthquakes are already cases.", nullptr,
           out.already);
     if (bare > 0)
       out.warnings << QCoreApplication::translate(
-          tc,
+          "skg::AddFromCatalogDialog",
           "⚠ %n of them would have no station: only the Indicators "
           "recipes run for those.",
           nullptr, bare);
     if (early > 0)
       out.warnings << QCoreApplication::translate(
-          tc,
+          "skg::AddFromCatalogDialog",
           "⚠ For %n of them the span starts before the catalog's "
           "first event; the indicators would be computed on a "
           "shorter period.",
@@ -1296,13 +1311,12 @@ CasesService::referencePlan(const Study &st,
                             const std::vector<analysis::Station> &stations,
                             const CasesReferenceDraft &draft,
                             const std::optional<QStringList> &ticked) {
-  const char *tc = "skg::ReferenceDateDialog";
   CasesReferencePlan out;
-  out.c =
-      study::referenceCase(draft.name.trimmed().isEmpty()
-                               ? QCoreApplication::translate(tc, "Reference")
-                               : draft.name.trimmed(),
-                           draft.time.toUTC(), draft.lat, draft.lon);
+  out.c = study::referenceCase(
+      draft.name.trimmed().isEmpty()
+          ? QCoreApplication::translate("skg::ReferenceDateDialog", "Reference")
+          : draft.name.trimmed(),
+      draft.time.toUTC(), draft.lat, draft.lon);
   const Case *src = st.findCase(draft.placeOf);
   if (src) {
     out.c.lat = src->lat;
@@ -1342,16 +1356,18 @@ CasesService::referencePlan(const Study &st,
       chosen << x;
   if (chosen.isEmpty())
     out.notes << QCoreApplication::translate(
-        tc, "⚠ No station is ticked: only the Indicators recipes will "
-            "run for this case.");
+        "skg::ReferenceDateDialog",
+        "⚠ No station is ticked: only the Indicators recipes will "
+        "run for this case.");
   QStringList outside;
   for (const StationRef &x : std::as_const(chosen))
     if (hasWaveformsOf(st, x) && !hasWaveformsIn(st, x, t0, t1))
       outside << x.code;
   if (!outside.isEmpty())
     out.notes << QCoreApplication::translate(
-                     tc, "⚠ %1: waveforms, but none in the span before this "
-                         "date. A run on such a station cannot start.")
+                     "skg::ReferenceDateDialog",
+                     "⚠ %1: waveforms, but none in the span before this "
+                     "date. A run on such a station cannot start.")
                      .arg(outside.join(QStringLiteral(", ")));
   if (src) {
     int dropped = 0;
@@ -1363,15 +1379,17 @@ CasesService::referencePlan(const Study &st,
               : 0;
     if (dropped > 0)
       out.notes << QCoreApplication::translate(
-                       tc, "%n station(s) of %1 are not ticked here.", nullptr,
+                       "skg::ReferenceDateDialog",
+                       "%n station(s) of %1 are not ticked here.", nullptr,
                        dropped)
                        .arg(src->name);
     // Inside the span of the case it is compared with, it is no quiet
     // reference for it.
     if (!src->reference && t1 > src->spanStart() && t0 < src->time)
       out.notes << QCoreApplication::translate(
-                       tc, "⚠ The span before this date overlaps the span of "
-                           "%1 itself (%2 to %3).")
+                       "skg::ReferenceDateDialog",
+                       "⚠ The span before this date overlaps the span of "
+                       "%1 itself (%2 to %3).")
                        .arg(src->name,
                             src->spanStart().date().toString(Qt::ISODate),
                             src->time.date().toString(Qt::ISODate));
@@ -1479,17 +1497,20 @@ CasesCatalogFacts CasesService::catalogFacts(const QString &path,
 }
 
 QString CasesService::fetchProblem(const study::CatalogQuery &q, bool custom) {
-  const char *tc = "skg::CatalogFetchDialog";
   if (custom && !QUrl(q.serviceUrl).isValid())
-    return QCoreApplication::translate(tc, "Give the address of the service.");
+    return QCoreApplication::translate("skg::CatalogFetchDialog",
+                                       "Give the address of the service.");
   if (custom && !q.serviceUrl.startsWith(QLatin1String("http")))
     return QCoreApplication::translate(
-        tc, "Give the address of the service, starting with https://.");
+        "skg::CatalogFetchDialog",
+        "Give the address of the service, starting with https://.");
   if (q.from >= q.to)
-    return QCoreApplication::translate(tc, "The period ends before it starts.");
+    return QCoreApplication::translate("skg::CatalogFetchDialog",
+                                       "The period ends before it starts.");
   if (q.minLat >= q.maxLat || q.minLon >= q.maxLon)
     return QCoreApplication::translate(
-        tc, "The area is empty: the first value must be the smaller one.");
+        "skg::CatalogFetchDialog",
+        "The area is empty: the first value must be the smaller one.");
   return {};
 }
 
@@ -2481,7 +2502,6 @@ Job *CasesService::fetchCatalog(const study::CatalogQuery &query,
                      QJsonObject{{s("param"), s("query")}}};
     return nullptr;
   }
-  const char *tc = "skg::StudySetupDialog";
   study::StudyStore *store = backend().store();
   const QString outDir =
       QDir(store->study().dir).filePath(QStringLiteral("catalog"));
@@ -2490,9 +2510,11 @@ Job *CasesService::fetchCatalog(const study::CatalogQuery &query,
   auto result = std::make_shared<study::FetchResult>();
   auto failure = std::make_shared<QString>();
   auto *job = new TaskJob(
-      QCoreApplication::translate(tc, "Earthquake catalog download"),
+      QCoreApplication::translate("skg::StudySetupDialog",
+                                  "Earthquake catalog download"),
       QStringLiteral("catalog"),
-      QCoreApplication::translate(tc, "%1, %2 to %3, M ≥ %4")
+      QCoreApplication::translate("skg::StudySetupDialog",
+                                  "%1, %2 to %3, M ≥ %4")
           .arg(query.serviceUrl, query.from.date().toString(Qt::ISODate),
                query.to.date().toString(Qt::ISODate))
           .arg(query.minMagnitude, 0, 'f', 1),
@@ -2519,7 +2541,7 @@ Job *CasesService::fetchCatalog(const study::CatalogQuery &query,
   const QString studyDir = store->study().dir;
   const QPointer<CasesService> self(this);
   connect(job, &Job::stateChanged, this,
-          [self, job, id, store, studyDir, result, failure, tc] {
+          [self, job, id, store, studyDir, result, failure] {
             const Job::State st = job->state();
             if (!self || st == Job::State::Running || st == Job::State::Queued)
               return;
@@ -2532,19 +2554,22 @@ Job *CasesService::fetchCatalog(const study::CatalogQuery &query,
             if (st != Job::State::Done) {
               done(false, st == Job::State::Cancelled || result->stopped
                               ? QCoreApplication::translate(
-                                    tc, "The catalog download was stopped; "
-                                        "nothing was written.")
+                                    "skg::StudySetupDialog",
+                                    "The catalog download was stopped; "
+                                    "nothing was written.")
                               : QCoreApplication::translate(
-                                    tc, "The catalog download failed: %1")
+                                    "skg::StudySetupDialog",
+                                    "The catalog download failed: %1")
                                     .arg(*failure));
               return;
             }
             // The study the download was for may have been closed meanwhile;
             // the file is in its folder either way.
             if (!store->isOpen() || store->study().dir != studyDir) {
-              done(true, QCoreApplication::translate(
-                             tc, "The catalog was written to %1.")
-                             .arg(result->csvPath));
+              done(true,
+                   QCoreApplication::translate("skg::StudySetupDialog",
+                                               "The catalog was written to %1.")
+                       .arg(result->csvPath));
               return;
             }
             const QString path = result->csvPath;
@@ -2560,10 +2585,11 @@ Job *CasesService::fetchCatalog(const study::CatalogQuery &query,
             }
             done(true,
                  QCoreApplication::translate(
-                     tc, "The catalog now has %1 earthquakes, most of them of "
-                         "magnitude %2 and above (the smallest is %3). Check "
-                         "that this goes low enough for the Indicators before "
-                         "running them.")
+                     "skg::StudySetupDialog",
+                     "The catalog now has %1 earthquakes, most of them of "
+                     "magnitude %2 and above (the smallest is %3). Check "
+                     "that this goes low enough for the Indicators before "
+                     "running them.")
                      .arg(result->events)
                      .arg(result->lowMagnitude, 0, 'f', 1)
                      .arg(result->minMagnitudeFound, 0, 'f', 1));
@@ -2614,31 +2640,29 @@ study::CatalogQuery CasesService::proposedFetchFor(const Study &st) {
 
 Job *CasesService::refreshBuiltIn(Error *error) {
   Q_UNUSED(error);
-  const char *tc = "skg::CasesPage";
-  auto *job =
-      new TaskJob(QCoreApplication::translate(tc, "catalog refresh"),
-                  QStringLiteral("tdvms"),
-                  QCoreApplication::translate(
-                      tc, "stations from the portal, M5+ events from USGS"),
-                  [factory = http_](TaskContext &t) -> int {
-                    try {
-                      auto http = factory ? factory() : tdvms::makeQtHttp();
-                      const auto [stations, events] =
-                          tdvms::refreshCatalogs(*http);
-                      t.log(QStringLiteral("%1: %2; %3: %4")
-                                .arg(tdvms::stationsPath())
-                                .arg(stations)
-                                .arg(tdvms::eventsPath())
-                                .arg(events));
-                      return 0;
-                    } catch (const std::exception &e) {
-                      t.log(QString::fromUtf8(e.what()));
-                      return 1;
-                    }
-                  });
+  auto *job = new TaskJob(
+      QCoreApplication::translate("skg::CasesPage", "catalog refresh"),
+      QStringLiteral("tdvms"),
+      QCoreApplication::translate(
+          "skg::CasesPage", "stations from the portal, M5+ events from USGS"),
+      [factory = http_](TaskContext &t) -> int {
+        try {
+          auto http = factory ? factory() : tdvms::makeQtHttp();
+          const auto [stations, events] = tdvms::refreshCatalogs(*http);
+          t.log(QStringLiteral("%1: %2; %3: %4")
+                    .arg(tdvms::stationsPath())
+                    .arg(stations)
+                    .arg(tdvms::eventsPath())
+                    .arg(events));
+          return 0;
+        } catch (const std::exception &e) {
+          t.log(QString::fromUtf8(e.what()));
+          return 1;
+        }
+      });
   const quint64 id = backend().jobs().start(job);
   const QPointer<CasesService> self(this);
-  connect(job, &Job::stateChanged, this, [self, job, id, tc] {
+  connect(job, &Job::stateChanged, this, [self, job, id] {
     const Job::State st = job->state();
     if (!self || st == Job::State::Running || st == Job::State::Queued)
       return;
@@ -2646,7 +2670,8 @@ Job *CasesService::refreshBuiltIn(Error *error) {
     const QString text =
         ok ? QString()
            : QCoreApplication::translate(
-                 tc, "⚠ The built-in lists could not be updated: %1")
+                 "skg::CasesPage",
+                 "⚠ The built-in lists could not be updated: %1")
                  .arg(job->log().isEmpty() ? QString() : job->log().last());
     emit self->builtInRefreshEnded(id, ok, text);
     self->emitEvent(

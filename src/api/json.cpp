@@ -10,6 +10,7 @@ namespace skg::api {
 
 namespace {
 QString tr(const char *s) {
+  // lupdate: called as tr("…") inside Params, read in its context.
   return QCoreApplication::translate("skg::api::Params", s);
 }
 } // namespace

@@ -39,12 +39,18 @@ QString s(const char *text) { return QString::fromLatin1(text); }
 
 // The texts moved here from the pages keep the pages' translation contexts,
 // so that the translations already made still find them.
-QString scoresText(const char *text) {
-  return QCoreApplication::translate("skg::CompareScores", text);
-}
-QString plotText(const char *text) {
-  return QCoreApplication::translate("skg::SeriesPlot", text);
-}
+struct CompareScoresText {
+  Q_DECLARE_TR_FUNCTIONS(skg::CompareScores)
+};
+struct SeriesPlotText {
+  Q_DECLARE_TR_FUNCTIONS(skg::SeriesPlot)
+};
+struct CompareSeriesStepText {
+  Q_DECLARE_TR_FUNCTIONS(skg::CompareSeriesStep)
+};
+struct CompareSeriesText {
+  Q_DECLARE_TR_FUNCTIONS(skg::CompareSeries)
+};
 
 QColor caseColor(const QList<QColor> &colors, const QColor &muted,
                  const QStringList &order, const QString &caseId) {
@@ -167,10 +173,11 @@ void paintCompareFigure(QPainter &p, const QRectF &rect,
   if (drawn.isEmpty()) {
     p.setPen(col("muted"));
     p.setFont(base);
-    p.drawText(r.adjusted(24, 0, -24, 0), Qt::AlignCenter | Qt::TextWordWrap,
-               plotText("No series to draw yet.\nRun an indicators or a "
-                        "features recipe on the Runs page, then choose it "
-                        "above."));
+    p.drawText(
+        r.adjusted(24, 0, -24, 0), Qt::AlignCenter | Qt::TextWordWrap,
+        SeriesPlotText::tr("No series to draw yet.\nRun an indicators or a "
+                           "features recipe on the Runs page, then choose it "
+                           "above."));
     return;
   }
 
@@ -234,7 +241,8 @@ void paintCompareFigure(QPainter &p, const QRectF &rect,
   if (hidden > 0) {
     p.setPen(col("muted"));
     p.drawText(QPointF(lx, ly + 4),
-               plotText("+%1 more not drawn (choose with Series)").arg(hidden));
+               SeriesPlotText::tr("+%1 more not drawn (choose with Series)")
+                   .arg(hidden));
   }
 
   const bool direct = shown <= 4;
@@ -302,7 +310,7 @@ void paintCompareFigure(QPainter &p, const QRectF &rect,
                       : QString::number(d, 'f', xdecimals));
   }
   p.drawText(QRectF(plot.left(), plot.bottom() + 24, plot.width(), 16),
-             Qt::AlignHCenter, plotText("Days before the event"));
+             Qt::AlignHCenter, SeriesPlotText::tr("Days before the event"));
   p.save();
   p.translate(r.left() + 14, plot.center().y());
   p.rotate(-90);
@@ -314,7 +322,7 @@ void paintCompareFigure(QPainter &p, const QRectF &rect,
   p.drawLine(QPointF(X(0), plot.top() - 4), QPointF(X(0), plot.bottom()));
   p.setFont(bold);
   p.drawText(QRectF(X(0) - 60, plot.top() - 22, 120, 16), Qt::AlignHCenter,
-             plotText("event"));
+             SeriesPlotText::tr("event"));
 
   QList<QPair<double, int>> ends;
   QList<QPair<QPointF, QColor>> dots; // lone values, drawn last
@@ -881,26 +889,30 @@ CompareScoresNote CompareService::scoresNote() const {
     n.warned += r.warnings.isEmpty() ? 0 : 1;
   // What the table shows, or what is missing and the page that is done on.
   if (!d.hasScoreRecipe) {
-    n.hint = scoresText("No classification recipe yet. Add one on the Runs "
-                        "page; it needs a features recipe to take its table "
-                        "from.");
+    n.hint = CompareScoresText::tr(
+        "No classification recipe yet. Add one on the Runs "
+        "page; it needs a features recipe to take its table "
+        "from.");
     n.goPage = QStringLiteral("runs");
-    n.goText = scoresText("Go to Runs");
+    n.goText = CompareScoresText::tr("Go to Runs");
   } else if (d.scores.isEmpty()) {
-    n.hint = scoresText("The study has no case with a station yet. Stations "
-                        "are ticked on the Cases page.");
+    n.hint = CompareScoresText::tr(
+        "The study has no case with a station yet. Stations "
+        "are ticked on the Cases page.");
     n.goPage = QStringLiteral("cases");
-    n.goText = scoresText("Go to Cases");
+    n.goText = CompareScoresText::tr("Go to Cases");
   } else if (n.done == 0) {
-    n.hint = scoresText("None of the %1 rows has a finished run yet. Run the "
-                        "recipe on the Runs page.")
+    n.hint = CompareScoresText::tr(
+                 "None of the %1 rows has a finished run yet. Run the "
+                 "recipe on the Runs page.")
                  .arg(d.scores.size());
     n.goPage = QStringLiteral("runs");
-    n.goText = scoresText("Go to Runs");
+    n.goText = CompareScoresText::tr("Go to Runs");
   } else {
-    n.hint = scoresText("%1 of %2 rows have a finished run. Click a column "
-                        "heading to sort; double-click a row to open its "
-                        "folder.")
+    n.hint = CompareScoresText::tr(
+                 "%1 of %2 rows have a finished run. Click a column "
+                 "heading to sort; double-click a row to open its "
+                 "folder.")
                  .arg(n.done)
                  .arg(d.scores.size());
     if (n.warned > 0)
@@ -913,7 +925,7 @@ CompareScoresNote CompareService::scoresNote() const {
                     nullptr, n.warned);
     if (n.done < d.scores.size()) {
       n.goPage = QStringLiteral("runs");
-      n.goText = scoresText("Go to Runs");
+      n.goText = CompareScoresText::tr("Go to Runs");
     }
   }
   return n;
@@ -1125,18 +1137,16 @@ QJsonObject CompareService::fittedJson() const {
 }
 
 CompareStatus CompareService::seriesStatus() const {
-  const auto text = [](const char *t) {
-    return QCoreApplication::translate("skg::CompareSeriesStep", t);
-  };
   if (!backend().store()->isOpen())
     return {};
   if (loading_)
-    return {text("reading the runs"), s("running")};
+    return {CompareSeriesStepText::tr("reading the runs"), s("running")};
   const int n = int(data_.series.size());
   if (!data_.hasSeriesRecipe)
-    return {text("no indicators or features recipe"), s("missing")};
+    return {CompareSeriesStepText::tr("no indicators or features recipe"),
+            s("missing")};
   if (n == 0)
-    return {text("no finished run yet"), s("missing")};
+    return {CompareSeriesStepText::tr("no finished run yet"), s("missing")};
   return {QCoreApplication::translate("skg::CompareSeriesStep", "%n series",
                                       nullptr, n),
           s("ok")};
@@ -1148,12 +1158,9 @@ bool CompareService::writeFigure(const QString &path, Error *error) const {
       *error = writeFailed(path, why);
     return false;
   };
-  const auto text = [](const char *t) {
-    return QCoreApplication::translate("skg::CompareSeries", t);
-  };
   const QList<Series> drawn = drawnSeries();
   if (drawn.isEmpty())
-    return fail(text("there is no series to draw"));
+    return fail(CompareSeriesText::tr("there is no series to draw"));
   const QSet<QString> off(hidden_.begin(), hidden_.end());
   const int notDrawn = int(data_.series.size() - drawn.size());
   const QSizeF size(960, 540);
@@ -1176,11 +1183,11 @@ bool CompareService::writeFigure(const QString &path, Error *error) const {
     svg.setViewBox(QRectF(QPointF(0, 0), size));
     QPainter p;
     if (!p.begin(&svg))
-      return fail(text("the SVG could not be started"));
+      return fail(CompareSeriesText::tr("the SVG could not be started"));
     paint(p);
     p.end();
     if (QFileInfo(path).size() <= 0)
-      return fail(text("nothing was written"));
+      return fail(CompareSeriesText::tr("nothing was written"));
     return true;
   }
   QImage img((size * 2).toSize(), QImage::Format_ARGB32_Premultiplied);
@@ -1190,7 +1197,7 @@ bool CompareService::writeFigure(const QString &path, Error *error) const {
   paint(p);
   p.end();
   if (!img.save(path))
-    return fail(text("the image could not be written"));
+    return fail(CompareSeriesText::tr("the image could not be written"));
   return true;
 }
 

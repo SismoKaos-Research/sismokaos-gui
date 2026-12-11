@@ -98,6 +98,7 @@ public:
     // class and never find them; they are filed under the pane. Not cached:
     // the language can change while the application runs.
     const auto t = [](const char *text) {
+      // lupdate: the callers mark their texts with QT_TRANSLATE_NOOP.
       return QCoreApplication::translate("skg::ExperimentsPane", text);
     };
     const QStringList h{t(QT_TRANSLATE_NOOP("skg::ExperimentsPane", "Run")),

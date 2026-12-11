@@ -28,10 +28,9 @@ const QString kKey = QStringLiteral("earlywarning/");
 
 // The texts the page said before they came from here: under its context,
 // so they keep their translations.
-QString pageText(const char *text, int n = -1) {
-  return QCoreApplication::translate("skg::EarlyWarningWidget", text, nullptr,
-                                     n);
-}
+struct EarlyWarningWidgetText {
+  Q_DECLARE_TR_FUNCTIONS(skg::EarlyWarningWidget)
+};
 
 const QStringList kModes{s("replay"), s("live")};
 const QStringList kDetectors{s("model"), s("transformer"), s("staLta"),
@@ -498,21 +497,24 @@ quint64 EarlyWarningService::run(const EarlyWarningForm &f, QString *started,
     return refuse("earlyWarning.running", tr("ayzek is running already."));
   ToolRegistry &tools = backend().settings().tools();
   if (!tools.status(kTool).found())
-    return refuse("earlyWarning.notFound",
-                  pageText("ayzek was not found; choose its executable "
-                           "above."));
+    return refuse(
+        "earlyWarning.notFound",
+        EarlyWarningWidgetText::tr("ayzek was not found; choose its executable "
+                                   "above."));
   const ayzek::Options o = options(f);
   if (!o.from.isEmpty() &&
       !QDateTime::fromString(o.from, Qt::ISODate).isValid())
     return refuse("earlyWarning.badFrom",
-                  pageText("The start time must be UTC like "
-                           "2025-11-10T18:20:00."));
+                  EarlyWarningWidgetText::tr("The start time must be UTC like "
+                                             "2025-11-10T18:20:00."));
   if (const QString err = ayzek::validate(o); !err.isEmpty())
     return refuse("earlyWarning.invalid", err);
   QString workDir = f.output.trimmed();
   if (!workDir.isEmpty() && !QDir().mkpath(workDir))
-    return refuse("earlyWarning.outputFolder",
-                  pageText("Cannot create the output folder %1").arg(workDir));
+    return refuse(
+        "earlyWarning.outputFolder",
+        EarlyWarningWidgetText::tr("Cannot create the output folder %1")
+            .arg(workDir));
   if (workDir.isEmpty())
     workDir = QDir::homePath();
   if (!o.scoresDir.isEmpty())
@@ -520,8 +522,9 @@ quint64 EarlyWarningService::run(const EarlyWarningForm &f, QString *started,
   saveForm(f);
   const QString name =
       o.mode == ayzek::Mode::Live
-          ? pageText("ayzek live %1").arg(o.streams)
-          : pageText("ayzek replay, %n file(s)", int(o.files.size()));
+          ? EarlyWarningWidgetText::tr("ayzek live %1").arg(o.streams)
+          : EarlyWarningWidgetText::tr("ayzek replay, %n file(s)", nullptr,
+                                       int(o.files.size()));
   const JobSpec spec =
       tools.makeSpec(kTool, ayzek::arguments(o), workDir, name);
   events_.clear();
@@ -538,8 +541,8 @@ quint64 EarlyWarningService::run(const EarlyWarningForm &f, QString *started,
   });
   const quint64 id = backend().jobs().start(job);
   if (started)
-    *started =
-        pageText("Started: %1 %2").arg(spec.program, spec.args.join(' '));
+    *started = EarlyWarningWidgetText::tr("Started: %1 %2")
+                   .arg(spec.program, spec.args.join(' '));
   emit changed();
   emitEvent(s("earlyWarning.changed"), {{s("state"), state()}});
   // A program that could not be started at all may have ended already.
@@ -593,20 +596,23 @@ void EarlyWarningService::finished() {
   const ayzek::Summary &sum = r.summary;
   QStringList parts;
   if (sum.alarms >= 0)
-    parts << pageText("%n alarm(s)", sum.alarms);
+    parts << EarlyWarningWidgetText::tr("%n alarm(s)", nullptr, sum.alarms);
   if (sum.correct >= 0)
-    parts << pageText("%1 matching a catalog event, %2 without one")
+    parts << EarlyWarningWidgetText::tr(
+                 "%1 matching a catalog event, %2 without one")
                  .arg(sum.correct)
                  .arg(sum.falseAlarms);
   if (sum.events >= 0)
-    parts << pageText("%1 catalog events: %2 detected (%3 before S), %4 missed")
+    parts << EarlyWarningWidgetText::tr(
+                 "%1 catalog events: %2 detected (%3 before S), %4 missed")
                  .arg(sum.events)
                  .arg(sum.detected)
                  .arg(sum.detectedBeforeS)
                  .arg(sum.missed);
   QString text = stateName(job->state());
   if (job->state() == Job::State::Failed)
-    text += pageText(" (exit %1; see the log)").arg(job->exitCode());
+    text += EarlyWarningWidgetText::tr(" (exit %1; see the log)")
+                .arg(job->exitCode());
   if (!parts.isEmpty())
     text += QStringLiteral(": ") + parts.join(QStringLiteral("; "));
   r.text = text;

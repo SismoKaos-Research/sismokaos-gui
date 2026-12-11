@@ -106,7 +106,8 @@ target_link_libraries(tst_app_steps PRIVATE skg_shell skg_appmodules skg_core sk
 function(skg_api_test name)
   skg_test(${name} ${ARGN})
   target_link_libraries(${name} PRIVATE skg_api)
-  target_compile_definitions(${name} PRIVATE SKG_CORE="$<TARGET_FILE:skg-core>")
+  target_compile_definitions(${name} PRIVATE SKG_CORE="$<TARGET_FILE:skg-core>"
+                                             SKG_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   add_dependencies(${name} skg-core)
 endfunction()
 skg_api_test(tst_api_core tst_api_core.cpp)
@@ -123,3 +124,7 @@ skg_api_test(tst_api_features tst_api_features.cpp)
 skg_api_test(tst_api_home tst_api_home.cpp)
 skg_api_test(tst_api_settings tst_api_settings.cpp)
 skg_api_test(tst_api_earlywarning tst_api_earlywarning.cpp)
+
+# Every text the window shows is one lupdate can find (cmake/CheckTranslatable.cmake).
+add_test(NAME tst_translatable
+         COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_SOURCE_DIR} -P ${CMAKE_SOURCE_DIR}/cmake/CheckTranslatable.cmake)

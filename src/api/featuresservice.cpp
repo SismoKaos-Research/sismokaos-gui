@@ -39,15 +39,15 @@ QString s(const char *text) { return QString::fromLatin1(text); }
 
 // The texts keep the contexts of the pages they were written for, so their
 // translations stay with them.
-QString tPage(const char *text, int n = -1) {
-  return QCoreApplication::translate("skg::FeaturesWidget", text, nullptr, n);
-}
-QString tResults(const char *text, int n = -1) {
-  return QCoreApplication::translate("skg::ResultsPane", text, nullptr, n);
-}
-QString tPreview(const char *text, int n = -1) {
-  return QCoreApplication::translate("skg::PreviewPane", text, nullptr, n);
-}
+struct FeaturesWidgetText {
+  Q_DECLARE_TR_FUNCTIONS(skg::FeaturesWidget)
+};
+struct ResultsPaneText {
+  Q_DECLARE_TR_FUNCTIONS(skg::ResultsPane)
+};
+struct PreviewPaneText {
+  Q_DECLARE_TR_FUNCTIONS(skg::PreviewPane)
+};
 
 const QString kSettingsData = QStringLiteral("features/dataDir");
 const QString kSettingsOut = QStringLiteral("features/outDir");
@@ -264,16 +264,18 @@ bool FeaturesService::loadConfig(const QString &path, Error *error) {
   QFile f(path);
   if (!f.open(QIODevice::ReadOnly)) {
     if (error)
-      *error = Error{
-          s("features.unreadable"), tPage("Cannot read %1.").arg(path), {}};
+      *error = Error{s("features.unreadable"),
+                     FeaturesWidgetText::tr("Cannot read %1.").arg(path),
+                     {}};
     return false;
   }
   const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
   if (!doc.isObject()) {
     if (error)
-      *error = Error{s("features.notObject"),
-                     tPage("%1 is not a JSON object.").arg(path),
-                     {}};
+      *error =
+          Error{s("features.notObject"),
+                FeaturesWidgetText::tr("%1 is not a JSON object.").arg(path),
+                {}};
     return false;
   }
   fx::Config cfg = fx::Config::fromJson(doc.object());
@@ -293,13 +295,15 @@ bool FeaturesService::saveConfig(const QString &pathIn, QString *saved,
   const QString path = pathIn.isEmpty() ? configPath() : pathIn;
   if (path.isEmpty()) {
     if (error)
-      *error = Error{s("features.noPath"), tPage("Save the config"), {}};
+      *error = Error{
+          s("features.noPath"), FeaturesWidgetText::tr("Save the config"), {}};
     return false;
   }
   if (!config().save(path)) {
     if (error)
-      *error = Error{
-          s("features.writeFailed"), tPage("Cannot write %1.").arg(path), {}};
+      *error = Error{s("features.writeFailed"),
+                     FeaturesWidgetText::tr("Cannot write %1.").arg(path),
+                     {}};
     return false;
   }
   settings()->setValue(kSettingsConfig, path);
@@ -453,10 +457,10 @@ bool FeaturesService::check(bool full, QList<fx::Config> *runsOut,
   const fx::Config cfg = assembled();
   if (cfg.dataDir.isEmpty() || !QDir(cfg.dataDir).exists())
     return fail(s("features.noDataDir"),
-                tPage("Choose the data directory first."));
+                FeaturesWidgetText::tr("Choose the data directory first."));
   if (cfg.outputRoot.isEmpty())
     return fail(s("features.noOutDir"),
-                tPage("Choose the output directory first."));
+                FeaturesWidgetText::tr("Choose the output directory first."));
   QList<fx::Config> runs;
   try {
     runs = cfg.bandRuns();
@@ -467,7 +471,7 @@ bool FeaturesService::check(bool full, QList<fx::Config> *runsOut,
   if (!cfg.bands.isEmpty())
     for (const fx::Config &one : runs)
       for (const QString &p : one.validate())
-        problems << tPage("band %1: %2").arg(one.band, p);
+        problems << FeaturesWidgetText::tr("band %1: %2").arg(one.band, p);
   if (!problems.isEmpty())
     return fail(s("features.invalid"), problems.join('\n'),
                 {{s("problems"), jsonStrings(problems)}});
@@ -477,11 +481,12 @@ bool FeaturesService::check(bool full, QList<fx::Config> *runsOut,
       cfg.calibration.catalog.isEmpty())
     return fail(
         s("features.noCalibration"),
-        tPage("A full run calibrates the chaos parameters on quiet periods, "
-              "which needs the "
-              "earthquake catalog (and the station list or position). Set "
-              "them in the "
-              "calibration group, or reuse a previous run's calibration."));
+        FeaturesWidgetText::tr(
+            "A full run calibrates the chaos parameters on quiet periods, "
+            "which needs the "
+            "earthquake catalog (and the station list or position). Set "
+            "them in the "
+            "calibration group, or reuse a previous run's calibration."));
   if (runsOut)
     *runsOut = runs;
   return true;
@@ -494,12 +499,15 @@ QStringList FeaturesService::dryRun(Error *error) {
     return {};
   QStringList lines;
   for (const QString &w : warnings)
-    lines << tPage("Warning: %1").arg(w);
-  lines << tPage("Dry run: %n run(s)", int(runs.size()));
+    lines << FeaturesWidgetText::tr("Warning: %1").arg(w);
+  lines << FeaturesWidgetText::tr("Dry run: %n run(s)", nullptr,
+                                  int(runs.size()));
   for (const fx::Config &one : runs)
     lines << QStringLiteral(
                  "  %1: %2-%3 Hz at %4 Hz, %5 s windows every %6 s -> %7")
-                 .arg(one.band.isEmpty() ? tPage("(single run)") : one.band)
+                 .arg(one.band.isEmpty()
+                          ? FeaturesWidgetText::tr("(single run)")
+                          : one.band)
                  .arg(one.freqmin)
                  .arg(one.freqmax)
                  .arg(one.fs)
@@ -514,8 +522,9 @@ quint64 FeaturesService::run(bool preprocessOnly, QStringList *warningsOut,
   if (running_) {
     if (error)
       *error = Error{s("features.busy"),
-                     tPage("Running. Stop finishes the window in progress and "
-                           "writes nothing."),
+                     FeaturesWidgetText::tr(
+                         "Running. Stop finishes the window in progress and "
+                         "writes nothing."),
                      {}};
     return 0;
   }
@@ -527,10 +536,11 @@ quint64 FeaturesService::run(bool preprocessOnly, QStringList *warningsOut,
   if (!ok)
     return 0;
   const fx::Config cfg = assembled();
-  const QString name =
-      (preprocessOnly ? tPage("preprocess %1") : tPage("features %1"))
-          .arg(cfg.station);
-  const QString desc = tPage("%n run(s) over %1 into %2", int(runs.size()))
+  const QString name = (preprocessOnly ? FeaturesWidgetText::tr("preprocess %1")
+                                       : FeaturesWidgetText::tr("features %1"))
+                           .arg(cfg.station);
+  const QString desc = FeaturesWidgetText::tr("%n run(s) over %1 into %2",
+                                              nullptr, int(runs.size()))
                            .arg(cfg.dataDir, cfg.outputRoot);
   const QString out = cfg.outputRoot;
   const QPointer<FeaturesService> self(this);
@@ -582,21 +592,23 @@ quint64 FeaturesService::run(bool preprocessOnly, QStringList *warningsOut,
                                         ? fx::runPreprocessOnly(one, hooks)
                                         : fx::runPipeline(one, hooks);
             if (r.stopped)
-              ctx.log(tPage("stopped"));
+              ctx.log(FeaturesWidgetText::tr("stopped"));
             else if (preprocessOnly)
-              ctx.log(tPage("wrote %1").arg(r.rawF32));
+              ctx.log(FeaturesWidgetText::tr("wrote %1").arg(r.rawF32));
             else if (!r.featuresNpy.isEmpty())
-              ctx.log(tPage("wrote %1 (%n window(s))", r.windows)
+              ctx.log(FeaturesWidgetText::tr("wrote %1 (%n window(s))", nullptr,
+                                             r.windows)
                           .arg(r.featuresNpy));
           } catch (const std::exception &e) {
-            ctx.log(
-                tPage("Pipeline error: %1").arg(QString::fromUtf8(e.what())));
-            failed << (one.band.isEmpty() ? tPage("run") : one.band);
+            ctx.log(FeaturesWidgetText::tr("Pipeline error: %1")
+                        .arg(QString::fromUtf8(e.what())));
+            failed << (one.band.isEmpty() ? FeaturesWidgetText::tr("run")
+                                          : one.band);
           }
           wrote();
         }
         if (!failed.isEmpty()) {
-          ctx.log(tPage("Failed: %1").arg(failed.join(", ")));
+          ctx.log(FeaturesWidgetText::tr("Failed: %1").arg(failed.join(", ")));
           return 1;
         }
         return 0;
@@ -657,8 +669,9 @@ void FeaturesService::preview(
   fx::Config cfg = cfgIn;
   if (cfg.dataDir.isEmpty() && cfg.inputFiles.isEmpty()) {
     done({}, Error{s("features.previewNothing"),
-                   tPreview("⚠ No waveforms to read: choose the station's "
-                            "folder, or a case and a station of the study."),
+                   PreviewPaneText::tr(
+                       "⚠ No waveforms to read: choose the station's "
+                       "folder, or a case and a station of the study."),
                    {}});
     return;
   }
@@ -708,13 +721,16 @@ void FeaturesService::preview(
             done(p, {});
           } else if (error.isEmpty()) {
             done({}, Error{s("features.previewStopped"),
-                           tPreview("Nothing was read (stopped, or no data "
-                                    "of the station in the period)."),
+                           PreviewPaneText::tr(
+                               "Nothing was read (stopped, or no data "
+                               "of the station in the period)."),
                            {}});
           } else {
-            done({}, Error{s("features.previewFailed"),
-                           tPreview("⚠ Could not be read: %1").arg(error),
-                           {}});
+            done(
+                {},
+                Error{s("features.previewFailed"),
+                      PreviewPaneText::tr("⚠ Could not be read: %1").arg(error),
+                      {}});
           }
         },
         Qt::QueuedConnection);
@@ -809,13 +825,15 @@ FeaturesResult FeaturesService::readResult(const QString &path, int maxRows) {
                      &why))
         throw std::runtime_error(why.toStdString());
       out.table = true;
-      out.summary = tResults("%1: %n window(s), %2 columns", out.totalRows)
+      out.summary = ResultsPaneText::tr("%1: %n window(s), %2 columns", nullptr,
+                                        out.totalRows)
                         .arg(info.fileName())
                         .arg(out.columns.size());
     } else if (path.endsWith(QStringLiteral("_calibration.json"))) {
       const fx::Calibration cal = fx::Calibration::load(path);
-      out.summary =
-          tResults("Calibration of %1 at %2 Hz").arg(cal.station).arg(cal.fs);
+      out.summary = ResultsPaneText::tr("Calibration of %1 at %2 Hz")
+                        .arg(cal.station)
+                        .arg(cal.fs);
       QFile f(path);
       const QString raw = f.open(QIODevice::ReadOnly)
                               ? QString::fromUtf8(f.readAll())
@@ -824,26 +842,28 @@ FeaturesResult FeaturesService::readResult(const QString &path, int maxRows) {
     } else if (path.endsWith(QStringLiteral(".f32"))) {
       QFile side(path + QStringLiteral(".json"));
       out.summary =
-          tResults("%1: %2 bytes of little-endian float32, E N Z interleaved")
+          ResultsPaneText::tr(
+              "%1: %2 bytes of little-endian float32, E N Z interleaved")
               .arg(info.fileName())
               .arg(info.size());
       if (side.open(QIODevice::ReadOnly)) {
         const QJsonObject m = QJsonDocument::fromJson(side.readAll()).object();
         out.text =
-            tResults("%n sample(s) at %1 Hz, %2 segment(s); NaN per channel E "
-                     "%3, N "
-                     "%4, Z %5\n\n"
-                     "numpy: np.memmap(path, dtype='<f4', "
-                     "mode='r').reshape(-1, 3)",
-                     int(m.value("samples").toDouble()))
+            ResultsPaneText::tr(
+                "%n sample(s) at %1 Hz, %2 segment(s); NaN per channel E "
+                "%3, N "
+                "%4, Z %5\n\n"
+                "numpy: np.memmap(path, dtype='<f4', "
+                "mode='r').reshape(-1, 3)",
+                nullptr, int(m.value("samples").toDouble()))
                 .arg(m.value("fs").toDouble())
                 .arg(m.value("segments").toArray().size())
                 .arg(m.value("nan_counts").toObject().value("E").toDouble())
                 .arg(m.value("nan_counts").toObject().value("N").toDouble())
                 .arg(m.value("nan_counts").toObject().value("Z").toDouble());
       } else
-        out.text =
-            tResults("No sidecar (%1) beside the stream.").arg(side.fileName());
+        out.text = ResultsPaneText::tr("No sidecar (%1) beside the stream.")
+                       .arg(side.fileName());
     } else {
       QFile f(path);
       if (!f.open(QIODevice::ReadOnly))
@@ -854,7 +874,8 @@ FeaturesResult FeaturesService::readResult(const QString &path, int maxRows) {
   } catch (const std::exception &e) {
     out = FeaturesResult{};
     out.summary = info.fileName();
-    out.text = tResults("Cannot preview: %1").arg(QString::fromUtf8(e.what()));
+    out.text = ResultsPaneText::tr("Cannot preview: %1")
+                   .arg(QString::fromUtf8(e.what()));
   }
   return out;
 }

@@ -44,24 +44,24 @@ QString s(const char *text) { return QString::fromLatin1(text); }
 
 // The texts keep the contexts of the pages they were written for, so their
 // translations stay with them.
-QString tGuide(const char *text, int n = -1) {
-  return QCoreApplication::translate("skg::CaseDownloads", text, nullptr, n);
-}
-QString tPage(const char *text, int n = -1) {
-  return QCoreApplication::translate("skg::TdvmsWidget", text, nullptr, n);
-}
-QString tFdsn(const char *text, int n = -1) {
-  return QCoreApplication::translate("skg::FdsnPane", text, nullptr, n);
-}
-QString tCoverage(const char *text, int n = -1) {
-  return QCoreApplication::translate("skg::CoveragePane", text, nullptr, n);
-}
-QString tMailbox(const char *text, int n = -1) {
-  return QCoreApplication::translate("skg::MailboxDialog", text, nullptr, n);
-}
-QString tPlan(const char *text, int n = -1) {
-  return QCoreApplication::translate("skg::PlanDialog", text, nullptr, n);
-}
+struct CaseDownloadsText {
+  Q_DECLARE_TR_FUNCTIONS(skg::CaseDownloads)
+};
+struct TdvmsWidgetText {
+  Q_DECLARE_TR_FUNCTIONS(skg::TdvmsWidget)
+};
+struct FdsnPaneText {
+  Q_DECLARE_TR_FUNCTIONS(skg::FdsnPane)
+};
+struct CoveragePaneText {
+  Q_DECLARE_TR_FUNCTIONS(skg::CoveragePane)
+};
+struct MailboxDialogText {
+  Q_DECLARE_TR_FUNCTIONS(skg::MailboxDialog)
+};
+struct PlanDialogText {
+  Q_DECLARE_TR_FUNCTIONS(skg::PlanDialog)
+};
 
 QDateTime dayStartUtc(const QDate &d) {
   return QDateTime(d, QTime(0, 0), QTimeZone::utc());
@@ -500,8 +500,9 @@ bool TdvmsService::newCampaign(const QString &root, const QString &name,
     if (!QFileInfo::exists(c.ledgerPath)) {
       QFile ledger(c.ledgerPath);
       if (!ledger.open(QIODevice::WriteOnly))
-        throw std::runtime_error(
-            tPage("cannot create %1").arg(c.ledgerPath).toStdString());
+        throw std::runtime_error(TdvmsWidgetText::tr("cannot create %1")
+                                     .arg(c.ledgerPath)
+                                     .toStdString());
     }
     if (made)
       *made = c;
@@ -541,7 +542,7 @@ QStringList TdvmsService::status(const QString &ledgerPath,
   }
   const QJsonObject who = PoolLock::holder(address);
   if (!who.isEmpty())
-    lines.prepend(tPage("A run holds %1: pid %2, ledger %3")
+    lines.prepend(TdvmsWidgetText::tr("A run holds %1: pid %2, ledger %3")
                       .arg(maskAddress(address),
                            who.value("pid").toVariant().toString(),
                            who.value("ledger").toString()) +
@@ -556,14 +557,15 @@ int TdvmsService::resetChunks(const QString &ledgerPath, const QStringList &ids,
     if (error)
       *error =
           Error{errors::kNotFound,
-                tPage("%1 has no chunks yet. Plan a station.").arg(ledgerPath),
+                TdvmsWidgetText::tr("%1 has no chunks yet. Plan a station.")
+                    .arg(ledgerPath),
                 {}};
     return 0;
   }
   Ledger ledger(ledgerPath);
   int n = 0;
   for (const QString &cid : ids)
-    n += ledger.release(cid, tPage("reset by hand")) ? 1 : 0;
+    n += ledger.release(cid, TdvmsWidgetText::tr("reset by hand")) ? 1 : 0;
   emitLedger(ledgerPath);
   return n;
 }
@@ -576,10 +578,10 @@ QString TdvmsService::ingest(const QString &ledgerPath, const QString &file,
   if (!r.ok && !overwrite &&
       r.message.contains(QLatin1String("matches no chunk; kept as"))) {
     if (error)
-      *error =
-          Error{s("tdvms.ingest.exists"),
-                tPage("%1\nOverwrite the existing archive?").arg(r.message),
-                {}};
+      *error = Error{s("tdvms.ingest.exists"),
+                     TdvmsWidgetText::tr("%1\nOverwrite the existing archive?")
+                         .arg(r.message),
+                     {}};
     return {};
   }
   emitLedger(ledgerPath);
@@ -606,9 +608,9 @@ TdvmsPlanCheck TdvmsService::planCheck(const QString &ledger,
   TdvmsPlanCheck out;
   const QString station = normaliseStation(r.station);
   if (station.isEmpty())
-    out.problem = tPlan("Choose the station to plan.");
+    out.problem = PlanDialogText::tr("Choose the station to plan.");
   else if (!r.start.isValid() || !r.end.isValid() || r.start >= r.end)
-    out.problem = tPlan("\"To\" must be later than \"From\".");
+    out.problem = PlanDialogText::tr("\"To\" must be later than \"From\".");
   if (!out.problem.isEmpty())
     return out;
   try {
@@ -623,10 +625,11 @@ TdvmsPlanCheck TdvmsService::planCheck(const QString &ledger,
   if (hist.contains(station)) {
     const QString w = hist[station].warning();
     if (!w.isEmpty())
-      out.warning = tPlan("Earlier campaigns: %1. Planned anyway if you "
-                          "continue; no-data is "
-                          "about a period, not forever.")
-                        .arg(w);
+      out.warning =
+          PlanDialogText::tr("Earlier campaigns: %1. Planned anyway if you "
+                             "continue; no-data is "
+                             "about a period, not forever.")
+              .arg(w);
   }
   return out;
 }
@@ -635,9 +638,9 @@ quint64 TdvmsService::plan(const QString &ledgerPath, const TdvmsPlanRequest &r,
                            Error *error) {
   if (ledgerPath.isEmpty()) {
     if (error)
-      *error =
-          Error{errors::kInvalidParams, tPlan("Choose the station to plan."),
-                QJsonObject{{s("param"), s("ledger")}}};
+      *error = Error{errors::kInvalidParams,
+                     PlanDialogText::tr("Choose the station to plan."),
+                     QJsonObject{{s("param"), s("ledger")}}};
     return 0;
   }
   const TdvmsPlanCheck check = planCheck(ledgerPath, r);
@@ -652,8 +655,8 @@ quint64 TdvmsService::plan(const QString &ledgerPath, const TdvmsPlanRequest &r,
                 endIso = req.end.toString(Qt::ISODate);
   const auto makeHttp = hooks_.http;
   auto *job = new TaskJob(
-      tPage("plan %1").arg(req.station), QStringLiteral("tdvms"),
-      tPage("%1 from %2 to %3 in %4-day windows")
+      TdvmsWidgetText::tr("plan %1").arg(req.station), QStringLiteral("tdvms"),
+      TdvmsWidgetText::tr("%1 from %2 to %3 in %4-day windows")
           .arg(req.station, startIso, endIso)
           .arg(req.chunkDays),
       [req, startIso, endIso, ledgerPath, makeHttp](TaskContext &ctx) -> int {
@@ -667,29 +670,32 @@ quint64 TdvmsService::plan(const QString &ledgerPath, const TdvmsPlanRequest &r,
               for (const QString &c : codes)
                 if (c.startsWith(req.station.left(2)) && near.size() < 8)
                   near << c;
-              ctx.log(
-                  tPage("the portal does not list '%1'. It lists %2 "
-                        "stations as bare codes. "
-                        "Closest by prefix: %3. Untick the check to plan "
-                        "it anyway.")
-                      .arg(req.station)
-                      .arg(codes.size())
-                      .arg(near.isEmpty() ? tPage("(none)") : near.join(", ")));
+              ctx.log(TdvmsWidgetText::tr(
+                          "the portal does not list '%1'. It lists %2 "
+                          "stations as bare codes. "
+                          "Closest by prefix: %3. Untick the check to plan "
+                          "it anyway.")
+                          .arg(req.station)
+                          .arg(codes.size())
+                          .arg(near.isEmpty() ? TdvmsWidgetText::tr("(none)")
+                                              : near.join(", ")));
               return 1;
             }
             const QString net = portal.stationNetwork(req.station);
             const QString dev = portal.deviceCode(req.station);
             if (net != QLatin1String("TU") || dev != QLatin1String("H"))
-              ctx.log(tPage("%1 is network %2, instrument %3%4")
+              ctx.log(TdvmsWidgetText::tr("%1 is network %2, instrument %3%4")
                           .arg(req.station, net, dev,
                                kStrongMotion.contains(net)
-                                   ? tPage(" -- strong motion, an "
-                                           "accelerometer rather than a "
-                                           "broadband")
+                                   ? TdvmsWidgetText::tr(
+                                         " -- strong motion, an "
+                                         "accelerometer rather than a "
+                                         "broadband")
                                    : QString()));
           } catch (const std::exception &e) {
-            ctx.log(tPage("could not reach the station list (%1); planning "
-                          "%2 unverified")
+            ctx.log(TdvmsWidgetText::tr(
+                        "could not reach the station list (%1); planning "
+                        "%2 unverified")
                         .arg(e.what(), req.station));
           }
         }
@@ -700,8 +706,9 @@ quint64 TdvmsService::plan(const QString &ledgerPath, const TdvmsPlanRequest &r,
               req.everyDays > 0 ? req.everyDays : -1);
           const int pending =
               ledger.inState({QStringLiteral("pending")}).size();
-          ctx.log(tPage("planned %1 new chunk(s) for %2; ledger holds %3 "
-                        "chunk(s), %4 pending")
+          ctx.log(TdvmsWidgetText::tr(
+                      "planned %1 new chunk(s) for %2; ledger holds %3 "
+                      "chunk(s), %4 pending")
                       .arg(added)
                       .arg(req.station)
                       .arg(ledger.rows().size())
@@ -751,14 +758,16 @@ quint64 TdvmsService::run(const QString &ledgerPath, const TdvmsRunRequest &r,
   };
   if (ledgerPath.isEmpty())
     return fail(errors::kInvalidParams,
-                tPage("Plan station, Ingest archive, Reset and Fetch need a "
-                      "campaign: choose one in the list above, or make one "
-                      "with New campaign…. For a case of the open study, the "
-                      "panel at the top does all of this in one step."));
+                TdvmsWidgetText::tr(
+                    "Plan station, Ingest archive, Reset and Fetch need a "
+                    "campaign: choose one in the list above, or make one "
+                    "with New campaign…. For a case of the open study, the "
+                    "panel at the top does all of this in one step."));
   if (runJob_ && !ended(runJob_))
     return fail(s("tdvms.busy"),
-                tPage("A run is in progress: Fetch and the run settings are "
-                      "off until it ends or you press Stop."));
+                TdvmsWidgetText::tr(
+                    "A run is in progress: Fetch and the run settings are "
+                    "off until it ends or you press Stop."));
   RunOptions opt;
   opt.address = r.address.trimmed();
   opt.slotCount = r.slotCount;
@@ -770,7 +779,8 @@ quint64 TdvmsService::run(const QString &ledgerPath, const TdvmsRunRequest &r,
   opt.notifyTargets = notifyTargets();
   if (opt.address.isEmpty())
     return fail(s("tdvms.noAddress"),
-                tPage("A base address is needed (the mailbox user, usually)."));
+                TdvmsWidgetText::tr(
+                    "A base address is needed (the mailbox user, usually)."));
   try {
     poolAddresses(opt.address, opt.slotCount);
   } catch (const std::exception &e) {
@@ -778,8 +788,9 @@ quint64 TdvmsService::run(const QString &ledgerPath, const TdvmsRunRequest &r,
   }
   if (!opt.mailbox.complete() && !opt.supervisor.dryRun && !allowNoMailbox)
     return fail(s("tdvms.noMailbox"),
-                tPage("No mailbox credentials are set, so links cannot be "
-                      "read and nothing will be downloaded. Submit anyway?"));
+                TdvmsWidgetText::tr(
+                    "No mailbox credentials are set, so links cannot be "
+                    "read and nothing will be downloaded. Submit anyway?"));
   const Campaign c = campaignForLedger(ledgerPath);
   // What this run downloads belongs to the open study.
   if (!opt.supervisor.dryRun)
@@ -788,8 +799,9 @@ quint64 TdvmsService::run(const QString &ledgerPath, const TdvmsRunRequest &r,
   // and the end of jobs is announced by the window (once, for all pages):
   // its "complete" note is left to that. A run that keeps cycling has no
   // such end, so its note is shown.
-  auto *job = new TaskJob(tPage("run %1").arg(c.name), QStringLiteral("tdvms"),
-                          tPage("%1 slot(s) from %2 on %3")
+  auto *job = new TaskJob(TdvmsWidgetText::tr("run %1").arg(c.name),
+                          QStringLiteral("tdvms"),
+                          TdvmsWidgetText::tr("%1 slot(s) from %2 on %3")
                               .arg(opt.slotCount)
                               .arg(maskAddress(opt.address), c.name),
                           hooks_.portalRun(c, opt, notifier(opt.exitWhenDone)));
@@ -861,17 +873,19 @@ bool TdvmsService::setMailbox(const QString &host, const QString &user,
     c.password = credentials().password;
   if (!saveCredentials(c)) {
     if (error)
-      *error = Error{s("tdvms.saveFailed"),
-                     tMailbox("Could not write %1.").arg(credentialsPath()),
-                     {}};
+      *error = Error{
+          s("tdvms.saveFailed"),
+          MailboxDialogText::tr("Could not write %1.").arg(credentialsPath()),
+          {}};
     return false;
   }
   if (!saveSettings({{kSlotsVar, QString::number(slotCount)},
                      {kNotifyVar, notifyText.trimmed()}})) {
     if (error)
-      *error = Error{s("tdvms.saveFailed"),
-                     tMailbox("Could not write %1.").arg(settingsPath()),
-                     {}};
+      *error = Error{
+          s("tdvms.saveFailed"),
+          MailboxDialogText::tr("Could not write %1.").arg(settingsPath()),
+          {}};
     return false;
   }
   refreshGuide();
@@ -886,15 +900,16 @@ quint64 TdvmsService::checkMailbox(const QString &hostIn, const QString &userIn,
       passwordIn.isEmpty() ? credentials().password : passwordIn;
   if (host.isEmpty() || user.isEmpty() || password.isEmpty()) {
     if (error)
-      *error = Error{s("tdvms.mailboxIncomplete"),
-                     tMailbox("Host, user and password are all needed."),
-                     {}};
+      *error = Error{
+          s("tdvms.mailboxIncomplete"),
+          MailboxDialogText::tr("Host, user and password are all needed."),
+          {}};
     return 0;
   }
   const auto login = hooks_.mailboxLogin;
   return backend().jobs().start(new TaskJob(
-      tMailbox("mailbox check"), QStringLiteral("tdvms"),
-      tMailbox("log in to %1 as %2").arg(host, user),
+      MailboxDialogText::tr("mailbox check"), QStringLiteral("tdvms"),
+      MailboxDialogText::tr("log in to %1 as %2").arg(host, user),
       [host, user, password, login](TaskContext &ctx) -> int {
         int n = 0;
         const QString why = login(host, user, password, &n);
@@ -902,7 +917,8 @@ quint64 TdvmsService::checkMailbox(const QString &hostIn, const QString &userIn,
           ctx.log(why);
           return 1;
         }
-        ctx.log(tMailbox("logged in as %1; INBOX holds %n message(s)", n)
+        ctx.log(MailboxDialogText::tr(
+                    "logged in as %1; INBOX holds %n message(s)", nullptr, n)
                     .arg(user));
         return 0;
       }));
@@ -912,25 +928,24 @@ quint64 TdvmsService::checkMailbox(const QString &hostIn, const QString &userIn,
 
 quint64 TdvmsService::refreshCatalogs(Error *) {
   const auto makeHttp = hooks_.http;
-  auto *job =
-      new TaskJob(tPage("catalog refresh"), QStringLiteral("tdvms"),
-                  tPage("stations from the portal, M5+ events from USGS"),
-                  [makeHttp](TaskContext &ctx) -> int {
-                    try {
-                      auto http = makeHttp();
-                      const auto [stations, events] =
-                          tdvms::refreshCatalogs(*http);
-                      ctx.log(tPage("%1: %2 stations; %3: %4 events")
-                                  .arg(stationsPath())
-                                  .arg(stations)
-                                  .arg(eventsPath())
-                                  .arg(events));
-                      return 0;
-                    } catch (const std::exception &e) {
-                      ctx.log(QString::fromUtf8(e.what()));
-                      return 1;
-                    }
-                  });
+  auto *job = new TaskJob(
+      TdvmsWidgetText::tr("catalog refresh"), QStringLiteral("tdvms"),
+      TdvmsWidgetText::tr("stations from the portal, M5+ events from USGS"),
+      [makeHttp](TaskContext &ctx) -> int {
+        try {
+          auto http = makeHttp();
+          const auto [stations, events] = tdvms::refreshCatalogs(*http);
+          ctx.log(TdvmsWidgetText::tr("%1: %2 stations; %3: %4 events")
+                      .arg(stationsPath())
+                      .arg(stations)
+                      .arg(eventsPath())
+                      .arg(events));
+          return 0;
+        } catch (const std::exception &e) {
+          ctx.log(QString::fromUtf8(e.what()));
+          return 1;
+        }
+      });
   const quint64 id = backend().jobs().start(job);
   const QPointer<TdvmsService> self(this);
   connect(job, &Job::stateChanged, this, [self, job] {
@@ -962,8 +977,8 @@ TdvmsService::DatesInfo TdvmsService::stationDatesInfo() {
 quint64 TdvmsService::refreshStationDates(bool everything, Error *) {
   const auto makeHttp = hooks_.http;
   auto *job = new TaskJob(
-      tPage("station dates"), QStringLiteral("tdvms"),
-      tPage("opening and closing dates from AFAD's station page"),
+      TdvmsWidgetText::tr("station dates"), QStringLiteral("tdvms"),
+      TdvmsWidgetText::tr("opening and closing dates from AFAD's station page"),
       [everything, makeHttp](TaskContext &ctx) -> int {
         try {
           auto http = makeHttp();
@@ -978,14 +993,16 @@ quint64 TdvmsService::refreshStationDates(bool everything, Error *) {
                                                      .arg(of));
               },
               [&ctx] { return ctx.cancelled(); });
-          ctx.log(tPage("%1: asked for %2 station(s), %3 newly dated, %4 "
-                        "failed; %5 of the list are not on AFAD's page%6")
+          ctx.log(TdvmsWidgetText::tr(
+                      "%1: asked for %2 station(s), %3 newly dated, %4 "
+                      "failed; %5 of the list are not on AFAD's page%6")
                       .arg(stationDatesPath())
                       .arg(r.asked)
                       .arg(r.learned)
                       .arg(r.failed)
                       .arg(r.notListed)
-                      .arg(r.stopped ? tPage(" (stopped early)") : QString()));
+                      .arg(r.stopped ? TdvmsWidgetText::tr(" (stopped early)")
+                                     : QString()));
           return 0;
         } catch (const std::exception &e) {
           ctx.log(QString::fromUtf8(e.what()));
@@ -1010,12 +1027,14 @@ QString TdvmsService::fdsnProblem(const QString &ledger, const QString &station,
                                   const QDate &first,
                                   const QDate &dayAfterLast) {
   if (ledger.isEmpty())
-    return tFdsn("Choose or create a campaign first: the days are recorded "
-                 "in it.");
+    return FdsnPaneText::tr(
+        "Choose or create a campaign first: the days are recorded "
+        "in it.");
   if (normaliseStation(station).isEmpty())
-    return tFdsn("Give the station code.");
+    return FdsnPaneText::tr("Give the station code.");
   if (!first.isValid() || !dayAfterLast.isValid() || first >= dayAfterLast)
-    return tFdsn("The day after the last must be later than the first day.");
+    return FdsnPaneText::tr(
+        "The day after the last must be later than the first day.");
   return {};
 }
 
@@ -1032,8 +1051,8 @@ quint64 TdvmsService::fdsnFetch(const QString &ledgerPath,
   if (fdsnJob_ && !ended(fdsnJob_)) {
     if (error)
       *error = Error{s("tdvms.busy"),
-                     tFdsn("Stops the pull; the days not yet "
-                           "fetched stay pending."),
+                     FdsnPaneText::tr("Stops the pull; the days not yet "
+                                      "fetched stay pending."),
                      {}};
     return 0;
   }
@@ -1049,8 +1068,9 @@ quint64 TdvmsService::fdsnFetch(const QString &ledgerPath,
   const auto makeHttp = hooks_.http;
   const QPointer<TdvmsService> self(this);
   auto *job = new TaskJob(
-      tFdsn("fdsn %1").arg(station), QStringLiteral("tdvms"),
-      tFdsn("%n day(s) of %1 from %2", int(days.size())).arg(station, service),
+      FdsnPaneText::tr("fdsn %1").arg(station), QStringLiteral("tdvms"),
+      FdsnPaneText::tr("%n day(s) of %1 from %2", nullptr, int(days.size()))
+          .arg(station, service),
       [=](TaskContext &ctx) -> int {
         Ledger ledger(statePath);
         const int added =
@@ -1060,9 +1080,10 @@ quint64 TdvmsService::fdsnFetch(const QString &ledgerPath,
           back += fdsnRetryFailed(ledger, station);
         const int adopted = fdsnAdopt(ledger, outDir);
         const int pending = ledger.inState({QStringLiteral("pending")}).size();
-        ctx.log(tFdsn("%1: %2 day(s) added, %3 already on disk, %4 back to "
-                      "pending; %5 to fetch "
-                      "from %6 into %7")
+        ctx.log(FdsnPaneText::tr(
+                    "%1: %2 day(s) added, %3 already on disk, %4 back to "
+                    "pending; %5 to fetch "
+                    "from %6 into %7")
                     .arg(statePath)
                     .arg(added)
                     .arg(adopted)
@@ -1097,7 +1118,7 @@ quint64 TdvmsService::fdsnFetch(const QString &ledgerPath,
         QStringList bits;
         for (auto it = counts.begin(); it != counts.end(); ++it)
           bits << QStringLiteral("%1 %2").arg(it.value()).arg(it.key());
-        ctx.log(tFdsn("done: %1").arg(bits.join(", ")));
+        ctx.log(FdsnPaneText::tr("done: %1").arg(bits.join(", ")));
         refresh();
         return 0;
       });
@@ -1130,7 +1151,8 @@ quint64 TdvmsService::coverage(const QString &ledgerPath, bool ignoreCache,
                                Error *error) {
   if (ledgerPath.isEmpty()) {
     if (error)
-      *error = Error{errors::kInvalidParams, tCoverage("Read the archives"),
+      *error = Error{errors::kInvalidParams,
+                     CoveragePaneText::tr("Read the archives"),
                      QJsonObject{{s("param"), s("ledger")}}};
     return 0;
   }
@@ -1139,18 +1161,19 @@ quint64 TdvmsService::coverage(const QString &ledgerPath, bool ignoreCache,
   result->ledger = ledgerPath;
   result->raw = raw;
   auto *job = new TaskJob(
-      tCoverage("coverage"), QStringLiteral("tdvms"),
-      tCoverage("read the archives under %1").arg(raw),
+      CoveragePaneText::tr("coverage"), QStringLiteral("tdvms"),
+      CoveragePaneText::tr("read the archives under %1").arg(raw),
       [ledgerPath, raw, ignoreCache, result](TaskContext &ctx) -> int {
         Ledger ledger(ledgerPath);
         const auto report = coverageReport(
             ledger, raw, {}, ignoreCache,
             [&](int done, int total, const QString &name) {
               if (total)
-                ctx.progress(double(done) / total,
-                             name.isEmpty()
-                                 ? tCoverage("done")
-                                 : tCoverage("reading %1").arg(name));
+                ctx.progress(
+                    double(done) / total,
+                    name.isEmpty()
+                        ? CoveragePaneText::tr("done")
+                        : CoveragePaneText::tr("reading %1").arg(name));
             });
         int channels = 0;
         for (const StationCoverage &st : report) {
@@ -1169,7 +1192,8 @@ quint64 TdvmsService::coverage(const QString &ledgerPath, bool ignoreCache,
           }
           result->stations << out;
         }
-        ctx.log(tCoverage("%n station(s), %1 channel(s)", int(report.size()))
+        ctx.log(CoveragePaneText::tr("%n station(s), %1 channel(s)", nullptr,
+                                     int(report.size()))
                     .arg(channels));
         return 0;
       });
@@ -1216,9 +1240,9 @@ QString TdvmsService::caseStatus(int *with, int *of, QString *text) const {
   if (!c || !studyOpen())
     return put(s("none"), QString());
   if (guideRunning())
-    return put(s("running"), tPage("downloading"));
+    return put(s("running"), TdvmsWidgetText::tr("downloading"));
   if (c->stations.isEmpty())
-    return put(s("noStation"), tPage("no station ticked"));
+    return put(s("noStation"), TdvmsWidgetText::tr("no station ticked"));
   // What a Features run of the case would find: the Cases page's Data
   // column.
   const study::Study &st = backend().store()->study();
@@ -1231,11 +1255,13 @@ QString TdvmsService::caseStatus(int *with, int *of, QString *text) const {
              ? 1
              : 0;
   const int total = int(c->stations.size());
-  return put(n == total ? s("ok")
-             : n == 0   ? s("missing")
-                        : s("partial"),
-             tPage("waveforms for %1 of %n station(s)", total).arg(n), n,
-             total);
+  return put(
+      n == total ? s("ok")
+      : n == 0   ? s("missing")
+                 : s("partial"),
+      TdvmsWidgetText::tr("waveforms for %1 of %n station(s)", nullptr, total)
+          .arg(n),
+      n, total);
 }
 
 // ---- the guide ----
@@ -1646,14 +1672,16 @@ QString TdvmsService::blockedReason() const {
   if (g.mode != TdvmsGuideMode::Case && g.mode != TdvmsGuideMode::Resume)
     return {};
   if (guideRunning())
-    return tGuide("The download is running. Stop it to change what is asked "
-                  "for.");
+    return CaseDownloadsText::tr(
+        "The download is running. Stop it to change what is asked "
+        "for.");
   // A study this window does not hold (its folder cannot be written to, so
   // no lock could be taken) is looked at here, not downloaded into.
   if (!holdsStudy())
-    return tGuide("This study's folder cannot be written to, so the "
-                  "application does not hold the study and nothing is "
-                  "downloaded into it. Open it from a place you can write to.");
+    return CaseDownloadsText::tr(
+        "This study's folder cannot be written to, so the "
+        "application does not hold the study and nothing is "
+        "downloaded into it. Open it from a place you can write to.");
   int toPlan = 0, open = 0, portalOpen = 0, fdsnWork = 0;
   for (const TdvmsGuideRow &r : g.rows) {
     if (r.source == Source::None)
@@ -1670,29 +1698,34 @@ QString TdvmsService::blockedReason() const {
     for (const TdvmsGuideRow &r : g.rows)
       failed += r.progress.failed;
     if (failed > 0)
-      return tGuide("Nothing is waiting. %n request(s) failed: press Retry "
-                    "failed to ask for them again.",
-                    failed);
+      return CaseDownloadsText::tr(
+          "Nothing is waiting. %n request(s) failed: press Retry "
+          "failed to ask for them again.",
+          nullptr, failed);
     return g.mode == TdvmsGuideMode::Case
-               ? tGuide("Nothing to download: the study has every day of the "
-                        "span for these stations, or it has been asked for "
-                        "already.")
-               : tGuide("Nothing is waiting to be downloaded.");
+               ? CaseDownloadsText::tr(
+                     "Nothing to download: the study has every day of the "
+                     "span for these stations, or it has been asked for "
+                     "already.")
+               : CaseDownloadsText::tr("Nothing is waiting to be downloaded.");
   }
   const qint64 need = g.portalBytes + g.fdsnBytes;
   if (g.freeBytes >= 0 && need > 0 &&
       need + qint64(kFloorGb * 1e9) > g.freeBytes)
-    return tGuide("Not enough room on the disk of the study: about %1 are "
-                  "needed and %2 are free. Free some space, or set \"Do not "
-                  "download\" for some stations.")
+    return CaseDownloadsText::tr(
+               "Not enough room on the disk of the study: about %1 are "
+               "needed and %2 are free. Free some space, or set \"Do not "
+               "download\" for some stations.")
         .arg(sizeText(need), sizeText(g.freeBytes));
   if (fdsnWork == 0 && portalOpen > 0) {
     if (!mailboxReady())
-      return tGuide("These stations are asked for at AFAD, which answers by "
-                    "e-mail: set up the mailbox first.");
+      return CaseDownloadsText::tr(
+          "These stations are asked for at AFAD, which answers by "
+          "e-mail: set up the mailbox first.");
     if (hooks_.addressBusy(hooks_.address()))
-      return tGuide("Another download is using the mailbox address right "
-                    "now. It has to end before this one can ask AFAD.");
+      return CaseDownloadsText::tr(
+          "Another download is using the mailbox address right "
+          "now. It has to end before this one can ask AFAD.");
   }
   return {};
 }
@@ -1702,19 +1735,21 @@ void TdvmsService::textsOfGuide() {
   TdvmsGuide &g = guide_;
   const bool isRunning = g.running;
   g.sourceHelp =
-      tGuide("Where this station's waveforms are asked for. The rule: a "
-             "station that AFAD's portal lists with an instrument is asked "
-             "for there, in requests of %1 days that AFAD answers by e-mail; "
-             "any other station is asked for at an FDSN service (%2, "
-             "channels %3; both can be changed in the FDSN form under All "
-             "downloads), one file per day and no mailbox. Change it here if "
-             "you know better, or leave a station out.")
+      CaseDownloadsText::tr(
+          "Where this station's waveforms are asked for. The rule: a "
+          "station that AFAD's portal lists with an instrument is asked "
+          "for there, in requests of %1 days that AFAD answers by e-mail; "
+          "any other station is asked for at an FDSN service (%2, "
+          "channels %3; both can be changed in the FDSN form under All "
+          "downloads), one file per day and no mailbox. Change it here if "
+          "you know better, or leave a station out.")
           .arg(kChunkDays)
           .arg(fdsnService_, fdsnChannels_);
   for (TdvmsGuideRow &r : g.rows) {
     if (!r.known && r.source != Source::None)
-      r.nameTip = tGuide("AFAD's portal does not list %1 with an instrument, "
-                         "so it is asked for at the FDSN service.")
+      r.nameTip = CaseDownloadsText::tr(
+                      "AFAD's portal does not list %1 with an instrument, "
+                      "so it is asked for at the FDSN service.")
                       .arg(r.code);
     // What the study has.
     QString have = QStringLiteral("—");
@@ -1723,25 +1758,33 @@ void TdvmsService::textsOfGuide() {
       const int of = r.spanDays;
       if (r.have == 0 && !r.atLeast && r.dataFirst.isValid()) {
         // Data, but none of it in the span: not the same as no data.
-        have = tGuide("⚠ none in the span (it has %1 to %2)")
+        have = CaseDownloadsText::tr("⚠ none in the span (it has %1 to %2)")
                    .arg(r.dataFirst.toString(Qt::ISODate),
                         r.dataLast.toString(Qt::ISODate));
       } else {
-        have = r.have == 0 ? tGuide("none of %n day(s)", of)
-               : r.atLeast ? tGuide("at least %1 of %n day(s)", of).arg(r.have)
-               : r.approximate ? tGuide("about %1 of %n day(s)", of).arg(r.have)
-                               : tGuide("%1 of %n day(s)", of).arg(r.have);
+        have = r.have == 0
+                   ? CaseDownloadsText::tr("none of %n day(s)", nullptr, of)
+               : r.atLeast ? CaseDownloadsText::tr("at least %1 of %n day(s)",
+                                                   nullptr, of)
+                                 .arg(r.have)
+               : r.approximate
+                   ? CaseDownloadsText::tr("about %1 of %n day(s)", nullptr, of)
+                         .arg(r.have)
+                   : CaseDownloadsText::tr("%1 of %n day(s)", nullptr, of)
+                         .arg(r.have);
         if (r.thin) {
-          have = tGuide("⚠ %1: too little to run on").arg(have);
-          haveTip = tGuide("The station has data on only a small part of the "
-                           "span; a run on it would rest on very little.");
+          have = CaseDownloadsText::tr("⚠ %1: too little to run on").arg(have);
+          haveTip = CaseDownloadsText::tr(
+              "The station has data on only a small part of the "
+              "span; a run on it would rest on very little.");
         }
       }
       if (r.approximate || r.atLeast)
         haveTip += (haveTip.isEmpty() ? QString() : QStringLiteral(" ")) +
-                   tGuide("Some of this station's files have only been looked "
-                          "at quickly; the exact count follows when the study "
-                          "has read them.");
+                   CaseDownloadsText::tr(
+                       "Some of this station's files have only been looked "
+                       "at quickly; the exact count follows when the study "
+                       "has read them.");
     }
     r.haveText = have;
     r.haveTip = haveTip;
@@ -1753,49 +1796,59 @@ void TdvmsService::textsOfGuide() {
       toGet = QStringLiteral("—");
     else if (g.mode != TdvmsGuideMode::Case)
       toGet = r.source == Source::Portal
-                  ? tGuide("%n request(s) open", r.progress.open())
-                  : tGuide("%n day(s) open", r.progress.open());
+                  ? CaseDownloadsText::tr("%n request(s) open", nullptr,
+                                          r.progress.open())
+                  : CaseDownloadsText::tr("%n day(s) open", nullptr,
+                                          r.progress.open());
     else if (r.missing.isEmpty())
-      toGet = tGuide("nothing: all there");
+      toGet = CaseDownloadsText::tr("nothing: all there");
     else if (r.notOperating == int(r.missing.size()))
       // Nothing can be had: the station opened later or closed earlier.
-      toGet = tGuide("nothing: %1")
-                  .arg(r.datesNote.isEmpty()
-                           ? tGuide("the station was not operating")
-                           : r.datesNote);
+      toGet =
+          CaseDownloadsText::tr("nothing: %1")
+              .arg(r.datesNote.isEmpty()
+                       ? CaseDownloadsText::tr("the station was not operating")
+                       : r.datesNote);
     else if (r.windows.isEmpty() && r.fdsnDays.isEmpty() &&
              r.progress.failed == 0 && r.progress.open() == 0 &&
              r.progress.fetched > 0)
       // Downloaded; the count on the left follows when the study has read
       // the new files.
-      toGet = tGuide("fetched; the study has not read the files yet");
+      toGet = CaseDownloadsText::tr(
+          "fetched; the study has not read the files yet");
     else if (r.windows.isEmpty() && r.fdsnDays.isEmpty() &&
              r.progress.failed > 0)
-      toGet = tGuide("%n day(s) to get; what failed can be asked for again",
-                     toCome);
+      toGet = CaseDownloadsText::tr(
+          "%n day(s) to get; what failed can be asked for again", nullptr,
+          toCome);
     else if (r.source == Source::Portal)
       toGet = r.windows.isEmpty()
-                  ? tGuide("%n day(s) to get, asked for already", toCome)
-                  : tGuide("%1 day(s) to get: %n new request(s)",
-                           int(r.windows.size()))
+                  ? CaseDownloadsText::tr("%n day(s) to get, asked for already",
+                                          nullptr, toCome)
+                  : CaseDownloadsText::tr("%1 day(s) to get: %n new request(s)",
+                                          nullptr, int(r.windows.size()))
                         .arg(toCome);
     else
       toGet = r.fdsnDays.isEmpty()
-                  ? tGuide("%n day(s) to get, asked for already", toCome)
-                  : tGuide("%1 day(s) to get: %n new day(s) to ask for",
-                           int(r.fdsnDays.size()))
+                  ? CaseDownloadsText::tr("%n day(s) to get, asked for already",
+                                          nullptr, toCome)
+                  : CaseDownloadsText::tr(
+                        "%1 day(s) to get: %n new day(s) to ask for", nullptr,
+                        int(r.fdsnDays.size()))
                         .arg(toCome);
     r.toGetTip.clear();
     if (r.notOperating > 0 && g.mode == TdvmsGuideMode::Case &&
         r.source != Source::None) {
       if (r.notOperating < int(r.missing.size()))
         toGet += QStringLiteral(" · ") +
-                 tGuide("%n day(s) left out: not operating", r.notOperating);
+                 CaseDownloadsText::tr("%n day(s) left out: not operating",
+                                       nullptr, r.notOperating);
       r.toGetTip =
-          tGuide("AFAD's station page gives the dates %1 was operating (%2). "
-                 "Days outside them are not asked for. The dates say when the "
-                 "station existed, not that it has data on every day between "
-                 "them.")
+          CaseDownloadsText::tr(
+              "AFAD's station page gives the dates %1 was operating (%2). "
+              "Days outside them are not asked for. The dates say when the "
+              "station existed, not that it has data on every day between "
+              "them.")
               .arg(r.code, operatingRange(r.code));
     }
     r.toGet = toGet;
@@ -1805,33 +1858,39 @@ void TdvmsService::textsOfGuide() {
     const bool portal = r.source == Source::Portal;
     QString state;
     if (r.source == Source::None) {
-      state = tGuide("left out");
+      state = CaseDownloadsText::tr("left out");
     } else if (!p.empty()) {
       QStringList bits;
       if (p.open() > 0 || p.done() < p.total) {
-        bits << (portal
-                     ? tGuide("%1 of %n request(s) answered", p.total)
-                           .arg(p.done())
-                     : tGuide("%1 of %n day(s) done", p.total).arg(p.done()));
+        bits << (portal ? CaseDownloadsText::tr("%1 of %n request(s) answered",
+                                                nullptr, p.total)
+                              .arg(p.done())
+                        : CaseDownloadsText::tr("%1 of %n day(s) done", nullptr,
+                                                p.total)
+                              .arg(p.done()));
         if (portal && !isRunning && !g.mailboxReady)
-          bits << tGuide("waiting for the mailbox");
+          bits << CaseDownloadsText::tr("waiting for the mailbox");
       } else {
-        bits << (portal ? tGuide("%n request(s) fetched", p.fetched)
-                        : tGuide("%n day(s) fetched", p.fetched));
+        bits << (portal ? CaseDownloadsText::tr("%n request(s) fetched",
+                                                nullptr, p.fetched)
+                        : CaseDownloadsText::tr("%n day(s) fetched", nullptr,
+                                                p.fetched));
       }
       if (p.noData > 0)
-        bits << tGuide("%n without data at the source", p.noData);
+        bits << CaseDownloadsText::tr("%n without data at the source", nullptr,
+                                      p.noData);
       if (p.failed > 0)
-        bits << tGuide("%n failed (%1)", p.failed)
-                    .arg(p.failures.isEmpty() ? tGuide("no reason given")
-                                              : p.failures.first());
+        bits << CaseDownloadsText::tr("%n failed (%1)", nullptr, p.failed)
+                    .arg(p.failures.isEmpty()
+                             ? CaseDownloadsText::tr("no reason given")
+                             : p.failures.first());
       state = bits.join(QStringLiteral(" · "));
     }
     r.state = state;
     r.stateTip =
         p.failures.isEmpty()
             ? QString()
-            : tGuide("Failed: %1")
+            : CaseDownloadsText::tr("Failed: %1")
                   .arg(p.failures.mid(0, 12).join(QStringLiteral("; ")));
   }
 
@@ -1839,74 +1898,83 @@ void TdvmsService::textsOfGuide() {
   g.title = g.hint = g.cardTitle = g.cardHint = g.summary = g.summaryTip =
       g.mailNote = g.mailButton = g.goText = QString();
   if (g.mode == TdvmsGuideMode::Idle) {
-    g.title = tGuide("Waveforms for a case");
-    g.hint = tGuide("To download what a case needs, select the case on "
-                    "the Cases page and press \"Next: get waveforms\". "
-                    "This page then lists its stations, what the study "
-                    "already has and what is missing.");
+    g.title = CaseDownloadsText::tr("Waveforms for a case");
+    g.hint = CaseDownloadsText::tr(
+        "To download what a case needs, select the case on "
+        "the Cases page and press \"Next: get waveforms\". "
+        "This page then lists its stations, what the study "
+        "already has and what is missing.");
   }
   g.blocked = blockedReason();
-  g.why = isRunning ? tGuide("Downloading. The table follows the "
-                             "requests; the full log is in the Jobs "
-                             "panel.")
-                    : g.blocked;
+  g.why = isRunning
+              ? CaseDownloadsText::tr("Downloading. The table follows the "
+                                      "requests; the full log is in the Jobs "
+                                      "panel.")
+              : g.blocked;
   if (g.mode != TdvmsGuideMode::Case && g.mode != TdvmsGuideMode::Resume)
     return;
   const int spanDays =
       first_.isValid() && end_.isValid() ? int(first_.daysTo(end_)) : 0;
   const QString period = spanDays > 0
-                             ? tGuide("%1 to %2")
+                             ? CaseDownloadsText::tr("%1 to %2")
                                    .arg(first_.toString(Qt::ISODate),
                                         end_.addDays(-1).toString(Qt::ISODate))
                              : QString();
-  g.cardTitle = tGuide("Stations and sources");
+  g.cardTitle = CaseDownloadsText::tr("Stations and sources");
   if (g.mode == TdvmsGuideMode::Case) {
-    g.title = case_.isEmpty() ? tGuide("Missing waveforms")
-                              : tGuide("Missing waveforms: %1").arg(case_);
-    g.hint = tGuide("The table says what the study's waveform folders "
-                    "hold for these days and what is missing. One button "
-                    "asks for all of it and files it in the study.");
-    g.cardHint =
-        tGuide("%n station(s) · span %1", int(g.rows.size())).arg(period);
+    g.title = case_.isEmpty()
+                  ? CaseDownloadsText::tr("Missing waveforms")
+                  : CaseDownloadsText::tr("Missing waveforms: %1").arg(case_);
+    g.hint = CaseDownloadsText::tr(
+        "The table says what the study's waveform folders "
+        "hold for these days and what is missing. One button "
+        "asks for all of it and files it in the study.");
+    g.cardHint = CaseDownloadsText::tr("%n station(s) · span %1", nullptr,
+                                       int(g.rows.size()))
+                     .arg(period);
   } else {
-    g.title = tGuide("An unfinished download of this study");
-    g.hint = tGuide("Requests made earlier for this study are still "
-                    "open. Resume to go on where it stopped; nothing is "
-                    "asked for twice.");
-    g.cardHint = tGuide("%n station(s)", int(g.rows.size()));
+    g.title = CaseDownloadsText::tr("An unfinished download of this study");
+    g.hint = CaseDownloadsText::tr(
+        "Requests made earlier for this study are still "
+        "open. Resume to go on where it stopped; nothing is "
+        "asked for twice.");
+    g.cardHint =
+        CaseDownloadsText::tr("%n station(s)", nullptr, int(g.rows.size()));
   }
 
   // What the button would do, and what it costs.
   QStringList parts;
   if (g.newRequests + g.openRequests > 0)
-    parts << tGuide("%n request(s) to AFAD (about %1)",
-                    g.newRequests + g.openRequests)
+    parts << CaseDownloadsText::tr("%n request(s) to AFAD (about %1)", nullptr,
+                                   g.newRequests + g.openRequests)
                  .arg(sizeText(g.portalBytes));
   if (g.newDays + g.openDays > 0)
-    parts << tGuide("%n day(s) from the FDSN service (about %1)",
-                    g.newDays + g.openDays)
+    parts << CaseDownloadsText::tr("%n day(s) from the FDSN service (about %1)",
+                                   nullptr, g.newDays + g.openDays)
                  .arg(sizeText(g.fdsnBytes));
-  QString summary =
-      parts.isEmpty()
-          ? QString()
-          : tGuide("To download: %1.").arg(parts.join(tGuide("; ")));
+  QString summary = parts.isEmpty()
+                        ? QString()
+                        : CaseDownloadsText::tr("To download: %1.")
+                              .arg(parts.join(CaseDownloadsText::tr("; ")));
   if (g.freeBytes >= 0 && !parts.isEmpty())
-    summary +=
-        QLatin1Char(' ') +
-        tGuide("Free on the study's disk: %1.").arg(sizeText(g.freeBytes));
+    summary += QLatin1Char(' ') +
+               CaseDownloadsText::tr("Free on the study's disk: %1.")
+                   .arg(sizeText(g.freeBytes));
   if (!g.diskNote.isEmpty())
     summary += QLatin1Char(' ') + g.diskNote;
   // The folder is named by what it is, not by its path: this page ends up
   // in screenshots, and the path is in the tooltip.
   if (!parts.isEmpty())
     summary += QLatin1Char(' ') +
-               tGuide("The files go into the study's folder, under \"%1\".")
+               CaseDownloadsText::tr(
+                   "The files go into the study's folder, under \"%1\".")
                    .arg(QLatin1String(kStudyDownloadsDir));
   g.summary = summary;
   g.summaryTip =
-      tGuide("Sizes are rough: what this download has fetched per day so far, "
-             "or, before anything was fetched, %1 per station and day from "
-             "AFAD and %2 from an FDSN service. The folder is %3.")
+      CaseDownloadsText::tr(
+          "Sizes are rough: what this download has fetched per day so far, "
+          "or, before anything was fetched, %1 per station and day from "
+          "AFAD and %2 from an FDSN service. The folder is %3.")
           .arg(sizeText(kPortalBytesPerDay), sizeText(kFdsnBytesPerDay),
                QDir::toNativeSeparators(studyDownloadsRoot(studyDir())));
 
@@ -1914,20 +1982,22 @@ void TdvmsService::textsOfGuide() {
   if (g.portalStations > 0) {
     g.mailNote =
         g.mailboxReady
-            ? tGuide("Mailbox for AFAD's links: %1.")
+            ? CaseDownloadsText::tr("Mailbox for AFAD's links: %1.")
                   .arg(maskAddress(hooks_.address()))
-            : tGuide("AFAD's portal does not hand out files directly: it "
-                     "e-mails a link for each request. The application reads "
-                     "those e-mails from a mailbox you set up once. Until "
-                     "then the %n station(s) asked for at AFAD wait; stations "
-                     "from the FDSN service are fetched right away.",
-                     g.portalStations);
-    g.mailButton = g.mailboxReady ? tGuide("Change the mailbox…")
-                                  : tGuide("Set up the mailbox…");
+            : CaseDownloadsText::tr(
+                  "AFAD's portal does not hand out files directly: it "
+                  "e-mails a link for each request. The application reads "
+                  "those e-mails from a mailbox you set up once. Until "
+                  "then the %n station(s) asked for at AFAD wait; stations "
+                  "from the FDSN service are fetched right away.",
+                  nullptr, g.portalStations);
+    g.mailButton = g.mailboxReady
+                       ? CaseDownloadsText::tr("Change the mailbox…")
+                       : CaseDownloadsText::tr("Set up the mailbox…");
   }
   g.goText = g.newRequests + g.newDays == 0 && g.openRequests + g.openDays > 0
-                 ? tGuide("Resume the download")
-                 : tGuide("Download the missing data");
+                 ? CaseDownloadsText::tr("Resume the download")
+                 : CaseDownloadsText::tr("Download the missing data");
 }
 
 // ---- the one click ----
@@ -2011,12 +2081,13 @@ void TdvmsService::startGuide() {
     opt.notifyTargets = notifyTargets();
     // The guided download always ends by itself: its "complete" note is the
     // end of its job.
-    auto *job = new TaskJob(tGuide("waveforms from AFAD: %1").arg(studyName),
-                            QStringLiteral("tdvms"),
-                            tGuide("%1 request slot(s) from %2")
-                                .arg(opt.slotCount)
-                                .arg(maskAddress(opt.address)),
-                            hooks_.portalRun(c, opt, notifier(true)));
+    auto *job = new TaskJob(
+        CaseDownloadsText::tr("waveforms from AFAD: %1").arg(studyName),
+        QStringLiteral("tdvms"),
+        CaseDownloadsText::tr("%1 request slot(s) from %2")
+            .arg(opt.slotCount)
+            .arg(maskAddress(opt.address)),
+        hooks_.portalRun(c, opt, notifier(true)));
     portalJob_ = job;
     backend().jobs().start(job);
     watch(job);
@@ -2030,16 +2101,18 @@ void TdvmsService::startGuide() {
     const auto makeHttp = hooks_.http;
     const FdsnOptions options = hooks_.fdsn;
     auto *job = new TaskJob(
-        tGuide("waveforms from FDSN: %1").arg(studyName),
+        CaseDownloadsText::tr("waveforms from FDSN: %1").arg(studyName),
         QStringLiteral("tdvms"),
-        tGuide("the waiting days, into the study's downloads folder"),
+        CaseDownloadsText::tr(
+            "the waiting days, into the study's downloads folder"),
         [statePath, outDir, makeHttp, options](TaskContext &ctx) -> int {
           try {
             Ledger ledger(statePath);
             fdsnReclaim(ledger);
             const int adopted = fdsnAdopt(ledger, outDir);
             if (adopted > 0)
-              ctx.log(tGuide("%n day(s) were on disk already", adopted));
+              ctx.log(CaseDownloadsText::tr("%n day(s) were on disk already",
+                                            nullptr, adopted));
             auto http = makeHttp();
             const auto counts = fdsnWork(
                 ledger, outDir, *http, options,
@@ -2053,7 +2126,7 @@ void TdvmsService::startGuide() {
             QStringList bits;
             for (auto it = counts.begin(); it != counts.end(); ++it)
               bits << QStringLiteral("%1 %2").arg(it.value()).arg(it.key());
-            ctx.log(tGuide("done: %1").arg(bits.join(", ")));
+            ctx.log(CaseDownloadsText::tr("done: %1").arg(bits.join(", ")));
             return counts.value(QStringLiteral("failed")) > 0 ? 1 : 0;
           } catch (const std::exception &e) {
             ctx.log(QString::fromUtf8(e.what()));
@@ -2085,7 +2158,7 @@ bool TdvmsService::downloadGuide(TdvmsPlanned *planned, Error *error) {
     if (planned)
       *planned = p;
   } catch (const std::exception &e) {
-    finished_ = tGuide("The download could not be prepared: %1")
+    finished_ = CaseDownloadsText::tr("The download could not be prepared: %1")
                     .arg(QString::fromUtf8(e.what()));
     refreshGuide();
     if (error)
@@ -2132,19 +2205,23 @@ void TdvmsService::guideJobEnded() {
       (portalJob_ && portalJob_->state() == Job::State::Cancelled) ||
       (guideFdsnJob_ && guideFdsnJob_->state() == Job::State::Cancelled);
   if (cancelled)
-    finished_ = tGuide("Stopped. What was not fetched yet stays asked for: "
-                       "press the button again to go on.");
+    finished_ = CaseDownloadsText::tr(
+        "Stopped. What was not fetched yet stays asked for: "
+        "press the button again to go on.");
   else if (open > 0)
-    finished_ = tGuide("The download ended with %n request(s) still open; see "
-                       "the Jobs panel for why, then press the button again.",
-                       open);
+    finished_ = CaseDownloadsText::tr(
+        "The download ended with %n request(s) still open; see "
+        "the Jobs panel for why, then press the button again.",
+        nullptr, open);
   else if (failed > 0)
-    finished_ = tGuide("Finished, but %n request(s) failed. The table says "
-                       "which and why; Retry failed asks for them again.",
-                       failed);
+    finished_ = CaseDownloadsText::tr(
+        "Finished, but %n request(s) failed. The table says "
+        "which and why; Retry failed asks for them again.",
+        nullptr, failed);
   else
-    finished_ = tGuide("Finished. The study reads the new files now; the "
-                       "Cases page shows them when it has.");
+    finished_ = CaseDownloadsText::tr(
+        "Finished. The study reads the new files now; the "
+        "Cases page shows them when it has.");
   // The Cases page scans the folders again when the study is saved.
   nudgeStudy();
   refreshGuide();

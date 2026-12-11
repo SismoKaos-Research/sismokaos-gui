@@ -44,16 +44,15 @@ const QString kBand = QStringLiteral("classification/band");
 
 // The texts moved here from the steps keep their translation contexts, so
 // that the translations already made still find them.
-QString said(const char *text, int n = -1) {
-  return QCoreApplication::translate("skg::ClassificationController", text,
-                                     nullptr, n);
-}
-QString modelsText(const char *text) {
-  return QCoreApplication::translate("skg::ModelsStep", text);
-}
-QString paneText(const char *text) {
-  return QCoreApplication::translate("skg::ExperimentsPane", text);
-}
+struct ClassificationControllerText {
+  Q_DECLARE_TR_FUNCTIONS(skg::ClassificationController)
+};
+struct ModelsStepText {
+  Q_DECLARE_TR_FUNCTIONS(skg::ModelsStep)
+};
+struct ExperimentsPaneText {
+  Q_DECLARE_TR_FUNCTIONS(skg::ExperimentsPane)
+};
 
 struct ModelInfo {
   const char *id;
@@ -967,7 +966,7 @@ ClassificationCell ClassificationService::cell() const {
   const study::Recipe *r = st.findRecipe(recipeId());
   out.study = usingStudy() && r;
   if (!r) {
-    out.text = said("no classification recipe yet");
+    out.text = ClassificationControllerText::tr("no classification recipe yet");
     return out;
   }
   out.recipeId = r->id;
@@ -991,25 +990,25 @@ ClassificationCell ClassificationService::cell() const {
   QString word;
   switch (cell.state) {
   case study::CellState::Done:
-    word = said("✓ done");
+    word = ClassificationControllerText::tr("✓ done");
     break;
   case study::CellState::Stale:
-    word = said("↻ stale");
+    word = ClassificationControllerText::tr("↻ stale");
     break;
   case study::CellState::Failed:
-    word = said("✕ failed");
+    word = ClassificationControllerText::tr("✕ failed");
     break;
   case study::CellState::Blocked:
-    word = said("⏸ waiting");
+    word = ClassificationControllerText::tr("⏸ waiting");
     break;
   case study::CellState::Missing:
-    word = said("○ missing");
+    word = ClassificationControllerText::tr("○ missing");
     break;
   case study::CellState::NotApplicable:
     out.state.clear();
     return out;
   }
-  out.text = said("%1 · %2").arg(r->name, word);
+  out.text = ClassificationControllerText::tr("%1 · %2").arg(r->name, word);
   return out;
 }
 
@@ -1167,13 +1166,15 @@ void ClassificationService::noteQueued(int added) {
                                : nullptr;
   const QString name = r ? r->name : id;
   if (added > 0)
-    say(said("\"%1\": %n cell(s) started or queued. The strip at the bottom "
-             "shows how they go; Home's Runs tab has every cell.",
-             added)
+    say(ClassificationControllerText::tr(
+            "\"%1\": %n cell(s) started or queued. The strip at the bottom "
+            "shows how they go; Home's Runs tab has every cell.",
+            nullptr, added)
             .arg(name));
   else
-    say(said("\"%1\": nothing was started. The cells are done, running, "
-             "queued or waiting for something (Home's Runs tab says what).")
+    say(ClassificationControllerText::tr(
+            "\"%1\": nothing was started. The cells are done, running, "
+            "queued or waiting for something (Home's Runs tab says what).")
             .arg(name));
   announceCell();
 }
@@ -1196,15 +1197,16 @@ void ClassificationService::setProject(const QString &dir) {
       // Said for the hand-made project only; with the study it is behind
       // the "without a study" switch.
       if (!usingStudy())
-        say(said("Loaded %1").arg(projectFile_));
+        say(ClassificationControllerText::tr("Loaded %1").arg(projectFile_));
     } catch (const std::exception &e) {
-      say(said("Cannot read %1: %2")
+      say(ClassificationControllerText::tr("Cannot read %1: %2")
               .arg(projectFile_, QString::fromUtf8(e.what())),
           true);
     }
   } else if (!projectDir_.isEmpty() && !usingStudy()) {
-    say(said("New project: the settings are the defaults until you save "
-             "project.toml."));
+    say(ClassificationControllerText::tr(
+        "New project: the settings are the defaults until you save "
+        "project.toml."));
   }
   announceProject();
   // sfc's own feature table, when the project has one
@@ -1249,29 +1251,31 @@ void ClassificationService::loadSource() {
   }
   // A feature table can be hundreds of megabytes: read it as a job, not on
   // the interface's thread.
-  dataInfo_ = said("Reading %1…").arg(QFileInfo(path).fileName());
+  dataInfo_ = ClassificationControllerText::tr("Reading %1…")
+                  .arg(QFileInfo(path).fileName());
   announceDataset();
   QPointer<ClassificationService> self(this);
   auto table = std::make_shared<std::optional<fx::NpyTable>>();
-  backend().jobs().start(new TaskJob(
-      said("Read the feature table"), QStringLiteral("sfc"),
-      QFileInfo(path).fileName(), [self, path, table](TaskContext &ctx) -> int {
-        QString error;
-        try {
-          *table = analysis::loadTable(path);
-        } catch (const std::exception &e) {
-          error = QString::fromUtf8(e.what());
-          ctx.log(error);
-        }
-        QMetaObject::invokeMethod(
-            self.data(),
-            [self, path, table, error] {
-              if (self)
-                self->sourceLoaded(path, table, error);
-            },
-            Qt::QueuedConnection);
-        return error.isEmpty() ? 0 : 1;
-      }));
+  backend().jobs().start(
+      new TaskJob(ClassificationControllerText::tr("Read the feature table"),
+                  QStringLiteral("sfc"), QFileInfo(path).fileName(),
+                  [self, path, table](TaskContext &ctx) -> int {
+                    QString error;
+                    try {
+                      *table = analysis::loadTable(path);
+                    } catch (const std::exception &e) {
+                      error = QString::fromUtf8(e.what());
+                      ctx.log(error);
+                    }
+                    QMetaObject::invokeMethod(
+                        self.data(),
+                        [self, path, table, error] {
+                          if (self)
+                            self->sourceLoaded(path, table, error);
+                        },
+                        Qt::QueuedConnection);
+                    return error.isEmpty() ? 0 : 1;
+                  }));
 }
 
 void ClassificationService::sourceLoaded(
@@ -1280,7 +1284,8 @@ void ClassificationService::sourceLoaded(
   if (sourcePath_ != path)
     return; // another source was chosen meanwhile
   if (!error.isEmpty() || !table->has_value()) {
-    say(said("Cannot read %1: %2").arg(path, error), true);
+    say(ClassificationControllerText::tr("Cannot read %1: %2").arg(path, error),
+        true);
   } else {
     table_ = std::move(*table);
     for (const fx::NpyField &f : table_->fields)
@@ -1333,13 +1338,15 @@ void ClassificationService::rebuildDataset() {
   if (sourcePath_.isEmpty() || !QFileInfo::exists(sourcePath_)) {
     dataInfo_ =
         usingStudy()
-            ? said("No feature table for this station yet: run the study's "
-                   "features recipe on it (Home's Runs tab), or choose "
-                   "another station above.")
-            : said("Choose the labelled windows: sfc's "
-                   "<STATION>_N_features_labeled.csv, or a feature table "
-                   "from the Features tab, which the class table around the "
-                   "event then labels.");
+            ? ClassificationControllerText::tr(
+                  "No feature table for this station yet: run the study's "
+                  "features recipe on it (Home's Runs tab), or choose "
+                  "another station above.")
+            : ClassificationControllerText::tr(
+                  "Choose the labelled windows: sfc's "
+                  "<STATION>_N_features_labeled.csv, or a feature table "
+                  "from the Features tab, which the class table around the "
+                  "event then labels.");
     announceDataset();
     announceRunning();
     return;
@@ -1347,7 +1354,8 @@ void ClassificationService::rebuildDataset() {
   try {
     if (sourceIsSfcCsv_) {
       dataset_ = sfc::loadSfcCsv(sourcePath_, st);
-      dataLog_ << said("sfc table: %n window(s)", dataset_->rows());
+      dataLog_ << ClassificationControllerText::tr("sfc table: %n window(s)",
+                                                   nullptr, dataset_->rows());
     } else if (table_) {
       const QMap<QDate, int> perDay = sfc::fxWindowsPerDay(*table_);
       int typical = 0;
@@ -1357,12 +1365,14 @@ void ClassificationService::rebuildDataset() {
           sfc::selectDays(st, perDay, int(typical * st.minDayHours / 24.0));
       dataLog_ << sel.log;
       dataset_ = sfc::fromFxTable(*table_, st, sel, st.featureColumns);
-      dataLog_ << said("%n selected day(s) -> %1 windows", int(sel.rows.size()))
+      dataLog_ << ClassificationControllerText::tr(
+                      "%n selected day(s) -> %1 windows", nullptr,
+                      int(sel.rows.size()))
                       .arg(dataset_->rows());
     }
   } catch (const std::exception &e) {
-    dataInfo_ =
-        said("Cannot build the dataset: %1").arg(QString::fromUtf8(e.what()));
+    dataInfo_ = ClassificationControllerText::tr("Cannot build the dataset: %1")
+                    .arg(QString::fromUtf8(e.what()));
     announceDataset();
     announceRunning();
     return;
@@ -1375,9 +1385,11 @@ void ClassificationService::rebuildDataset() {
     QStringList perLabel;
     for (auto it = days.begin(); it != days.end(); ++it)
       perLabel << QStringLiteral("%1: %2").arg(it.key()).arg(it.value().size());
-    dataInfo_ = said("%n window(s), %1 features; days per label %2", d.rows())
-                    .arg(d.nFeatures())
-                    .arg(perLabel.join(QStringLiteral(", ")));
+    dataInfo_ =
+        ClassificationControllerText::tr(
+            "%n window(s), %1 features; days per label %2", nullptr, d.rows())
+            .arg(d.nFeatures())
+            .arg(perLabel.join(QStringLiteral(", ")));
   }
   announceDataset();
   announceRunning();
@@ -1385,7 +1397,8 @@ void ClassificationService::rebuildDataset() {
 
 bool ClassificationService::saveProject(Error *error) {
   if (projectFile_.isEmpty()) {
-    const QString why = said("Choose the project folder first.");
+    const QString why =
+        ClassificationControllerText::tr("Choose the project folder first.");
     say(why, true);
     if (error)
       *error = Error{s("classification.noProject"), why, {}};
@@ -1394,9 +1407,10 @@ bool ClassificationService::saveProject(Error *error) {
   QDir().mkpath(projectDir_);
   const bool ok = settings_.save(projectFile_);
   if (ok)
-    say(said("Saved %1").arg(projectFile_));
+    say(ClassificationControllerText::tr("Saved %1").arg(projectFile_));
   else
-    say(said("Cannot write %1").arg(projectFile_), true);
+    say(ClassificationControllerText::tr("Cannot write %1").arg(projectFile_),
+        true);
   announceExperiments();
   if (!ok && error)
     *error = Error{s("classification.writeFailed"), message_,
@@ -1484,30 +1498,33 @@ QList<ClassificationModel> ClassificationService::models() const {
                : settings_.modelsToRun.contains(x.id) ||
                      settings_.treeModelsToRun.contains(x.id);
     if (x.id == QLatin1String("logistic")) {
-      x.name = modelsText("Logistic regression");
-      x.description = modelsText("Linear and fast: the first line to look at.");
+      x.name = ModelsStepText::tr("Logistic regression");
+      x.description =
+          ModelsStepText::tr("Linear and fast: the first line to look at.");
     } else if (x.id == QLatin1String("svm_linear")) {
-      x.name = modelsText("Linear SVM");
-      x.description = modelsText("A linear boundary with a wide margin.");
+      x.name = ModelsStepText::tr("Linear SVM");
+      x.description =
+          ModelsStepText::tr("A linear boundary with a wide margin.");
     } else if (x.id == QLatin1String("svm_poly")) {
-      x.name = modelsText("Polynomial SVM");
-      x.description = modelsText("A kernel of degree 3.");
+      x.name = ModelsStepText::tr("Polynomial SVM");
+      x.description = ModelsStepText::tr("A kernel of degree 3.");
     } else if (x.id == QLatin1String("svm_rbf")) {
-      x.name = modelsText("RBF SVM");
-      x.description = modelsText("Boundaries that bend; libsvm.");
+      x.name = ModelsStepText::tr("RBF SVM");
+      x.description = ModelsStepText::tr("Boundaries that bend; libsvm.");
     } else if (x.id == QLatin1String("random_forest")) {
-      x.name = modelsText("Random forest");
-      x.description = modelsText("Many deep trees; robust to noise.");
+      x.name = ModelsStepText::tr("Random forest");
+      x.description = ModelsStepText::tr("Many deep trees; robust to noise.");
     } else if (x.id == QLatin1String("gradient_boosting")) {
-      x.name = modelsText("Gradient boosting");
-      x.description = modelsText("Shallow trees in sequence.");
+      x.name = ModelsStepText::tr("Gradient boosting");
+      x.description = ModelsStepText::tr("Shallow trees in sequence.");
     } else if (x.id == QLatin1String("xgboost")) {
-      x.name = modelsText("XGBoost");
-      x.description = modelsText("Regularized gradient boosting.");
+      x.name = ModelsStepText::tr("XGBoost");
+      x.description = ModelsStepText::tr("Regularized gradient boosting.");
     } else if (x.id == QLatin1String("ann")) {
-      x.name = modelsText("Multilayer perceptron");
-      x.description = modelsText("Hidden layers (16) or (32, 16); stops early. "
-                                 "Its step (ann) is ticked on Tuning too.");
+      x.name = ModelsStepText::tr("Multilayer perceptron");
+      x.description =
+          ModelsStepText::tr("Hidden layers (16) or (32, 16); stops early. "
+                             "Its step (ann) is ticked on Tuning too.");
     }
     out << x;
   }
@@ -1675,14 +1692,17 @@ quint64 ClassificationService::run(Error *error) {
   }
   rebuildDataset();
   if (projectDir_.isEmpty())
-    return refuse("classification.noProject",
-                  said("Choose the project folder first."));
+    return refuse(
+        "classification.noProject",
+        ClassificationControllerText::tr("Choose the project folder first."));
   if (!dataset_ || dataset_->rows() == 0)
-    return refuse("classification.noData",
-                  said("No labelled windows to train on."));
+    return refuse(
+        "classification.noData",
+        ClassificationControllerText::tr("No labelled windows to train on."));
   const QStringList steps = steps_;
   if (steps.isEmpty())
-    return refuse("classification.noSteps", said("Tick at least one step."));
+    return refuse("classification.noSteps",
+                  ClassificationControllerText::tr("Tick at least one step."));
   const sfc::Settings st = effectiveSettings();
   sfc::Dataset d = *dataset_;
   QStringList prepLog;
@@ -1693,7 +1713,8 @@ quint64 ClassificationService::run(Error *error) {
   }
   if (d.rows() == 0)
     return refuse("classification.noData",
-                  said("Every window has a NaN feature; nothing to train on."));
+                  ClassificationControllerText::tr(
+                      "Every window has a NaN feature; nothing to train on."));
   // The dataset in sfc's own layout beside the results, so the Python tool
   // can read it too.
   if (!sourceIsSfcCsv_) {
@@ -1710,8 +1731,9 @@ quint64 ClassificationService::run(Error *error) {
   addLog(dataLog_ + prepLog);
   const QString projectDir = projectDir_;
   auto *job = new TaskJob(
-      said("sfc run %1").arg(st.runName), QStringLiteral("sfc"),
-      said("%1 on %n window(s)", d.rows())
+      ClassificationControllerText::tr("sfc run %1").arg(st.runName),
+      QStringLiteral("sfc"),
+      ClassificationControllerText::tr("%1 on %n window(s)", nullptr, d.rows())
           .arg(steps.join(QStringLiteral(", "))),
       [=](TaskContext &ctx) -> int {
         sfc::RunHooks hooks;
@@ -1850,7 +1872,7 @@ QString ClassificationService::fileText(const QString &path,
   }
   QFile f(path);
   if (!f.open(QIODevice::ReadOnly))
-    return paneText("Cannot read %1").arg(path);
+    return ExperimentsPaneText::tr("Cannot read %1").arg(path);
   return QString::fromUtf8(f.read(2 << 20));
 }
 
@@ -1885,7 +1907,7 @@ QString ClassificationService::writeReport(Error *error) {
   if (path.isEmpty() || !QFileInfo::exists(path)) {
     if (error)
       *error = Error{s("classification.reportFailed"),
-                     paneText("Could not write the report."),
+                     ExperimentsPaneText::tr("Could not write the report."),
                      {}};
     return {};
   }

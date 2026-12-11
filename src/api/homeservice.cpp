@@ -22,9 +22,9 @@ QString s(const char *text) { return QString::fromLatin1(text); }
 
 // The texts Home showed before they came from here: under the page's
 // context, so they keep their translations.
-QString homeText(const char *text, int n = -1) {
-  return QCoreApplication::translate("skg::HomePage", text, nullptr, n);
-}
+struct HomePageText {
+  Q_DECLARE_TR_FUNCTIONS(skg::HomePage)
+};
 
 QJsonObject toolJson(const HomeSummary::Tool &t) {
   return {{s("total"), t.total},     {s("done"), t.done},
@@ -210,28 +210,34 @@ QString HomeService::nextName(HomeNext n) {
 QString HomeService::nextText(const HomeSummary &s) {
   switch (nextStep(s)) {
   case HomeNext::OpenStudy:
-    return homeText("No study is open. Start one in an empty folder, or open "
-                    "one you have.");
+    return HomePageText::tr(
+        "No study is open. Start one in an empty folder, or open "
+        "one you have.");
   case HomeNext::AddCases:
-    return homeText("The study has no cases yet: add the earthquakes to "
-                    "compare, and a reference date if you want one.");
+    return HomePageText::tr(
+        "The study has no cases yet: add the earthquakes to "
+        "compare, and a reference date if you want one.");
   case HomeNext::GetData:
-    return homeText("%1: %n ticked station(s) have no waveforms in the span "
-                    "(%2).",
-                    int(s.stationsMissingData.size()))
+    return HomePageText::tr(
+               "%1: %n ticked station(s) have no waveforms in the span "
+               "(%2).",
+               nullptr, int(s.stationsMissingData.size()))
         .arg(s.caseMissingDataName.isEmpty() ? s.caseMissingData
                                              : s.caseMissingDataName,
              s.stationsMissingData.join(QStringLiteral(", ")));
   case HomeNext::Run:
     if (s.recipes == 0)
-      return homeText("The study has no recipe yet: create one on Runs and "
-                      "run it on every case.");
-    return homeText("%n cell(s) are missing, stale or failed: run them on "
-                    "Runs.",
-                    s.cellsMissing + s.cellsStale + s.cellsFailed);
+      return HomePageText::tr(
+          "The study has no recipe yet: create one on Runs and "
+          "run it on every case.");
+    return HomePageText::tr(
+        "%n cell(s) are missing, stale or failed: run them on "
+        "Runs.",
+        nullptr, s.cellsMissing + s.cellsStale + s.cellsFailed);
   case HomeNext::Compare:
-    return homeText("Every recipe has been run on every case: compare the "
-                    "results side by side.");
+    return HomePageText::tr(
+        "Every recipe has been run on every case: compare the "
+        "results side by side.");
   }
   return {};
 }
