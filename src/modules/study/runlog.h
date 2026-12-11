@@ -1,6 +1,7 @@
 // The log of one run (run.log), in a window that keeps up with a run that is
 // still writing it: new lines are added at the end, and the view follows
-// them until the reader scrolls up to look at something.
+// them until the reader scrolls up to look at something. The file is read by
+// the Runs service (RunsService::readLog).
 #pragma once
 
 #include <QDialog>

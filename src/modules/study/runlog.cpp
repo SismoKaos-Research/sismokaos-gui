@@ -4,8 +4,6 @@
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QDir>
-#include <QFile>
-#include <QFileInfo>
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -18,15 +16,10 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include "api/runsservice.h"
 #include "core/ui.h"
 
 namespace skg {
-
-namespace {
-// The end of a very long log is where a failure is: no more than this is
-// shown from a file when it is first opened.
-constexpr qint64 kMost = 2 * 1024 * 1024;
-} // namespace
 
 RunLogDialog::RunLogDialog(const QString &path, QWidget *parent)
     : QDialog(parent), path_(path) {
@@ -140,45 +133,30 @@ bool RunLogDialog::following() const { return follow_->isChecked(); }
 QString RunLogDialog::text() const { return view_->toPlainText(); }
 
 void RunLogDialog::refresh() {
-  QFile f(path_);
-  if (!f.open(QIODevice::ReadOnly)) {
-    status_->setText(QFileInfo::exists(path_)
+  // What the file has gained, in whole lines, as the Runs service reads it.
+  const api::RunsLogChunk chunk = api::RunsService::readLog(path_, read_);
+  if (!chunk.readable) {
+    status_->setText(chunk.exists
                          ? tr("Cannot read the file.")
                          : tr("No log yet: the run has not started writing."));
     return;
   }
-  const qint64 size = f.size();
-  if (size < read_) { // a new run of the cell has started the file again
+  if (chunk.restarted) // a new run of the cell has started the file again
     view_->clear();
-    read_ = 0;
-  }
-  if (size == read_) {
+  read_ = chunk.next;
+  if (chunk.partial)
+    return; // a line the run is in the middle of waits for its end
+  if (chunk.text.isEmpty() && !chunk.cut) {
     status_->setText(tr("%n line(s)", nullptr, view_->blockCount()));
     return;
   }
   const bool follow = follow_->isChecked();
   QScrollBar *bar = view_->verticalScrollBar();
   const int keep = bar->value();
-  bool cut = false;
-  if (read_ == 0 && size > kMost) {
-    read_ = size - kMost;
-    cut = true;
-  }
-  f.seek(read_);
-  QByteArray more = f.readAll();
-  // Whole lines only: a line the run is in the middle of waits for its end.
-  const qsizetype end = more.lastIndexOf('\n');
-  if (end < 0 && size - read_ < 64 * 1024)
-    return;
-  if (end >= 0)
-    more.truncate(end + 1);
-  read_ += more.size();
-  QString text = QString::fromUtf8(more);
-  if (cut)
+  QString text = chunk.text;
+  if (chunk.cut)
     text = tr("(the beginning is left out; the whole log is in the file)") +
-           QLatin1Char('\n') + text.mid(text.indexOf(QLatin1Char('\n')) + 1);
-  if (text.endsWith(QLatin1Char('\n')))
-    text.chop(1);
+           QLatin1Char('\n') + text;
   {
     // Adding at the end must not count as the reader scrolling.
     const QSignalBlocker block(bar);

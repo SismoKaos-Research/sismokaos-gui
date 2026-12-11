@@ -25,6 +25,7 @@
 
 #include <memory>
 
+#include "api/backend.h"
 #include "core/module.h"
 #include "core/stepstrip.h"
 #include "core/theme.h"
@@ -419,6 +420,8 @@ void TstMlSteps::runRecipeQueuesWhatRunMissingWould() {
   AppContext ctx = ctx_;
   ctx.study = &store;
   ctx.nav = &nav;
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
   RunsPage page(ctx);
   const int jobs = jobs_->rowCount();
   QStringList asked;
@@ -427,7 +430,7 @@ void TstMlSteps::runRecipeQueuesWhatRunMissingWould() {
     asked << text;
     return answer;
   };
-  page.freeSpace = [](const QString &) { return qint64(-1); };
+  backend.runs().freeSpace = [](const QString &) { return qint64(-1); };
   const Study &s = store.study();
   const QString ind = s.recipes[0].id, features = s.recipes[1].id;
   // The rows the page shows do not matter: every row of the study counts.
@@ -492,6 +495,8 @@ void TstMlSteps::runRecipeLeavesTheUserWhereTheyWere() {
   ClassificationController *c =
       qobject_cast<MlStep *>(st[0].widget)->controller();
   QVERIFY(c);
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
   RunsPage runs(ctx);
   QStringList asked;
   runs.confirm = [&](const QString &, const QString &text) {
@@ -541,6 +546,8 @@ void TstMlSteps::everyStepFitsTheSmallestWindow() {
   ctx.study = &store;
   ctx.active = active;
   ctx.nav = &nav;
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
   QWidget holder;
   QList<QPair<QString, QWidget *>> pages;
   for (const Step &s : steps(&holder, ctx))

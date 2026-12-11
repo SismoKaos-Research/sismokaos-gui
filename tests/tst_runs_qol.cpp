@@ -32,6 +32,7 @@
 
 #include "miniz.h"
 
+#include "api/backend.h"
 #include "core/defaults.h"
 #include "core/module.h"
 #include "core/theme.h"
@@ -428,6 +429,8 @@ void TstRunsQol::spaceIsLookedAtBeforeARun() {
 
   AppContext ctx = ctx_;
   ctx.study = &store;
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
   RunsPage page(ctx);
   page.resize(1100, 760);
   page.show();
@@ -447,7 +450,7 @@ void TstRunsQol::spaceIsLookedAtBeforeARun() {
   };
   // Clearly too little: nothing starts, and the figures are said.
   qint64 freeNow = need.bytes / 2;
-  page.freeSpace = [&freeNow](const QString &) { return freeNow; };
+  backend.runs().freeSpace = [&freeNow](const QString &) { return freeNow; };
   runOne->click();
   QCOMPARE(jobs_->rowCount(), jobsBefore);
   QVERIFY(page.queued().isEmpty());
@@ -489,6 +492,8 @@ void TstRunsQol::menuRunsStopsAndQueues() {
   const auto key = [&](int i) {
     return s.cases[i].id + QStringLiteral("||") + ind.id;
   };
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
   RunsPage page(ctx);
   page.resize(1100, 760);
   page.show();
@@ -572,6 +577,8 @@ void TstRunsQol::stoppingOneRunLeavesTheOthers() {
   ctx.study = &store;
   settings_->setValue(QLatin1String(defaults::kRunsAtOnceSetting), 2);
   QTRY_COMPARE_WITH_TIMEOUT(jobs_->runningCount(), 0, 120000);
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
   RunsPage page(ctx);
   page.resize(1100, 760);
   page.show();
@@ -636,6 +643,8 @@ void TstRunsQol::rowsColumnsAndACopyOfARecipe() {
   ctx.study = &store;
   settings_->setValue(QLatin1String(defaults::kRunsAtOnceSetting), 1);
   QTRY_COMPARE_WITH_TIMEOUT(jobs_->runningCount(), 0, 120000);
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
   RunsPage page(ctx);
   page.resize(1100, 760);
   page.show();
@@ -707,6 +716,8 @@ void TstRunsQol::activityListAndFilter() {
          t0.addSecs(600), 42, QStringLiteral("the disk was full"));
   AppContext ctx = ctx_;
   ctx.study = &store;
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
   RunsPage page(ctx);
   page.resize(1100, 820);
   page.show();

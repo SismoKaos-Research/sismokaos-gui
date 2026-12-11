@@ -33,6 +33,7 @@
 #include <QtTest>
 #include <memory>
 
+#include "api/backend.h"
 #include "core/defaults.h"
 #include "core/module.h"
 #include "core/theme.h"
@@ -385,7 +386,10 @@ void TstStudyPages::runsPage() {
   const Study &s = store_->study();
   const Recipe &ind = s.recipes[0], &fea = s.recipes[1], &cls = s.recipes[2];
 
-  RunsPage page(ctx_);
+  AppContext ctx = ctx_;
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
+  RunsPage page(ctx);
   page.resize(1100, 760);
   page.show();
   QVERIFY(QTest::qWaitForWindowExposed(&page));
@@ -479,6 +483,8 @@ void TstStudyPages::runsPageGuards() {
   AppContext ctx = ctx_;
   ctx.nav = &nav;
   QSignalSpy went(&nav, &Navigator::requested);
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
   RunsPage page(ctx);
   page.resize(1100, 760);
   page.show();
@@ -763,6 +769,8 @@ void TstStudyPages::runsPageFromNothing() {
   ctx.study = &store;
   ctx.nav = &nav;
   QSignalSpy went(&nav, &Navigator::requested);
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
   RunsPage page(ctx);
   page.resize(1100, 760);
   page.show();
@@ -1545,6 +1553,8 @@ void TstStudyPages::runsQueue() {
     return s.cases[i].id + QStringLiteral("||") + ind.id;
   };
 
+  api::Backend backend({ctx.settings, ctx.jobs, ctx.study, ctx.active});
+  ctx.api = &backend;
   RunsPage page(ctx);
   page.resize(1100, 760);
   page.show();

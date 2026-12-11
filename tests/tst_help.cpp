@@ -26,6 +26,7 @@
 #include <QtTest>
 #include <memory>
 
+#include "api/backend.h"
 #include "core/i18n.h"
 #include "core/module.h"
 #include "core/moduleregistry.h"
@@ -39,11 +40,11 @@
 #include "modules/indicators/indicatorsmodule.h"
 #include "modules/settings/settingsmodule.h"
 #include "modules/study/casedialogs.h"
-#include "modules/study/studysetup.h"
 #include "modules/study/coveragedialog.h"
-#include "modules/study/waveforms.h"
 #include "modules/study/runspage.h"
 #include "modules/study/studymodule.h"
+#include "modules/study/studysetup.h"
+#include "modules/study/waveforms.h"
 #include "modules/tdvms/mailboxdialog.h"
 #include "modules/tdvms/plandialog.h"
 #include "modules/tdvms/tdvmsmodule.h"
@@ -142,6 +143,7 @@ private:
   std::unique_ptr<JobModel> jobs_;
   std::unique_ptr<ToolRegistry> tools_;
   std::unique_ptr<StudyStore> store_;
+  std::unique_ptr<api::Backend> backend_;
   AppContext ctx_;
 };
 
@@ -162,6 +164,9 @@ void TstHelp::initTestCase() {
   store_ = std::make_unique<StudyStore>(settings_.get());
   ctx_ = AppContext{jobs_.get(), tools_.get(), settings_.get(), theme_.get(),
                     store_.get()};
+  backend_ = std::make_unique<api::Backend>(
+      api::Backend::Parts{settings_.get(), jobs_.get(), store_.get(), nullptr});
+  ctx_.api = backend_.get();
   const QString folder = dir_.filePath("study");
   QVERIFY(store_->create(folder, QStringLiteral("Help")));
   QVERIFY(

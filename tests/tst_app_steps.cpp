@@ -18,6 +18,7 @@
 
 #include <memory>
 
+#include "api/backend.h"
 #include "app/appmodules.h"
 #include "app/diagnostics.h"
 #include "app/grouppage.h"
@@ -136,6 +137,7 @@ private:
   std::unique_ptr<Theme> theme_;
   std::unique_ptr<StudyStore> store_;
   ActiveCase *active_ = nullptr;
+  std::unique_ptr<api::Backend> backend_;
   std::unique_ptr<Navigator> nav_;
   std::unique_ptr<WorkQueue> queue_;
   std::unique_ptr<I18n> i18n_;
@@ -184,9 +186,11 @@ void TstAppSteps::initTestCase() {
 
   modules_ = std::make_unique<ModuleRegistry>();
   registerModules(*modules_, i18n_.get(), theme_.get(), manualUrl());
-  AppContext ctx{jobs_.get(),  tools_.get(),  settings_.get(),
-                 theme_.get(), store_.get(),  nav_.get(),
-                 queue_.get(), active_};
+  backend_ = std::make_unique<api::Backend>(
+      api::Backend::Parts{settings_.get(), jobs_.get(), store_.get(), active_});
+  AppContext ctx{jobs_.get(),  tools_.get(), settings_.get(),
+                 theme_.get(), store_.get(), nav_.get(),
+                 queue_.get(), active_,      backend_.get()};
   window_ = std::make_unique<MainWindow>(ctx, *modules_, i18n_.get());
   window_->notifier()->show = [](const QString &, const QString &, bool) {};
   window_->resize(1280, 800);

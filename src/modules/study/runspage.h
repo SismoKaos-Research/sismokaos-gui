@@ -9,22 +9,20 @@
 // matrix, "Activity" lists what ran, when, for how long and how it ended,
 // read from the run folders, so it is there after a restart too.
 //
-// The cells are read from disk when something that can change them happens
-// (the study is edited, a job ends, the page is shown) and kept; while jobs
-// run, only their progress is redrawn.
+// The cells, the queue and the runs are the Runs service's
+// (api/runsservice.h), which reads the cells from disk when something that
+// can change them happens and keeps them; the page draws them, and while jobs
+// run it redraws only their progress.
 #pragma once
 
-#include <QDateTime>
 #include <QDialog>
-#include <QHash>
-#include <QPointer>
 #include <QSet>
 #include <QWidget>
 
-#include <atomic>
 #include <functional>
-#include <memory>
+#include <optional>
 
+#include "api/runsservice.h"
 #include "core/module.h"
 #include "study/runs.h"
 #include "study/study.h"
@@ -176,6 +174,9 @@ private:
   QPushButton *clearOverride_ = nullptr;
 };
 
+// The page draws the matrix the Runs service (api/runsservice.h) reads and
+// keeps, with its queue; what the page holds itself is the selection and
+// the questions it asks before the service is told to go ahead.
 class RunsPage : public QWidget {
   Q_OBJECT
 public:
@@ -185,14 +186,11 @@ public:
   // by default), so that a test can answer.
   std::function<bool(const QString &title, const QString &text)> confirm;
   // Whether a batch ("Run missing and stale") is going on.
-  bool batchRunning() const { return runAll_; }
+  bool batchRunning() const;
   // The cells waiting for a free slot, in order ("case|station|recipe").
   QStringList queued() const;
   // How many cells run at the same time (the setting, at least 1).
   int atOnce() const;
-  // Free bytes on the disk that holds a folder (-1: unknown); the disk is
-  // asked by default, a test answers instead.
-  std::function<qint64(const QString &dir)> freeSpace;
   // The menu of a cell, of a row's name (column -1) or of a column's heading
   // (row -1), as a right click opens it. The caller owns it. Its actions
   // have object names (actRun, actStop, actLog, actFolder, actCopyPath,
@@ -220,13 +218,12 @@ public:
   //   … plus {kNavShow, false}                    and the window stays put
   //
   // queues the recipe's cells there that "Run missing and stale" would run
-  // (missing, stale, failed; not those that wait for something, run or are
-  // queued already), with the same questions as "Run this recipe on every
-  // row" (several cells) or "Run the selected cell" (one). All rows of the
-  // study count, whatever the filter shows. A step's Run button sends
-  // {kNavShow, false} (core/module.h): the window stays on the step and the
-  // status strip shows the runs; without it the window brings this tab
-  // forward. Returns how many cells were queued or started.
+  // (RunsService::queueRecipe), with the same questions as "Run this recipe
+  // on every row" (several cells) or "Run the selected cell" (one). All rows
+  // of the study count, whatever the filter shows. A step's Run button
+  // sends {kNavShow, false} (core/module.h): the window stays on the step
+  // and the status strip shows the runs; without it the window brings this
+  // tab forward. Returns how many cells were queued or started.
   int runRecipe(const QString &recipeId, const QString &caseId = QString(),
                 const QString &station = QString());
   ~RunsPage() override;
@@ -236,33 +233,22 @@ protected:
   void showEvent(QShowEvent *e) override;
 
 private:
-  struct Row {
-    QString caseId, station;
-  };
+  api::RunsService &runs() const;
   void retranslate();
-  struct Want {
-    Row row;
-    QString recipeId;
-  };
-  // Queues what of `wants` can run. `bulk`: asked for as a group (a row, a
-  // column, a selection), which is confirmed with its count.
-  void request(const QList<Want> &wants, bool fresh, bool bulk);
-  // Whether the disk has room for what the cells unpack, beside what is
-  // queued; asks or refuses with the figures when it is short.
-  bool spaceAllows(const QList<Want> &wants);
-  void stopKeys(const QStringList &keys);
+  void applyFilter(); // the filter's text and choice, to the service
+  // Asks the service to queue `cells`, answering its questions. `bulk`:
+  // asked for as a group (a row, a column, a selection), which is
+  // confirmed with its count.
+  void request(const QList<api::RunsCellRef> &cells, bool fresh, bool bulk);
+  // Asks the question a refusal of the service stands for; true with the
+  // answer in `o` when the request is to be made again.
+  bool answer(const api::Error &error, api::RunsQueueOptions *o);
   void fillActivity();
-  void syncLive(); // tells LiveRuns which run folders are queued or going on
   // Tells the shell how many cells wait here (status strip, quit question).
   void reportQueue(int waiting);
-  // Why nothing can be run into this study now, or empty: its folder is not
-  // locked for this window (read-only, or open in another window).
-  QString lockProblem() const;
-  QString dirOf(const QString &key) const;
   void showMenu(int row, int column, const QPoint &globalPos);
-  void reload(); // reads every cell from disk, then render()
-  // Redraws from what was read and the running jobs; `selection` also the
-  // selected cell's line and the recipe's settings.
+  // Draws what the service has read and the running jobs; `selection` also
+  // the selected cell's line and the recipe's settings.
   void render(bool selection = true);
   void showSelection();
   void newRecipe(const QString &tool);
@@ -273,47 +259,12 @@ private:
   void runSelected(bool fresh = false);
   void stopBatch();
   void fixSelected();
-  void showLog();
+  void showLog(const QString &path);
   void openSelectedFolder();
-  // Starts queued cells while slots are free; in a batch, first queues what
-  // has become runnable.
-  void pump();
-  void enqueue(const Row &row, const study::Recipe &r, bool fresh = false);
-  bool dequeue(const QString &key);
-  bool start(const Row &row, const study::Recipe &r, bool fresh = false);
-  static QString key(const QString &caseId, const QString &station,
-                     const QString &recipeId);
-  QString keyOf(int row, const study::Recipe &r) const;
-  bool busy(const QString &key) const;
-  const study::Cell *cellAt(int row, int column) const;
-  QList<QPair<Row, QString>> runnable() const; // row, recipe id
+  api::RunsCellRef refAt(int row, int column) const;
+  std::optional<api::RunsCellInfo> infoAt(int row, int column) const;
 
   AppContext ctx_;
-  QList<Row> rows_;
-  QList<QList<study::Cell>> cells_; // rows_ by the study's recipes
-  QHash<QString, QPointer<Job>> running_;
-  // Set while a cell's worker is still in its run, also after the job was
-  // cancelled: the same cell is not started twice.
-  QHash<QString, std::shared_ptr<std::atomic<bool>>> working_;
-  QSet<QString> attempted_;
-  bool runAll_ = false;
-  // Cells asked for, one by one or by a batch, that wait for a free slot.
-  struct Queued {
-    Row row;
-    QString recipeId, key;
-    bool fresh = false; // features: with a new calibration
-  };
-  QList<Queued> queue_;
-  // Runs stopped one by one: their ending does not end the batch.
-  QSet<QString> stoppingOne_;
-  QSet<QString> live_; // the run folders entered in LiveRuns
-  // The batch going on: when it began, what it has finished, and how long
-  // those took together (for "about … left").
-  QDateTime batchStarted_;
-  int batchDone_ = 0, batchAsked_ = 0;
-  qint64 batchMs_ = 0;
-  QString spaceNote_; // a queued cell that waits for disk space, in words
-  bool spaceWaits_ = false; // the note is about a cell still in the queue
 
   QStackedWidget *stack_;
   QLabel *noStudy_;
@@ -336,7 +287,7 @@ private:
   QTabWidget *tabs_;
   QTableWidget *activity_;
   QLabel *zone_;
-  QTimer *tick_;
+  QTimer *tick_; // redraws the progress of the running cells
 };
 
 } // namespace skg

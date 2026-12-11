@@ -20,8 +20,6 @@
 #include <QHeaderView>
 #include <QHelpEvent>
 #include <QInputDialog>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
@@ -45,15 +43,15 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
-#include <exception>
 #include <iterator>
 
+#include "api/backend.h"
+#include "api/jobsservice.h"
+#include "api/runsservice.h"
 #include "core/card.h"
 #include "core/theme.h"
-#include "core/defaults.h"
 #include "core/ui.h"
-#include "jobs/jobmodel.h"
-#include "jobs/taskjob.h"
+#include "jobs/job.h"
 #include "modules/study/runlog.h"
 #include "modules/study/runtext.h"
 #include "modules/study/studydisk.h"
@@ -82,89 +80,15 @@ QString toolName(const QString &tool) {
   return tool;
 }
 
-// A setting's value as one line of text.
+// The service's forms of a setting's value (api/runsservice.h).
 QString valueText(const QVariant &v) {
-  switch (v.metaType().id()) {
-  case QMetaType::Bool:
-    return v.toBool() ? QStringLiteral("true") : QStringLiteral("false");
-  case QMetaType::QVariantList:
-  case QMetaType::QStringList: {
-    QStringList parts;
-    for (const QVariant &e : v.toList())
-      parts << valueText(e);
-    return parts.join(QStringLiteral(", "));
-  }
-  case QMetaType::Double:
-    return QString::number(v.toDouble(), 'g', 10);
-  default:
-    break;
-  }
-  const QString s = v.toString();
-  const qsizetype lines = s.count(QLatin1Char('\n')) + 1;
-  if (lines > 1 || s.size() > 80)
-    return QCoreApplication::translate("skg::RunsPage", "(text, %n line(s))",
-                                       nullptr, int(lines));
-  return s;
+  return api::RunsService::settingText(v);
 }
 
-bool isLongText(const QVariant &v) {
-  if (v.metaType().id() != QMetaType::QString)
-    return false;
-  const QString s = v.toString();
-  return s.contains(QLatin1Char('\n')) || s.size() > 80;
-}
+bool isLongText(const QVariant &v) { return api::RunsService::isLongText(v); }
 
-// Text typed for a setting, as the type the setting had.
 QVariant parseAs(const QVariant &old, const QString &text, bool *ok) {
-  *ok = true;
-  const QString t = text.trimmed();
-  switch (old.metaType().id()) {
-  case QMetaType::Bool: {
-    const QString l = t.toLower();
-    if (l == QLatin1String("true") || l == QLatin1String("yes") ||
-        l == QLatin1String("1"))
-      return true;
-    if (l == QLatin1String("false") || l == QLatin1String("no") ||
-        l == QLatin1String("0"))
-      return false;
-    *ok = false;
-    return old;
-  }
-  case QMetaType::Int:
-  case QMetaType::LongLong: {
-    const qlonglong v = t.toLongLong(ok);
-    return *ok ? QVariant(v) : old;
-  }
-  case QMetaType::Double: {
-    const double v = t.toDouble(ok);
-    return *ok ? QVariant(v) : old;
-  }
-  case QMetaType::QVariantList:
-  case QMetaType::QStringList: {
-    QVariantList list;
-    for (const QString &part : t.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
-      const QString p = part.trimmed();
-      bool isInt = false, isDouble = false;
-      const qlonglong i = p.toLongLong(&isInt);
-      const double d = p.toDouble(&isDouble);
-      if (isInt)
-        list << i;
-      else if (isDouble)
-        list << d;
-      else
-        list << p;
-    }
-    return list;
-  }
-  default:
-    return t;
-  }
-}
-
-bool fittedPerCase(const Recipe &r, const QString &key) {
-  if (key == QLatin1String("mc"))
-    return r.settings.value(QStringLiteral("estimate_mc")).toBool();
-  return r.fitted.contains(key);
+  return api::RunsService::parseSetting(old, text, ok);
 }
 
 } // namespace
@@ -857,16 +781,9 @@ bool RecipeDialog::loadText(const QString &key, const QString &text,
     return false;
   QString value = text;
   if (recipe_.tool == study::kToolFeatures && key == kConfigKey &&
-      !keepOwnCatalog) {
+      !keepOwnCatalog)
     // The study's catalog is used: the configuration's own name is cleared.
-    QJsonObject o = QJsonDocument::fromJson(text.toUtf8()).object();
-    QJsonObject cal = o.value(QStringLiteral("chaos_calibration")).toObject();
-    if (!cal.value(QStringLiteral("catalog")).toString().isEmpty()) {
-      cal.insert(QStringLiteral("catalog"), QString());
-      o.insert(QStringLiteral("chaos_calibration"), cal);
-      value = QString::fromUtf8(QJsonDocument(o).toJson());
-    }
-  }
+    value = api::RunsService::withStudyCatalog(text);
   v->setData(Qt::UserRole, value);
   v->setText(valueText(value));
   v->setFlags(isLongText(value) ? Qt::ItemIsEnabled | Qt::ItemIsSelectable
@@ -973,7 +890,6 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
   confirm = [this](const QString &title, const QString &text) {
     return QMessageBox::question(this, title, text) == QMessageBox::Yes;
   };
-  freeSpace = [](const QString &dir) { return study::freeBytesAt(dir); };
   stack_ = new QStackedWidget(this);
 
   // No study open: the window's own bar above offers New and Open.
@@ -1176,18 +1092,13 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
   layout->setContentsMargins(0, 0, 0, 0);
   layout->addWidget(stack_);
 
-  // While jobs run only their progress is redrawn; the disk is read again
-  // when a job ends.
+  // While jobs run their progress is redrawn; the service reads the disk
+  // again when a job ends.
   tick_ = new QTimer(this);
   tick_->setInterval(700);
   connect(tick_, &QTimer::timeout, this, [this] {
-    const qsizetype before = working_.size();
     render(false);
-    if (working_.size() != before) {
-      reload(); // a worker has left its run: its cell can be run again,
-      pump();   // and its slot is free for the next in the queue
-    }
-    if (running_.isEmpty() && working_.isEmpty() && queue_.isEmpty())
+    if (runs().status().running == 0)
       tick_->stop();
   });
   connect(run_, &QPushButton::clicked, this, &RunsPage::runAll);
@@ -1197,7 +1108,8 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
   connect(edit_, &QPushButton::clicked, this, &RunsPage::editRecipe);
   connect(remove_, &QPushButton::clicked, this, &RunsPage::removeRecipe);
   connect(fix_, &QPushButton::clicked, this, &RunsPage::fixSelected);
-  connect(showLog_, &QPushButton::clicked, this, &RunsPage::showLog);
+  connect(showLog_, &QPushButton::clicked, this,
+          [this] { showLog(showLog_->property("log").toString()); });
   connect(openFolder_, &QPushButton::clicked, this,
           &RunsPage::openSelectedFolder);
   connect(guideGo_, &QPushButton::clicked, this, [this] {
@@ -1217,8 +1129,8 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
   });
   connect(matrix_, &RunMatrix::opened, this, &RunsPage::openSelectedFolder);
   connect(matrix_, &RunMatrix::menuRequested, this, &RunsPage::showMenu);
-  connect(filter_, &QLineEdit::textChanged, this, &RunsPage::reload);
-  connect(show_, &QComboBox::activated, this, &RunsPage::reload);
+  connect(filter_, &QLineEdit::textChanged, this, &RunsPage::applyFilter);
+  connect(show_, &QComboBox::activated, this, &RunsPage::applyFilter);
   connect(disk_, &QPushButton::clicked, this,
           [this] { showStudyOnDisk(ctx_, this); });
   connect(activity_->horizontalHeader(), &QHeaderView::sectionClicked, this,
@@ -1228,11 +1140,12 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
     const QTableWidgetItem *it = activity_->item(row, 0);
     if (!it || !ctx_.study->isOpen())
       return;
-    const QStringList k = it->data(Qt::UserRole).toString().split('|');
-    const Study &s = ctx_.study->study();
-    for (int i = 0; k.size() == 3 && i < int(rows_.size()); ++i)
-      for (int j = 0; j < int(s.recipes.size()); ++j)
-        if (keyOf(i, s.recipes[j]) == it->data(Qt::UserRole).toString())
+    const QString k = it->data(Qt::UserRole).toString();
+    const int recipes = int(ctx_.study->study().recipes.size());
+    for (int i = 0; k.split('|').size() == 3 && i < int(runs().rows().size());
+         ++i)
+      for (int j = 0; j < recipes; ++j)
+        if (runs().keyAt(i, j) == k)
           matrix_->select(i, j);
   });
   // The widths the reader gave the columns are kept.
@@ -1254,7 +1167,17 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
       ctx_.settings->setValue(QStringLiteral("runs/tab"), i);
     });
   }
-  connect(ctx_.study, &study::StudyStore::changed, this, &RunsPage::reload);
+  // The service reads the cells (when the study changes, a run ends, …) and
+  // keeps the queue; the page draws what it has.
+  connect(&runs(), &api::RunsService::changed, this, [this] {
+    render();
+    fillActivity();
+  });
+  connect(&runs(), &api::RunsService::queueChanged, this, [this] {
+    render();
+    if (runs().status().running > 0 && !tick_->isActive())
+      tick_->start();
+  });
   // A step's "Run" (runRecipe() says what it does). Whether the window
   // brings this page forward is the window's business: a step's Run button
   // asks it not to ({kNavShow: false}, core/module.h).
@@ -1270,41 +1193,41 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
             });
 
   retranslate();
-  reload();
+  applyFilter(); // reads the cells, for this page's filter
 }
 
 RunsPage::~RunsPage() {
   reportQueue(0); // nothing waits on a page that is gone
-  for (const QString &dir : std::as_const(live_))
-    study::LiveRuns::leave(dir);
 }
+
+api::RunsService &RunsPage::runs() const { return ctx_.api->runs(); }
 
 void RunsPage::reportQueue(int waiting) {
   if (ctx_.queue)
     ctx_.queue->set(QStringLiteral("runs"), waiting);
 }
 
-QString RunsPage::lockProblem() const {
-  if (!ctx_.study->isOpen() || ctx_.study->holdsLock())
-    return {};
-  return tr("⚠  Nothing can be run into this study now: its folder is not "
-            "held by this window. Either the folder cannot be written "
-            "(read-only media, a drive that is full or was unplugged), or "
-            "the study is open in another window, which is where runs are "
-            "started. Results that are there can still be looked at.");
+void RunsPage::applyFilter() {
+  const int mode = std::max(0, show_->currentIndex());
+  runs().setFilter(filter_->text(), mode == 1   ? api::RunsShow::Attention
+                                    : mode == 2 ? api::RunsShow::NotDone
+                                    : mode == 3 ? api::RunsShow::Going
+                                                : api::RunsShow::All);
 }
 
 void RunsPage::changeEvent(QEvent *e) {
   if (e->type() == QEvent::LanguageChange) {
     retranslate();
-    reload(); // the reasons are text, too
+    if (ctx_.api)
+      runs().refresh(); // the reasons are text, too
   }
   QWidget::changeEvent(e);
 }
 
 void RunsPage::showEvent(QShowEvent *e) {
   QWidget::showEvent(e);
-  reload(); // another page, or the user, may have changed what is on disk
+  // Another page, or the user, may have changed what is on disk.
+  runs().refresh();
 }
 
 void RunsPage::retranslate() {
@@ -1416,84 +1339,15 @@ void RunsPage::retranslate() {
       {tr("Setting"), tr("Value"), tr("Across cases")});
 }
 
-QString RunsPage::key(const QString &caseId, const QString &station,
-                      const QString &recipeId) {
-  return caseId + QLatin1Char('|') + station + QLatin1Char('|') + recipeId;
+api::RunsCellRef RunsPage::refAt(int row, int column) const {
+  return runs().refAt(row, column);
 }
 
-QString RunsPage::keyOf(int row, const Recipe &r) const {
-  return key(rows_[row].caseId,
-             study::perStation(r.tool) ? rows_[row].station : QString(), r.id);
-}
-
-bool RunsPage::busy(const QString &k) const {
-  if (running_.contains(k))
-    return true;
-  const auto it = working_.constFind(k);
-  return it != working_.constEnd() && it.value()->load();
-}
-
-const Cell *RunsPage::cellAt(int row, int column) const {
-  if (row < 0 || row >= cells_.size() || column < 0 ||
-      column >= cells_[row].size())
-    return nullptr;
-  return &cells_[row][column];
-}
-
-void RunsPage::reload() {
-  const bool open = ctx_.study->isOpen();
-  stack_->setCurrentIndex(open ? 1 : 0);
-  rows_.clear();
-  cells_.clear();
-  if (!open) {
-    // The study was closed: what waited for it does not wait any more.
-    queue_.clear();
-    runAll_ = false;
-    reportQueue(0);
-    syncLive();
-    return;
-  }
-  const Study &s = ctx_.study->study();
-  const QString needle = filter_->text().trimmed();
-  const int mode = show_->currentIndex();
-  const QStringList places = queued();
-  int all = 0;
-  for (const Case &c : s.cases) {
-    QList<Row> rows;
-    if (c.stations.isEmpty())
-      rows << Row{c.id, QString()};
-    for (const study::StationRef &st : c.stations)
-      rows << Row{c.id, st.code};
-    for (const Row &row : std::as_const(rows)) {
-      ++all;
-      if (!needle.isEmpty() && !c.name.contains(needle, Qt::CaseInsensitive) &&
-          !row.station.contains(needle, Qt::CaseInsensitive))
-        continue;
-      QList<Cell> line;
-      bool attention = false, notDone = false, going = false;
-      for (const Recipe &r : s.recipes) {
-        const Cell cell = study::cellOf(s, c, row.station, r);
-        attention = attention || cell.state == CellState::Failed ||
-                    cell.state == CellState::Blocked;
-        notDone = notDone || (cell.state != CellState::Done &&
-                              cell.state != CellState::NotApplicable);
-        const QString k = key(
-            c.id, study::perStation(r.tool) ? row.station : QString(), r.id);
-        going = going || busy(k) || places.contains(k);
-        line << cell;
-      }
-      if ((mode == 1 && !attention) || (mode == 2 && !notDone) ||
-          (mode == 3 && !going))
-        continue;
-      rows_ << row;
-      cells_ << line;
-    }
-  }
-  shown_->setText(all != rows_.size()
-                      ? tr("%1 of %2 rows shown").arg(rows_.size()).arg(all)
-                      : QString());
-  render();
-  fillActivity();
+std::optional<api::RunsCellInfo> RunsPage::infoAt(int row, int column) const {
+  const api::RunsCellRef ref = refAt(row, column);
+  if (ref.recipeId.isEmpty())
+    return std::nullopt;
+  return runs().cellInfo(ref);
 }
 
 void RunsPage::fillActivity() {
@@ -1510,7 +1364,7 @@ void RunsPage::fillActivity() {
              o.data(Qt::UserRole + 1).toLongLong();
     }
   };
-  const QList<study::Activity> list = study::activity(ctx_.study->study());
+  const QList<study::Activity> list = runs().activity();
   const int column = activity_->horizontalHeader()->sortIndicatorSection();
   const Qt::SortOrder order = activity_->horizontalHeader()->sortIndicatorOrder();
   const bool chosen = activity_->property("sorted").toBool();
@@ -1518,7 +1372,7 @@ void RunsPage::fillActivity() {
   activity_->setRowCount(int(list.size()));
   for (int i = 0; i < int(list.size()); ++i) {
     const study::Activity &a = list[i];
-    const QString k = key(a.caseId, a.station, a.recipeId);
+    const QString k = api::RunsService::key(a.caseId, a.station, a.recipeId);
     const QString outcome =
         a.ok ? (a.warnings.isEmpty() ? tr("✓  Done") : tr("✓  Done  ⚠"))
              : tr("✕  Failed");
@@ -1554,26 +1408,51 @@ void RunsPage::fillActivity() {
                                       : tr("Activity (%1)").arg(list.size()));
 }
 
-void RunsPage::render(bool selection) {
-  if (!ctx_.study->isOpen())
-    return;
-  // Jobs that have ended leave the running set.
-  for (auto it = running_.begin(); it != running_.end();) {
-    const Job *job = it.value();
-    if (!job || (job->state() != Job::State::Running &&
-                 job->state() != Job::State::Queued))
-      it = running_.erase(it);
-    else
-      ++it;
+namespace {
+// What the matrix draws of a cell: its state from disk and what goes on in
+// it, with the running job's progress.
+MatrixCell drawn(const Cell *cell, const api::RunsLive &live, const Job *job) {
+  MatrixCell m;
+  if (cell) {
+    m.state = cell->state;
+    m.why = cell->why;
+    m.warnings = cell->warnings;
   }
-  for (auto it = working_.begin(); it != working_.end();)
-    it = it.value()->load() ? std::next(it) : working_.erase(it);
+  if (live.running && job) {
+    m.running = true;
+    m.fraction = job->progress().fraction;
+    m.doing = job->progress().text;
+    m.elapsedMs = job->elapsedMs();
+  } else if (live.queued) {
+    m.queued = true;
+    m.place = live.place;
+  } else if (!live.waitsFor.isEmpty()) {
+    // In a batch, behind the cell it stands on.
+    m.queued = true;
+    m.waitsFor = live.waitsFor;
+  }
+  return m;
+}
+} // namespace
 
+void RunsPage::render(bool selection) {
+  const bool open = ctx_.study->isOpen();
+  stack_->setCurrentIndex(open ? 1 : 0);
+  if (!open) {
+    reportQueue(0);
+    return;
+  }
+  const api::RunsService &service = runs();
   const Study &s = ctx_.study->study();
+  const QList<api::RunsRow> &rows = service.rows();
+  shown_->setText(
+      service.allRows() != rows.size()
+          ? tr("%1 of %2 rows shown").arg(rows.size()).arg(service.allRows())
+          : QString());
   QStringList labels;
   QList<RunMatrix::RowName> names;
   QString lastCase;
-  for (const Row &row : rows_) {
+  for (const api::RunsRow &row : rows) {
     const Case *c = s.findCase(row.caseId);
     const QString name = c ? c->name : row.caseId;
     labels << (row.station.isEmpty()
@@ -1598,60 +1477,31 @@ void RunsPage::render(bool selection) {
   for (const Recipe &r : s.recipes)
     columns << qMakePair(r.name, r.tool);
   QList<QList<MatrixCell>> cells;
-  const QStringList places = queued();
-  int waiting = 0, done = 0, waitingOnCells = 0;
-  for (int i = 0; i < int(rows_.size()); ++i) {
+  int waiting = 0, done = 0;
+  for (int i = 0; i < int(rows.size()); ++i) {
     QList<MatrixCell> line;
     for (int j = 0; j < int(s.recipes.size()); ++j) {
-      MatrixCell m;
-      if (const Cell *cell = cellAt(i, j)) {
-        m.state = cell->state;
-        m.why = cell->why;
-        waiting += cell->state == CellState::Blocked ? 1 : 0;
-        done += cell->state == CellState::Done ? 1 : 0;
-      }
-      const QString k = keyOf(i, s.recipes[j]);
-      if (const Job *job = running_.value(k)) {
-        m.running = true;
-        m.fraction = job->progress().fraction;
-        m.doing = job->progress().text;
-        m.elapsedMs = job->elapsedMs();
-      } else if (const int at = int(places.indexOf(k)); at >= 0) {
-        m.queued = true;
-        m.place = at + 1;
-      } else if (const Cell *cell = cellAt(i, j);
-                 runAll_ && cell && cell->state == CellState::Blocked &&
-                 cell->fix == study::Fix::RunFirst) {
-        // In a batch, a classification follows its features by itself: it
-        // is in the queue too, behind the cell it stands on.
-        const Recipe *f = s.findRecipe(
-            s.recipes[j].settings.value(kFeaturesKey).toString());
-        const QString up =
-            f ? key(rows_[i].caseId, rows_[i].station, f->id) : QString();
-        if (f && (places.contains(up) || busy(up))) {
-          m.queued = true;
-          m.waitsFor = rows_[i].station.isEmpty()
-                           ? f->name
-                           : f->name + QStringLiteral(" · ") + rows_[i].station;
-        }
-      }
-      if (const Cell *cell = cellAt(i, j))
-        m.warnings = cell->warnings;
-      waitingOnCells += m.queued && !m.waitsFor.isEmpty() ? 1 : 0;
-      line << m;
+      const Cell *cell = service.cellAt(i, j);
+      const api::RunsLive live = service.liveAt(i, j);
+      const Job *job =
+          live.running ? ctx_.api->jobs().find(live.jobId) : nullptr;
+      waiting += cell && cell->state == CellState::Blocked ? 1 : 0;
+      done += cell && cell->state == CellState::Done ? 1 : 0;
+      line << drawn(cell, live, job);
     }
     cells << line;
   }
   matrix_->setContents(labels, columns, cells, names);
-  const int todo = int(runnable().size());
-  const QString locked = lockProblem();
+  const api::RunsStatus st = service.status();
+  const int todo = st.runnable;
+  const QString &locked = st.locked;
   run_->setText(tr("Run missing and stale (%1)").arg(todo));
   run_->setEnabled(todo > 0 && locked.isEmpty());
-  stop_->setEnabled(runAll_ || !running_.isEmpty() || !queue_.isEmpty());
+  stop_->setEnabled(st.batch || st.running > 0 || st.queueLength > 0);
 
   // The next step, in words, with the page that it is done on.
   QString guide, page, go;
-  const int inQueue = int(queue_.size()) + waitingOnCells;
+  const int inQueue = st.queued;
   // The shell counts what waits here (status strip, the quit question).
   reportQueue(inQueue);
   if (!locked.isEmpty()) {
@@ -1660,32 +1510,32 @@ void RunsPage::render(bool selection) {
     guide = locked;
     page = QStringLiteral("cases");
     go = tr("Go to Cases");
-  } else if (!running_.isEmpty() || inQueue > 0) {
+  } else if (st.running > 0 || inQueue > 0) {
     // What is going on: how many run, how many wait their turn.
     guide = tr("%1 running, %2 queued (%3 at a time; the number is on the "
                "Settings page).")
-                .arg(running_.size())
+                .arg(st.running)
                 .arg(inQueue)
-                .arg(atOnce());
-    if (batchStarted_.isValid() && batchAsked_ > 0) {
+                .arg(st.atOnce);
+    if (st.batchStarted.isValid() && st.batchAsked > 0) {
       // How the batch is doing; a time left only once a run of it has ended,
       // and as an estimate from those.
-      guide += QLatin1Char(' ') +
-               tr("Started %1: %2 of %3 done")
-                   .arg(RunWords::clock(batchStarted_))
-                   .arg(batchDone_)
-                   .arg(std::max(batchAsked_, batchDone_));
-      const int left = int(running_.size()) + inQueue;
-      if (batchDone_ > 0 && left > 0)
+      guide +=
+          QLatin1Char(' ') + tr("Started %1: %2 of %3 done")
+                                 .arg(RunWords::clock(st.batchStarted))
+                                 .arg(st.batchDone)
+                                 .arg(std::max(st.batchAsked, st.batchDone));
+      const int left = st.running + inQueue;
+      if (st.batchDone > 0 && left > 0)
         guide += tr(", about %1 left")
-                     .arg(RunWords::duration(batchMs_ / batchDone_ / 1000 *
-                                            left / atOnce()));
+                     .arg(RunWords::duration(st.batchMs / st.batchDone / 1000 *
+                                             left / st.atOnce));
       guide += QLatin1Char('.');
     }
-    if (!spaceNote_.isEmpty())
-      guide += QLatin1Char(' ') + spaceNote_;
-  } else if (!spaceNote_.isEmpty()) {
-    guide = spaceNote_;
+    if (!st.note.isEmpty())
+      guide += QLatin1Char(' ') + st.note;
+  } else if (!st.note.isEmpty()) {
+    guide = st.note;
   } else if (s.cases.isEmpty()) {
     guide = tr("This study has no cases yet. A case is an earthquake (or a "
                "reference date) and the stations it is studied from.");
@@ -1694,11 +1544,11 @@ void RunsPage::render(bool selection) {
   } else if (s.recipes.isEmpty()) {
     guide = tr("No recipes yet. Use New recipe to save one tool's settings; "
                "the recipe is then run on every case.");
-  } else if (todo == 0 && running_.isEmpty() && done > 0 && waiting == 0) {
+  } else if (todo == 0 && st.running == 0 && done > 0 && waiting == 0) {
     guide = tr("Every cell has a finished run.");
     page = QStringLiteral("compare");
     go = tr("Compare the results");
-  } else if (todo == 0 && running_.isEmpty() && waiting > 0) {
+  } else if (todo == 0 && st.running == 0 && waiting > 0) {
     guide = tr("%n cell(s) are waiting for something. Select one to see "
                "what it needs and where that is set.",
                nullptr, waiting);
@@ -1708,73 +1558,14 @@ void RunsPage::render(bool selection) {
   guideGo_->setText(go);
   guideGo_->setProperty("page", page);
   guideGo_->setVisible(!go.isEmpty() && ctx_.nav != nullptr);
-  syncLive();
   if (selection)
     showSelection();
-}
-
-QString RunsPage::dirOf(const QString &k) const {
-  if (!ctx_.study->isOpen())
-    return {};
-  const Study &s = ctx_.study->study();
-  const QStringList parts = k.split(QLatin1Char('|'));
-  if (parts.size() != 3)
-    return {};
-  const Case *c = s.findCase(parts[0]);
-  const Recipe *r = s.findRecipe(parts[2]);
-  return c && r ? study::runDir(s, *c, parts[1], *r) : QString();
-}
-
-void RunsPage::syncLive() {
-  // The folders of the cells that are running, winding down or queued: not
-  // to be taken for leftovers by "Study on disk".
-  QSet<QString> now;
-  const auto take = [this, &now](const QString &k) {
-    const QString dir = dirOf(k);
-    if (!dir.isEmpty())
-      now.insert(dir);
-  };
-  for (auto it = running_.constBegin(); it != running_.constEnd(); ++it)
-    take(it.key());
-  for (auto it = working_.constBegin(); it != working_.constEnd(); ++it)
-    take(it.key());
-  for (const Queued &q : std::as_const(queue_))
-    take(q.key);
-  for (const QString &dir : std::as_const(now))
-    if (!live_.contains(dir))
-      study::LiveRuns::enter(dir);
-  for (const QString &dir : std::as_const(live_))
-    if (!now.contains(dir))
-      study::LiveRuns::leave(dir);
-  live_ = now;
-}
-
-QList<QPair<RunsPage::Row, QString>> RunsPage::runnable() const {
-  QList<QPair<Row, QString>> out;
-  if (!ctx_.study->isOpen())
-    return out;
-  const Study &s = ctx_.study->study();
-  const QStringList places = queued();
-  QSet<QString> seen; // a per-case tool appears on every station row once
-  for (int i = 0; i < int(rows_.size()); ++i)
-    for (int j = 0; j < int(s.recipes.size()); ++j) {
-      const Cell *cell = cellAt(i, j);
-      if (!cell)
-        continue;
-      const QString k = keyOf(i, s.recipes[j]);
-      if (seen.contains(k) || busy(k) || places.contains(k))
-        continue;
-      seen.insert(k);
-      if (cell->state == CellState::Missing ||
-          cell->state == CellState::Stale || cell->state == CellState::Failed)
-        out << qMakePair(rows_[i], s.recipes[j].id);
-    }
-  return out;
 }
 
 void RunsPage::showSelection() {
   if (!ctx_.study->isOpen())
     return;
+  const api::RunsService &service = runs();
   const Study &s = ctx_.study->study();
   const int col = matrix_->selectedColumn(), row = matrix_->selectedRow();
   const Recipe *r =
@@ -1784,37 +1575,39 @@ void RunsPage::showSelection() {
   QString info, dir, log, fixText, fixHelp;
   study::Fix fix = study::Fix::None;
   bool canRun = false, isQueued = false, isRunning = false;
-  const Cell *cell = r ? cellAt(row, col) : nullptr;
-  if (cell) {
-    const QString k = keyOf(row, *r);
+  const std::optional<api::RunsCellInfo> ci =
+      r ? infoAt(row, col) : std::nullopt;
+  if (ci) {
+    const Cell *cell = &ci->cell;
+    const Job *job =
+        ci->live.running ? ctx_.api->jobs().find(ci->live.jobId) : nullptr;
     MatrixCell m;
     m.state = cell->state;
-    m.running = running_.contains(k);
-    if (const Job *job = running_.value(k)) {
+    m.running = ci->live.running;
+    if (job) {
       m.fraction = job->progress().fraction;
       m.doing = job->progress().text;
     }
-    const int at = int(queued().indexOf(k));
-    m.queued = !m.running && at >= 0;
-    m.place = at + 1;
+    m.queued = ci->live.queued;
+    m.place = ci->live.place;
     isQueued = m.queued;
     info = RunMatrix::stateText(m).trimmed();
     if (m.queued)
       info = tr("⋯  Queued, number %1 of %2: it starts when a run before it "
                 "has ended (%3 run at a time)")
                  .arg(m.place)
-                 .arg(queue_.size())
-                 .arg(atOnce());
+                 .arg(service.status().queueLength)
+                 .arg(service.atOnce());
     else if (m.running && !m.doing.isEmpty())
       info += QStringLiteral(" — ") + m.doing;
     else if (!m.running && !cell->why.isEmpty())
       info += QStringLiteral(" — ") + cell->why;
     for (const QString &w : cell->warnings)
       info += QStringLiteral("\n⚠  ") + w;
-    if (m.running && running_.value(k))
-      info += QStringLiteral(" · ") +
-              tr("running for %1")
-                  .arg(RunWords::duration(running_.value(k)->elapsedMs() / 1000));
+    if (m.running && job)
+      info +=
+          QStringLiteral(" · ") +
+          tr("running for %1").arg(RunWords::duration(job->elapsedMs() / 1000));
     if (cell->record && cell->record->finished.isValid()) {
       // When the finished run ended and how long it took (local time; the
       // zone is said under the activity list).
@@ -1831,26 +1624,18 @@ void RunsPage::showSelection() {
     }
     if (!cell->note.isEmpty())
       info += QStringLiteral(" · ⚠ ") + cell->note;
-    if (!cell->dir.isEmpty() && QDir(cell->dir).exists())
-      dir = cell->dir;
-    else if (!cell->dir.isEmpty() &&
-             QDir(study::runFailedDir(cell->dir)).exists())
-      dir = study::runFailedDir(cell->dir); // what the failed run left
-    log = cell->log;
-    if (m.running) // a running cell writes its log in its working folder
-      log = QDir(study::runTmpDir(cell->dir)).filePath(study::kRunLogName);
+    dir = ci->folder;
+    log = ci->log;
     // Where a waiting cell is put right; also a failed one with a known
     // remedy (too little data: Cases; the catalog's events: the recipe).
     if (!m.running && !m.queued &&
         (cell->state == CellState::Blocked || cell->state == CellState::Failed))
       fix = cell->fix;
     isRunning = m.running;
-    canRun = m.queued || m.running ||
-             (cell->state != CellState::Blocked &&
-              cell->state != CellState::NotApplicable && !busy(k));
+    canRun = ci->canRun;
   } else if (s.recipes.isEmpty()) {
     info = tr("No recipes yet. Use New recipe to add one.");
-  } else if (rows_.isEmpty()) {
+  } else if (service.rows().isEmpty()) {
     info = tr("No cases yet: the rows of this table are the study's cases.");
   } else {
     info = tr("Select a cell to see why it is waiting, what its last run "
@@ -1876,25 +1661,20 @@ void RunsPage::showSelection() {
   case study::Fix::None:
     break;
   }
-  if (!lockProblem().isEmpty()) // looking is allowed, running is not
-    canRun = isQueued || isRunning;
+  const bool locked = !service.lockProblem().isEmpty();
   const int many = int(matrix_->selectedCells().size());
   cellInfo_->setText(
       many > 1 ? tr("%n cell(s) selected. Run them with the button, or "
                     "right-click for more (stop, open the folders).",
                     nullptr, many)
                : info);
-  runOne_->setEnabled(canRun || (many > 1 && lockProblem().isEmpty()));
+  runOne_->setEnabled(canRun || (many > 1 && !locked));
   runOne_->setText(many > 1    ? tr("Run the %n selected cell(s)", nullptr, many)
                    : isRunning ? tr("Stop this run")
                    : isQueued  ? tr("Take out of the queue")
                                : tr("Run the selected cell"));
   // A features cell that has a calibration kept: it can be made anew.
-  const bool hasKept =
-      cell && r && r->tool == study::kToolFeatures && !cell->dir.isEmpty() &&
-      !QDir(study::runCalibrationDir(cell->dir))
-           .entryList({QStringLiteral("*.json")}, QDir::Files)
-           .isEmpty();
+  const bool hasKept = ci && ci->recalibrate;
   recal_->setVisible(hasKept);
   recal_->setEnabled(hasKept && canRun && !isQueued && !isRunning);
   fix_->setText(fixText);
@@ -1915,47 +1695,19 @@ void RunsPage::showSelection() {
   recipeTitle_->setText(tr("RECIPE · %1 · %2 · REVISION %3")
                             .arg(toolName(r->tool).toUpper(), r->name.toUpper())
                             .arg(r->revision));
-  QList<QStringList> lines;
-  for (auto it = r->settings.begin(); it != r->settings.end(); ++it) {
-    QString value = valueText(it.value());
-    if (r->tool == study::kToolClassification && it.key() == kFeaturesKey) {
-      // The recipe by its name, not its id.
-      const Recipe *f = s.findRecipe(it.value().toString());
-      value = f ? f->name
-                : it.value().toString().isEmpty()
-                      ? tr("⚠  none chosen")
-                      : tr("⚠  %1 (no longer in the study)")
-                            .arg(it.value().toString());
-    }
-    if (r->tool == study::kToolFeatures && it.key() == kConfigKey &&
-        it.value().toString().trimmed().isEmpty())
-      value = tr("the defaults");
-    lines << QStringList{it.key(), value,
-                         fittedPerCase(*r, it.key()) ? tr("fitted per case")
-                                                     : tr("fixed")};
-  }
-  if (r->tool == study::kToolFeatures) {
-    // Said outright: which catalog the calibration reads.
-    const QString own = study::calibrationOverride(*r);
-    lines << QStringList{
-        QStringLiteral("calibration catalog"),
-        own.isEmpty() ? tr("the study's")
-                      : tr("⚠  the configuration's own: %1")
-                            .arg(QDir::toNativeSeparators(own)),
-        tr("fixed")};
-  }
-  for (const QString &f : r->fitted)
-    if (!r->settings.contains(f))
-      lines << QStringList{f, QStringLiteral("–"), tr("fitted per case")};
+  const QList<api::RecipeLine> lines = service.recipeLines(r->id);
   recipeTable_->setRowCount(int(lines.size()));
   for (int i = 0; i < int(lines.size()); ++i) {
     // Readable name in the first column; the key and what the setting does
     // on hover.
-    const SettingInfo help = settingInfo(r->tool, lines[i][0]);
+    const api::RecipeLine &l = lines[i];
+    const SettingInfo help = settingInfo(r->tool, l.key);
+    const QStringList texts{help.label, l.value,
+                            l.fitted ? tr("fitted per case") : tr("fixed")};
     for (int j = 0; j < 3; ++j) {
-      auto *item = new QTableWidgetItem(j == 0 ? help.label : lines[i][j]);
-      item->setData(Qt::UserRole, lines[i][0]);
-      item->setToolTip(help.tooltip(lines[i][0]));
+      auto *item = new QTableWidgetItem(texts[j]);
+      item->setData(Qt::UserRole, l.key);
+      item->setToolTip(help.tooltip(l.key));
       recipeTable_->setItem(i, j, item);
     }
   }
@@ -1966,50 +1718,35 @@ void RunsPage::showSelection() {
 void RunsPage::newRecipe(const QString &tool) {
   if (!ctx_.study->isOpen())
     return;
-  const auto firstFeatures = [this]() -> QString {
-    for (const Recipe &o : ctx_.study->study().recipes)
-      if (o.tool == study::kToolFeatures)
-        return o.id;
-    return {};
-  };
-  QString features = firstFeatures();
-  if (tool == study::kToolClassification && features.isEmpty() &&
+  api::RunsService &service = runs();
+  api::Error error;
+  bool needsFeatures = false;
+  std::optional<Recipe> draft =
+      service.draftRecipe(tool, &needsFeatures, &error);
+  if (!draft)
+    return;
+  if (needsFeatures &&
       confirm(tr("New recipe"),
               tr("A classification is trained on the feature table of a "
                  "features recipe, and this study has none yet.\n\nAdd a "
                  "features recipe with the default settings first? (It can "
                  "be edited afterwards.)"))) {
-    QString error;
-    if (!ctx_.study->update(
-            [](Study &st) {
-              Recipe f = study::defaultRecipe(study::kToolFeatures);
-              f.id = st.freeRecipeId(f.name);
-              st.recipes << f;
-            },
-            &error)) {
-      QMessageBox::warning(this, tr("Recipe"), error);
+    const std::optional<Recipe> features =
+        service.draftRecipe(study::kToolFeatures, nullptr, &error);
+    if (!features || service.addRecipe(*features, &error).isEmpty()) {
+      QMessageBox::warning(this, tr("Recipe"), error.message);
       return;
     }
-    features = firstFeatures();
+    draft = service.draftRecipe(tool, nullptr, &error);
+    if (!draft)
+      return;
   }
-  const Study &s = ctx_.study->study();
-  Recipe r = study::defaultRecipe(tool);
-  if (tool == study::kToolClassification)
-    r.settings.insert(kFeaturesKey, features);
-  RecipeDialog dialog(s, r, this);
+  RecipeDialog dialog(ctx_.study->study(), *draft, this);
   dialog.settings = ctx_.settings;
   if (dialog.exec() != QDialog::Accepted)
     return;
-  Recipe made = dialog.recipe();
-  made.revision = 1;
-  QString error;
-  if (!ctx_.study->update(
-          [&made](Study &st) {
-            made.id = st.freeRecipeId(made.name);
-            st.recipes << made;
-          },
-          &error))
-    QMessageBox::warning(this, tr("Recipe"), error);
+  if (service.addRecipe(dialog.recipe(), &error).isEmpty())
+    QMessageBox::warning(this, tr("Recipe"), error.message);
   else
     matrix_->select(-1, int(ctx_.study->study().recipes.size()) - 1);
 }
@@ -2022,41 +1759,27 @@ void RunsPage::editRecipe() {
   const Recipe original = s.recipes[col];
   Recipe shown = original;
   for (;;) {
-    RecipeDialog dialog(s, shown, this);
+    RecipeDialog dialog(ctx_.study->study(), shown, this);
     dialog.settings = ctx_.settings;
     if (dialog.exec() != QDialog::Accepted)
       return;
-    Recipe edited = dialog.recipe();
-    edited.revision = edited.settings != original.settings
-                          ? original.revision + 1
-                          : original.revision;
-    const auto apply = [&edited](Study &st) {
-      for (Recipe &r : st.recipes)
-        if (r.id == edited.id)
-          r = edited;
-    };
-    // A changed setting makes finished runs stale: say how many, and ask.
-    // A no goes back to the dialog with what was typed.
-    if (edited.revision != original.revision) {
-      Study after = s;
-      apply(after);
-      const int stale = study::runsMadeStale(s, after);
-      if (stale > 0 &&
-          !confirm(tr("Edit recipe"),
-                   tr("Changing a setting of \"%1\" makes %n finished "
-                      "run(s) stale (its own, and those that build on "
-                      "them). They stay on disk until they are run "
-                      "again.\n\nSave the change?",
-                      nullptr, stale)
-                       .arg(edited.name))) {
+    const Recipe edited = dialog.recipe();
+    // A changed setting that makes finished runs stale is asked about; a no
+    // goes back to the dialog with what was typed.
+    api::Error error;
+    int stale = 0;
+    if (runs().updateRecipe(edited, false, &stale, &error))
+      return;
+    if (error.code == QLatin1String("recipes.makesStale")) {
+      if (!confirm(tr("Edit recipe"), error.message)) {
         shown = edited;
         shown.revision = original.revision;
         continue;
       }
+      if (runs().updateRecipe(edited, true, &stale, &error))
+        return;
     }
-    QString error;
-    if (!ctx_.study->update(apply, &error))
-      QMessageBox::warning(this, tr("Recipe"), error);
+    QMessageBox::warning(this, tr("Recipe"), error.message);
     return;
   }
 }
@@ -2068,11 +1791,7 @@ void RunsPage::removeRecipe() {
     return;
   const QString id = s.recipes[col].id;
   // The recipes that take their table from this one are named.
-  QStringList dependants;
-  for (const Recipe &r : s.recipes)
-    if (r.tool == study::kToolClassification &&
-        r.settings.value(kFeaturesKey).toString() == id)
-      dependants << r.name;
+  const QStringList dependants = runs().dependants(id);
   QString text =
       tr("Remove the recipe \"%1\"? The folders of its runs stay on disk.")
           .arg(s.recipes[col].name);
@@ -2084,155 +1803,98 @@ void RunsPage::removeRecipe() {
                 .arg(dependants.join(QStringLiteral(", ")));
   if (!confirm(tr("Remove recipe"), text))
     return;
-  QString error;
-  if (!ctx_.study->update(
-          [&id](Study &st) {
-            st.recipes.removeIf([&id](const Recipe &r) { return r.id == id; });
-          },
-          &error))
-    QMessageBox::warning(this, tr("Recipe"), error);
+  api::Error error;
+  if (!runs().removeRecipe(id, &error))
+    QMessageBox::warning(this, tr("Recipe"), error.message);
 }
 
-bool RunsPage::start(const Row &row, const Recipe &recipe, bool fresh) {
-  const Study study = ctx_.study->study(); // a snapshot for the worker
-  const Case *found = study.findCase(row.caseId);
-  if (!found)
-    return false;
-  const Case c = *found;
-  const QString station =
-      study::perStation(recipe.tool) ? row.station : QString();
-  const QString k = key(c.id, station, recipe.id);
-  if (busy(k))
-    return false;
-  const QString version = QCoreApplication::applicationVersion();
-  const QString name =
-      station.isEmpty()
-          ? QStringLiteral("%1 · %2").arg(recipe.name, c.name)
-          : QStringLiteral("%1 · %2 · %3").arg(recipe.name, c.name, station);
-  // Stays set until the worker has left the run, which after a cancel is
-  // later than the job's state says.
-  const auto working = std::make_shared<std::atomic<bool>>(true);
-  auto *job = new TaskJob(
-      name, recipe.tool,
-      station.isEmpty()
-          ? tr("recipe \"%1\" on %2").arg(recipe.name, c.name)
-          : tr("recipe \"%1\" on %2, station %3")
-                .arg(recipe.name, c.name, station),
-      [study, c, station, recipe, version, working,
-       fresh](TaskContext &t) -> int {
-        struct Leave {
-          std::shared_ptr<std::atomic<bool>> flag;
-          ~Leave() { flag->store(false); }
-        } leave{working};
-        study::RunHooks hooks;
-        hooks.log = [&t](const QString &l) { t.log(l); };
-        hooks.shouldStop = [&t] { return t.cancelled(); };
-        hooks.progress = [&t](double f, const QString &what) {
-          t.progress(f, what);
-        };
-        hooks.freshCalibration = fresh;
-        try {
-          return study::runCell(study, c, station, recipe, version, hooks) ? 0
-                                                                           : 1;
-        } catch (const std::exception &e) {
-          t.log(QStringLiteral("error: %1").arg(QString::fromUtf8(e.what())));
-          return 1;
-        }
-      });
-  attempted_.insert(k);
-  working_.insert(k, working);
-  Job *added = ctx_.jobs->add(job);
-  running_.insert(k, added);
-  connect(added, &Job::stateChanged, this, [this, added, k] {
-    if (added->state() == Job::State::Running ||
-        added->state() == Job::State::Queued)
-      return;
-    // Cancelling a run in the Jobs panel, or with Stop, ends the batch: the
-    // next cell is not started behind the user's back. A run stopped by
-    // itself ("Stop this run") leaves the others and the queue alone.
-    if (added->state() == Job::State::Cancelled) {
-      if (!stoppingOne_.remove(k)) {
-        runAll_ = false;
-        queue_.clear();
-        reportQueue(0); // said at once, not at the next redraw
-      }
-    } else {
-      stoppingOne_.remove(k); // it ended by itself before the stop reached it
-      if (batchStarted_.isValid()) {
-        ++batchDone_;
-        batchMs_ += added->elapsedMs();
-      }
-    }
-    // After the job has settled: show the new state, start what is next.
-    QTimer::singleShot(0, this, [this] {
-      reload();
-      pump();
-    });
-  });
-  tick_->start();
-  return true;
+bool RunsPage::answer(const api::Error &error, api::RunsQueueOptions *o) {
+  if (error.code == QLatin1String("runs.confirmAgain")) {
+    if (!confirm(tr("Run again"), error.message))
+      return false;
+    o->confirmed = true;
+    return true;
+  }
+  if (error.code == QLatin1String("runs.confirm")) {
+    if (!confirm(tr("Run cells"), error.message))
+      return false;
+    o->confirmed = true;
+    return true;
+  }
+  if (error.code == QLatin1String("runs.littleSpace")) {
+    if (!confirm(tr("Little disk space"), error.message))
+      return false;
+    o->littleSpaceOk = true;
+    return true;
+  }
+  // Locked, nothing to run, no room: the guide line says it.
+  return false;
+}
+
+void RunsPage::request(const QList<api::RunsCellRef> &cells, bool fresh,
+                       bool bulk) {
+  if (!ctx_.study->isOpen())
+    return;
+  api::RunsQueueOptions o;
+  o.fresh = fresh;
+  o.bulk = bulk;
+  for (;;) {
+    api::Error error;
+    runs().queue(cells, o, &error);
+    if (error.code.isEmpty() || !answer(error, &o))
+      break;
+  }
+  render();
 }
 
 void RunsPage::runAll() {
   if (!ctx_.study->isOpen())
     return;
-  if (!lockProblem().isEmpty()) {
-    render(); // the guide line says why
-    return;
+  api::RunsQueueOptions o;
+  for (;;) {
+    api::Error error;
+    if (runs().queueMissing(o.littleSpaceOk, &error) || !answer(error, &o))
+      break;
   }
-  // Room for what the first runs unpack is looked at before anything starts.
-  QList<Want> wants;
-  for (const auto &item : runnable())
-    wants << Want{item.first, item.second};
-  if (!spaceAllows(wants))
-    return;
-  attempted_.clear();
-  runAll_ = true;
-  batchStarted_ = QDateTime::currentDateTimeUtc();
-  batchDone_ = batchAsked_ = 0;
-  batchMs_ = 0;
-  pump();
   render();
 }
 
 void RunsPage::runSelected(bool fresh) {
   if (!ctx_.study->isOpen())
     return;
-  const Study &s = ctx_.study->study();
   const QList<QPair<int, int>> chosen = matrix_->selectedCells();
   if (chosen.size() > 1) {
     runCells(chosen, fresh);
     return;
   }
   const int col = matrix_->selectedColumn(), row = matrix_->selectedRow();
-  const Cell *cell = cellAt(row, col);
-  if (!cell || col >= s.recipes.size())
+  const std::optional<api::RunsCellInfo> ci = infoAt(row, col);
+  if (!ci)
     return;
-  const Recipe &r = s.recipes[col];
   // A queued cell: the button takes it out again, and the cell is what it
   // was before. A running one: the button stops that run, and no other.
-  const QString k = keyOf(row, r);
-  if (queued().contains(k) || running_.contains(k)) {
-    stopKeys({k});
+  if (ci->live.queued || ci->live.running) {
+    runs().stop({ci->ref});
     return;
   }
-  request({Want{rows_[row], r.id}}, fresh, false);
+  request({ci->ref}, fresh, false);
 }
 
 void RunsPage::runCells(const QList<QPair<int, int>> &cells, bool fresh) {
   if (!ctx_.study->isOpen())
     return;
-  const Study &s = ctx_.study->study();
-  QList<Want> wants;
-  for (const auto &cell : cells)
-    if (cell.first >= 0 && cell.first < rows_.size() && cell.second >= 0 &&
-        cell.second < s.recipes.size())
-      wants << Want{rows_[cell.first], s.recipes[cell.second].id};
+  QList<api::RunsCellRef> wants;
+  for (const auto &cell : cells) {
+    const api::RunsCellRef ref = refAt(cell.first, cell.second);
+    if (!ref.recipeId.isEmpty())
+      wants << ref;
+  }
   request(wants, fresh, cells.size() > 1);
 }
 
 void RunsPage::runRow(int row) {
-  if (!ctx_.study->isOpen() || row < 0 || row >= rows_.size())
+  const QList<api::RunsRow> &rows = runs().rows();
+  if (!ctx_.study->isOpen() || row < 0 || row >= rows.size())
     return;
   QList<QPair<int, int>> cells;
   for (int j = 0; j < int(ctx_.study->study().recipes.size()); ++j)
@@ -2241,11 +1903,12 @@ void RunsPage::runRow(int row) {
 }
 
 void RunsPage::runCase(int row) {
-  if (!ctx_.study->isOpen() || row < 0 || row >= rows_.size())
+  const QList<api::RunsRow> &rows = runs().rows();
+  if (!ctx_.study->isOpen() || row < 0 || row >= rows.size())
     return;
   QList<QPair<int, int>> cells;
-  for (int i = 0; i < int(rows_.size()); ++i)
-    if (rows_[i].caseId == rows_[row].caseId)
+  for (int i = 0; i < int(rows.size()); ++i)
+    if (rows[i].caseId == rows[row].caseId)
       for (int j = 0; j < int(ctx_.study->study().recipes.size()); ++j)
         cells << qMakePair(i, j);
   runCells(cells);
@@ -2256,7 +1919,7 @@ void RunsPage::runColumn(int column) {
       column >= ctx_.study->study().recipes.size())
     return;
   QList<QPair<int, int>> cells;
-  for (int i = 0; i < int(rows_.size()); ++i)
+  for (int i = 0; i < int(runs().rows().size()); ++i)
     cells << qMakePair(i, column);
   runCells(cells);
 }
@@ -2265,211 +1928,32 @@ int RunsPage::runRecipe(const QString &recipeId, const QString &caseId,
                         const QString &station) {
   if (!ctx_.study->isOpen())
     return 0;
-  const Study &s = ctx_.study->study();
-  const Recipe *r = s.findRecipe(recipeId);
-  if (!r)
-    return 0;
-  // Every row of the study (not only those the filter shows), or the rows
-  // of the case, or the one row; of them the cells "Run missing and stale"
-  // would run.
-  QList<Want> wants;
-  QSet<QString> seen; // a per-case tool is one cell on all its rows
-  for (const Case &c : s.cases) {
-    if (!caseId.isEmpty() && c.id != caseId)
-      continue;
-    QList<Row> rows;
-    if (c.stations.isEmpty())
-      rows << Row{c.id, QString()};
-    for (const study::StationRef &st : c.stations)
-      if (station.isEmpty() || st.code == station)
-        rows << Row{c.id, st.code};
-    for (const Row &row : std::as_const(rows)) {
-      const QString k =
-          key(c.id, study::perStation(r->tool) ? row.station : QString(), r->id);
-      if (seen.contains(k))
-        continue;
-      seen.insert(k);
-      const CellState state = study::cellOf(s, c, row.station, *r).state;
-      if (state == CellState::Missing || state == CellState::Stale ||
-          state == CellState::Failed)
-        wants << Want{row, r->id};
+  api::RunsQueueOptions o;
+  for (;;) {
+    api::Error error;
+    const int n = runs().queueRecipe(recipeId, caseId, station, o, &error);
+    if (error.code.isEmpty())
+      return n;
+    if (!answer(error, &o)) {
+      render();
+      return 0;
     }
   }
-  const auto going = [this] {
-    return int(queue_.size() + running_.size());
-  };
-  const int before = going();
-  // A row or a case asks as "Run this recipe on every row" does; one cell
-  // as "Run the selected cell".
-  request(wants, false, wants.size() > 1);
-  return std::max(0, going() - before);
-}
-
-void RunsPage::request(const QList<Want> &asked, bool fresh, bool bulk) {
-  if (!ctx_.study->isOpen())
-    return;
-  if (!lockProblem().isEmpty()) {
-    render(); // the guide line says why
-    return;
-  }
-  const Study &s = ctx_.study->study();
-  // What of it can run: not a cell that waits for something, is running or
-  // queued already, or does not apply; a per-case tool once.
-  QList<Want> wants;
-  QSet<QString> seen;
-  int again = 0;
-  QString oneName, oneCase;
-  const QStringList places = queued();
-  for (const Want &w : asked) {
-    const Recipe *r = s.findRecipe(w.recipeId);
-    const Case *c = s.findCase(w.row.caseId);
-    if (!r || !c)
-      continue;
-    const QString k = key(
-        c->id, study::perStation(r->tool) ? w.row.station : QString(), r->id);
-    if (seen.contains(k) || busy(k) || places.contains(k))
-      continue;
-    const Cell cell = study::cellOf(s, *c, w.row.station, *r);
-    if (cell.state == CellState::Blocked ||
-        cell.state == CellState::NotApplicable)
-      continue;
-    seen.insert(k);
-    wants << w;
-    if (cell.state == CellState::Done) {
-      ++again;
-      oneName = r->name;
-      oneCase = c->name;
-    }
-  }
-  if (wants.isEmpty()) {
-    if (bulk)
-      spaceNote_ = tr("None of those cells can be run now: they are running, "
-                      "queued, or waiting for something.");
-    render();
-    return;
-  }
-  spaceNote_.clear();
-  if (!bulk && again == 1) {
-    if (!confirm(tr("Run again"),
-                 tr("\"%1\" already has a finished run on %2. Run it "
-                    "again?\n\nThe finished results stay as they are until "
-                    "the new run has succeeded; a run that is stopped or "
-                    "fails leaves them untouched.")
-                     .arg(oneName, oneCase)))
-      return;
-  } else if (bulk) {
-    // A group is confirmed with its count, and with what it will take.
-    QList<qint64> needs;
-    for (const Want &w : std::as_const(wants)) {
-      const Recipe *r = s.findRecipe(w.recipeId);
-      const Case *c = s.findCase(w.row.caseId);
-      needs << study::tempSpaceFor(s, *c, w.row.station, *r).bytes;
-    }
-    const qint64 peak = study::peakNeed(needs, atOnce());
-    QString text = tr("Run %n cell(s)?", nullptr, int(wants.size()));
-    if (again > 0)
-      text += QLatin1Char(' ') +
-              tr("%n of them already have a finished run and are run again; "
-                 "their results stay as they are until the new run has "
-                 "succeeded.",
-                 nullptr, again);
-    text += QStringLiteral("\n\n") +
-            tr("%1 run at a time; the others wait in the queue.").arg(atOnce());
-    if (peak > 0)
-      text += QLatin1Char(' ') +
-              tr("While they run they need about %1 of temporary space for "
-                 "unpacked archives.")
-                  .arg(RunWords::bytes(peak));
-    if (!confirm(tr("Run cells"), text))
-      return;
-  }
-  if (!spaceAllows(wants))
-    return;
-  // Through the same queue as a batch: a cell asked for while every slot
-  // is taken waits its turn instead of running beside the others.
-  for (const Want &w : std::as_const(wants))
-    if (const Recipe *r = s.findRecipe(w.recipeId))
-      enqueue(w.row, *r, fresh);
-  pump();
-  render();
-}
-
-bool RunsPage::spaceAllows(const QList<Want> &wants) {
-  if (!ctx_.study->isOpen() || !freeSpace)
-    return true;
-  const Study &s = ctx_.study->study();
-  QList<qint64> needs;
-  for (const Want &w : wants) {
-    const Recipe *r = s.findRecipe(w.recipeId);
-    const Case *c = s.findCase(w.row.caseId);
-    if (r && c)
-      needs << study::tempSpaceFor(s, *c, w.row.station, *r).bytes;
-  }
-  const qint64 peak = study::peakNeed(needs, atOnce());
-  if (peak <= 0)
-    return true;
-  const qint64 free = freeSpace(s.dir);
-  if (free < 0)
-    return true; // unknown: the run itself will say if the disk fills
-  const QString figures =
-      tr("needs about %1 of temporary space for unpacked archives, and %2 "
-         "are free on the study's disk")
-          .arg(RunWords::bytes(peak), RunWords::bytes(free));
-  if (peak > free) {
-    // Clearly not enough: nothing is started.
-    spaceNote_ = tr("⚠  Not started: this %1. Free some space (\"Study on "
-                    "disk…\" lists leftovers), or run fewer cells at a time.")
-                     .arg(figures);
-    render();
-    return false;
-  }
-  if (double(peak) > 0.8 * double(free))
-    return confirm(tr("Little disk space"),
-                   tr("This %1. That leaves little room for the results "
-                      "themselves.\n\nRun all the same?")
-                       .arg(figures));
-  return true;
-}
-
-void RunsPage::stopKeys(const QStringList &keys) {
-  for (const QString &k : keys) {
-    if (dequeue(k))
-      continue;
-    if (const QPointer<Job> job = running_.value(k)) {
-      stoppingOne_.insert(k); // the others, and the queue, go on
-      job->cancel();
-    }
-  }
-  render();
 }
 
 void RunsPage::stopCells(const QList<QPair<int, int>> &cells) {
   if (!ctx_.study->isOpen())
     return;
-  const Study &s = ctx_.study->study();
-  QStringList keys;
-  for (const auto &cell : cells)
-    if (cell.first >= 0 && cell.first < rows_.size() && cell.second >= 0 &&
-        cell.second < s.recipes.size())
-      keys << keyOf(cell.first, s.recipes[cell.second]);
-  keys.removeDuplicates();
-  stopKeys(keys);
+  QList<api::RunsCellRef> refs;
+  for (const auto &cell : cells) {
+    const api::RunsCellRef ref = refAt(cell.first, cell.second);
+    if (!ref.recipeId.isEmpty())
+      refs << ref;
+  }
+  runs().stop(refs);
 }
 
-void RunsPage::stopBatch() {
-  runAll_ = false;
-  queue_.clear(); // the waiting cells are what they were before
-  reportQueue(0);
-  spaceNote_.clear();
-  // The queue is empty now; the stopped runs' endings must not empty it
-  // again, should cells be asked for before they have wound down.
-  for (auto it = running_.constBegin(); it != running_.constEnd(); ++it)
-    if (it.value()) {
-      stoppingOne_.insert(it.key());
-      it.value()->cancel();
-    }
-  render();
-}
+void RunsPage::stopBatch() { runs().stopAll(); }
 
 QString RunsPage::duplicateRecipe(const QString &asName) {
   if (!ctx_.study->isOpen())
@@ -2492,18 +1976,10 @@ QString RunsPage::duplicateRecipe(const QString &asName) {
     if (!ok || name.isEmpty())
       return {};
   }
-  Recipe copy = original;
-  copy.name = name;
-  copy.revision = 1; // a new recipe: nothing has been run with it
-  QString error, id;
-  if (!ctx_.study->update(
-          [&copy, &id](Study &st) {
-            copy.id = st.freeRecipeId(copy.name);
-            id = copy.id;
-            st.recipes << copy;
-          },
-          &error)) {
-    QMessageBox::warning(this, tr("Recipe"), error);
+  api::Error error;
+  const QString id = runs().duplicateRecipe(original.id, name, &error);
+  if (id.isEmpty()) {
+    QMessageBox::warning(this, tr("Recipe"), error.message);
     return {};
   }
   matrix_->select(-1, int(ctx_.study->study().recipes.size()) - 1);
@@ -2515,6 +1991,7 @@ QMenu *RunsPage::menuFor(int row, int column) {
   if (!ctx_.study->isOpen())
     return menu;
   const Study &s = ctx_.study->study();
+  const QList<api::RunsRow> &rows = runs().rows();
   const auto add = [menu](const QString &text, const char *name,
                           std::function<void()> act, bool enabled = true) {
     QAction *a = menu->addAction(text);
@@ -2524,16 +2001,14 @@ QMenu *RunsPage::menuFor(int row, int column) {
     return a;
   };
   const bool onColumn = column >= 0 && column < s.recipes.size();
-  const bool onRow = row >= 0 && row < rows_.size();
+  const bool onRow = row >= 0 && row < rows.size();
   if (onRow && onColumn) {
     const Recipe &r = s.recipes[column];
-    const Cell *cell = cellAt(row, column);
-    const QString k = keyOf(row, r);
-    const bool isRunning = running_.contains(k);
-    const bool isQueued = queued().contains(k);
-    const bool runnable =
-        cell && !busy(k) && !isQueued && cell->state != CellState::Blocked &&
-        cell->state != CellState::NotApplicable;
+    const std::optional<api::RunsCellInfo> ci = infoAt(row, column);
+    const Cell *cell = ci ? &ci->cell : nullptr;
+    const bool isRunning = ci && ci->live.running;
+    const bool isQueued = ci && ci->live.queued;
+    const bool runnable = ci && ci->runnable;
     const QList<QPair<int, int>> chosen = matrix_->selectedCells();
     const QPair<int, int> here(row, column);
     if (chosen.size() > 1 && chosen.contains(here)) {
@@ -2553,33 +2028,16 @@ QMenu *RunsPage::menuFor(int row, int column) {
       add(cell && cell->state == CellState::Done ? tr("Run again…")
                                                  : tr("Run"),
           "actRun", [this, here] { runCells({here}); }, runnable);
-    if (r.tool == study::kToolFeatures && cell && !cell->dir.isEmpty() &&
-        !QDir(study::runCalibrationDir(cell->dir))
-             .entryList({QStringLiteral("*.json")}, QDir::Files)
-             .isEmpty())
+    if (r.tool == study::kToolFeatures && ci && ci->recalibrate)
       add(tr("Recalibrate"), "actRecalibrate",
           [this, here] { runCells({here}, true); }, runnable);
     menu->addSeparator();
-    const QString log = cell ? cell->log : QString();
-    // A running cell writes its log in its working folder.
-    const QString liveLog =
-        isRunning && cell
-            ? QDir(study::runTmpDir(cell->dir)).filePath(study::kRunLogName)
-            : QString();
-    const QString shownLog = !liveLog.isEmpty() ? liveLog : log;
-    add(tr("Show log"), "actLog",
-        [this, shownLog] {
-          showLog_->setProperty("log", shownLog);
-          showLog();
-        },
+    // A running cell's log is the one in its working folder.
+    const QString shownLog = ci ? ci->log : QString();
+    add(
+        tr("Show log"), "actLog", [this, shownLog] { showLog(shownLog); },
         !shownLog.isEmpty());
-    QString dir;
-    if (cell && !cell->dir.isEmpty()) {
-      if (QDir(cell->dir).exists())
-        dir = cell->dir;
-      else if (QDir(study::runFailedDir(cell->dir)).exists())
-        dir = study::runFailedDir(cell->dir);
-    }
+    const QString dir = ci ? ci->folder : QString();
     add(tr("Open folder"), "actFolder",
         [dir] { QDesktopServices::openUrl(QUrl::fromLocalFile(dir)); },
         !dir.isEmpty());
@@ -2590,7 +2048,7 @@ QMenu *RunsPage::menuFor(int row, int column) {
         },
         !path.isEmpty());
     menu->addSeparator();
-    const QString caseId = rows_[row].caseId, station = rows_[row].station;
+    const QString caseId = rows[row].caseId, station = rows[row].station;
     add(tr("Go to Cases"), "actCases",
         [this, caseId, station] {
           if (ctx_.nav)
@@ -2600,13 +2058,14 @@ QMenu *RunsPage::menuFor(int row, int column) {
         },
         ctx_.nav != nullptr);
   } else if (onRow) {
-    const Case *c = s.findCase(rows_[row].caseId);
+    const Case *c = s.findCase(rows[row].caseId);
     add(tr("Run this row"), "actRunRow", [this, row] { runRow(row); },
         !s.recipes.isEmpty());
-    add(tr("Run this case (%1)").arg(c ? c->name : rows_[row].caseId),
+    add(
+        tr("Run this case (%1)").arg(c ? c->name : rows[row].caseId),
         "actRunCase", [this, row] { runCase(row); }, !s.recipes.isEmpty());
     menu->addSeparator();
-    const QString caseId = rows_[row].caseId, station = rows_[row].station;
+    const QString caseId = rows[row].caseId, station = rows[row].station;
     add(tr("Go to Cases"), "actCases",
         [this, caseId, station] {
           if (ctx_.nav)
@@ -2616,8 +2075,9 @@ QMenu *RunsPage::menuFor(int row, int column) {
         },
         ctx_.nav != nullptr);
   } else if (onColumn) {
-    add(tr("Run this recipe on every row"), "actRunRecipe",
-        [this, column] { runColumn(column); }, !rows_.isEmpty());
+    add(
+        tr("Run this recipe on every row"), "actRunRecipe",
+        [this, column] { runColumn(column); }, !rows.isEmpty());
     menu->addSeparator();
     add(tr("Edit recipe…"), "actEdit", [this, column] {
       matrix_->select(matrix_->selectedRow(), column);
@@ -2646,27 +2106,25 @@ void RunsPage::showMenu(int row, int column, const QPoint &globalPos) {
 
 void RunsPage::fixSelected() {
   const int col = matrix_->selectedColumn(), row = matrix_->selectedRow();
-  const Cell *cell = cellAt(row, col);
-  if (!cell || !ctx_.study->isOpen())
+  const std::optional<api::RunsCellInfo> ci = infoAt(row, col);
+  if (!ci || !ctx_.study->isOpen())
     return;
   const Study &s = ctx_.study->study();
-  switch (cell->fix) {
+  switch (ci->cell.fix) {
   case study::Fix::Cases:
     if (ctx_.nav)
       ctx_.nav->show(QStringLiteral("cases"),
-                     {{QStringLiteral("case"), rows_[row].caseId},
-                      {QStringLiteral("station"), rows_[row].station}});
+                     {{QStringLiteral("case"), ci->ref.caseId},
+                      {QStringLiteral("station"), ci->ref.station}});
     break;
   case study::Fix::Recipe:
     editRecipe();
     break;
-  case study::Fix::RunFirst: {
-    const QString id = s.recipes[col].settings.value(kFeaturesKey).toString();
+  case study::Fix::RunFirst:
     for (int j = 0; j < int(s.recipes.size()); ++j)
-      if (s.recipes[j].id == id)
+      if (s.recipes[j].id == ci->upstream)
         matrix_->select(row, j);
     break;
-  }
   case study::Fix::None:
     break;
   }
@@ -2678,8 +2136,7 @@ void RunsPage::openSelectedFolder() {
     QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
 }
 
-void RunsPage::showLog() {
-  QString path = showLog_->property("log").toString();
+void RunsPage::showLog(const QString &path) {
   if (path.isEmpty())
     return;
   // One window per log: asked for again, it comes to the front.
@@ -2695,138 +2152,10 @@ void RunsPage::showLog() {
   dialog->show();
 }
 
-QStringList RunsPage::queued() const {
-  QStringList keys;
-  for (const Queued &q : queue_)
-    keys << q.key;
-  return keys;
-}
+QStringList RunsPage::queued() const { return runs().queued(); }
 
-int RunsPage::atOnce() const {
-  const int n = ctx_.settings
-                    ? ctx_.settings
-                          ->value(QLatin1String(defaults::kRunsAtOnceSetting),
-                                  defaults::kRunsAtOnce)
-                          .toInt()
-                    : defaults::kRunsAtOnce;
-  return std::clamp(n, 1, 16);
-}
+bool RunsPage::batchRunning() const { return runs().batchRunning(); }
 
-void RunsPage::enqueue(const Row &row, const Recipe &r, bool fresh) {
-  const QString k =
-      key(row.caseId, study::perStation(r.tool) ? row.station : QString(), r.id);
-  if (busy(k) || queued().contains(k))
-    return;
-  queue_ << Queued{row, r.id, k, fresh};
-  reportQueue(int(queue_.size()));
-  if (runAll_)
-    ++batchAsked_;
-}
-
-bool RunsPage::dequeue(const QString &k) {
-  for (int i = 0; i < int(queue_.size()); ++i)
-    if (queue_[i].key == k) {
-      queue_.removeAt(i);
-      reportQueue(int(queue_.size()));
-      return true;
-    }
-  return false;
-}
-
-void RunsPage::pump() {
-  if (!ctx_.study->isOpen() || !lockProblem().isEmpty()) {
-    // No study, or one this window may not write into: nothing is started.
-    queue_.clear();
-    runAll_ = false;
-    reportQueue(0);
-    if (ctx_.study->isOpen())
-      render();
-    return;
-  }
-  const Study &s = ctx_.study->study();
-  if (runAll_) {
-    // What is missing or stale now, and was not tried in this batch (a cell
-    // that failed is not run in a loop), joins the queue: this is how a
-    // classification follows the features it was waiting for.
-    for (const auto &item : runnable()) {
-      const Recipe *r = s.findRecipe(item.second);
-      if (!r)
-        continue;
-      const QString k =
-          key(item.first.caseId,
-              study::perStation(r->tool) ? item.first.station : QString(),
-              r->id);
-      if (!attempted_.contains(k))
-        enqueue(item.first, *r);
-    }
-  }
-  if (spaceWaits_) { // looked at afresh below
-    spaceNote_.clear();
-    spaceWaits_ = false;
-  }
-  // A worker that is still leaving a cancelled run holds its slot too.
-  int active = 0;
-  for (auto it = working_.constBegin(); it != working_.constEnd(); ++it)
-    active += it.value()->load() ? 1 : 0;
-  active = std::max(active, int(running_.size()));
-  const int limit = atOnce();
-  for (int i = 0; i < int(queue_.size()) && active < limit;) {
-    const Queued q = queue_[i];
-    const Recipe *r = s.findRecipe(q.recipeId);
-    const Case *c = s.findCase(q.row.caseId);
-    // The study may have changed while the cell waited: what can no longer
-    // run (its case or recipe is gone, or it now waits for something)
-    // leaves the queue.
-    const Cell now = r && c ? study::cellOf(s, *c, q.row.station, *r) : Cell();
-    if (!r || !c || now.state == CellState::Blocked ||
-        now.state == CellState::NotApplicable) {
-      queue_.removeAt(i);
-      continue;
-    }
-    if (busy(q.key)) { // its earlier run is still winding down: later
-      ++i;
-      continue;
-    }
-    // The disk is looked at again when the cell's turn comes: what ran
-    // before it may have filled it. With runs going on it waits for them;
-    // with none it cannot start at all, and leaves the queue saying why.
-    if (freeSpace) {
-      const qint64 need = study::tempSpaceFor(s, *c, q.row.station, *r).bytes;
-      const qint64 free = need > 0 ? freeSpace(s.dir) : -1;
-      if (need > 0 && free >= 0 && need > free) {
-        const QString what =
-            q.row.station.isEmpty()
-                ? QStringLiteral("%1 · %2").arg(r->name, c->name)
-                : QStringLiteral("%1 · %2 · %3")
-                      .arg(r->name, c->name, q.row.station);
-        if (active > 0) {
-          spaceNote_ = tr("⚠  %1 waits for disk space: it needs about %2 of "
-                          "temporary space, %3 are free.")
-                           .arg(what, RunWords::bytes(need),
-                                RunWords::bytes(free));
-          spaceWaits_ = true;
-          ++i;
-        } else {
-          spaceNote_ = tr("⚠  %1 was not started: it needs about %2 of "
-                          "temporary space and %3 are free on the study's "
-                          "disk.")
-                           .arg(what, RunWords::bytes(need),
-                                RunWords::bytes(free));
-          attempted_.insert(q.key);
-          queue_.removeAt(i);
-        }
-        continue;
-      }
-    }
-    queue_.removeAt(i);
-    if (start(q.row, *r, q.fresh))
-      ++active;
-  }
-  if (runAll_ && queue_.isEmpty() && active == 0)
-    runAll_ = false;
-  if (!runAll_ && queue_.isEmpty() && active == 0)
-    batchStarted_ = QDateTime();
-  render();
-}
+int RunsPage::atOnce() const { return runs().atOnce(); }
 
 } // namespace skg
