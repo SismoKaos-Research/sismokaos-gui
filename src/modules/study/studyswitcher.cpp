@@ -13,6 +13,9 @@
 
 #include <QFontMetrics>
 
+#include "api/backend.h"
+#include "api/casesservice.h"
+#include "api/studyservice.h"
 #include "core/ui.h"
 #include "modules/study/studysetup.h"
 #include "study/store.h"
@@ -22,15 +25,16 @@ namespace skg {
 bool StudySwitcher::setupAfterCreate = true;
 std::function<void(const QString &)> StudySwitcher::showPage;
 
-StudySwitcher::StudySwitcher(study::StudyStore *store, QWidget *parent)
-    : QToolButton(parent), store_(store) {
+StudySwitcher::StudySwitcher(api::Backend *api, QWidget *parent)
+    : QToolButton(parent), api_(api) {
   setObjectName(QStringLiteral("studySwitch"));
   setPopupMode(QToolButton::InstantPopup);
   setCursor(Qt::PointingHandCursor);
   auto *menu = new QMenu(this);
   setMenu(menu);
   connect(menu, &QMenu::aboutToShow, this, &StudySwitcher::fillMenu);
-  connect(store_, &study::StudyStore::changed, this, &StudySwitcher::refresh);
+  connect(api_->store(), &study::StudyStore::changed, this,
+          &StudySwitcher::refresh);
   refresh();
 }
 
@@ -41,6 +45,7 @@ void StudySwitcher::changeEvent(QEvent *e) {
 }
 
 void StudySwitcher::refresh() {
+  const study::StudyStore *store_ = api_->store();
   // Under the "Study" caption of the sidebar's study card.
   setText(store_->isOpen() ? store_->study().name + QStringLiteral("  ▾")
                            : tr("No study open  ▾"));
@@ -51,8 +56,8 @@ void StudySwitcher::refresh() {
     checkedDir_ = dir;
     if (!dir.isEmpty() && !store_->study().missingInputs().isEmpty())
       QTimer::singleShot(0, this, [this, dir] {
-        if (store_->isOpen() && store_->study().dir == dir)
-          locateMissing(this, store_);
+        if (api_->store()->isOpen() && api_->store()->study().dir == dir)
+          locateMissing(this, api_);
       });
   }
 }
@@ -83,8 +88,9 @@ bool isFolder(study::MissingInput::Kind k) {
 
 } // namespace
 
-int StudySwitcher::locateMissing(QWidget *parent, study::StudyStore *store,
+int StudySwitcher::locateMissing(QWidget *parent, api::Backend *api,
                                  Locator ask) {
+  const study::StudyStore *store = api->store();
   if (!ask)
     ask = [parent, store](const study::MissingInput &m) -> QString {
       QMessageBox box(parent);
@@ -127,12 +133,10 @@ int StudySwitcher::locateMissing(QWidget *parent, study::StudyStore *store,
     const QString now = ask(next);
     if (now.isEmpty())
       continue;
-    int changed = 0;
-    QString error;
-    if (!store->update(
-            [&](study::Study &s) { changed = s.relocate(next.path, now); },
-            &error)) {
-      QMessageBox::warning(parent, tr("Study inputs"), error);
+    api::Error error;
+    const int changed = api->cases().relocate(next.path, now, &error);
+    if (changed < 0) {
+      QMessageBox::warning(parent, tr("Study inputs"), error.message);
       break;
     }
     fixed += changed;
@@ -141,15 +145,17 @@ int StudySwitcher::locateMissing(QWidget *parent, study::StudyStore *store,
 }
 
 void StudySwitcher::fillMenu() {
+  const study::StudyStore *store_ = api_->store();
   QMenu *m = menu();
   m->clear();
   m->setToolTipsVisible(true);
   const QFontMetrics fm(m->font());
-  for (const QString &dir : store_->recent()) {
+  for (const QJsonValue &v : api_->study().recent()) {
+    const QString dir = v.toObject().value(QStringLiteral("dir")).toString();
     // The study's own name, then where it is, shortened in the middle.
     QAction *a = m->addAction(
         QStringLiteral("%1   —   %2")
-            .arg(study::StudyStore::nameOf(dir),
+            .arg(v.toObject().value(QStringLiteral("name")).toString(),
                  fm.elidedText(
                      QDir::toNativeSeparators(QFileInfo(dir).absolutePath()),
                      Qt::ElideMiddle, 280))
@@ -158,31 +164,34 @@ void StudySwitcher::fillMenu() {
     a->setCheckable(true);
     a->setChecked(store_->isOpen() && store_->study().dir == dir);
     connect(a, &QAction::triggered, this,
-            [this, dir] { openPath(this, store_, dir); });
+            [this, dir] { openPath(this, api_, dir); });
   }
   if (!m->isEmpty())
     m->addSeparator();
-  m->addAction(tr("New study…"), this, [this] { newStudy(this, store_); });
-  m->addAction(tr("Open study…"), this, [this] { openStudy(this, store_); });
+  m->addAction(tr("New study…"), this, [this] { newStudy(this, api_); });
+  m->addAction(tr("Open study…"), this, [this] { openStudy(this, api_); });
   QAction *close =
-      m->addAction(tr("Close study"), store_, &study::StudyStore::close);
+      m->addAction(tr("Close study"), this, [this] { api_->study().close(); });
   close->setEnabled(store_->isOpen());
 }
 
-bool StudySwitcher::openPath(QWidget *parent, study::StudyStore *store,
+bool StudySwitcher::openPath(QWidget *parent, api::Backend *api,
                              const QString &dir, int breakLockAnswer) {
-  QString error;
-  if (store->open(dir, &error))
+  api::Error error;
+  if (api->study().open(dir, false, &error))
     return true;
   // Held from another computer: that cannot be checked from here, so the
   // user may know better (it crashed, it was switched off).
-  if (store->refusedBy().refused && store->refusedBy().otherHost) {
+  const QJsonObject holder =
+      error.details.value(QStringLiteral("holder")).toObject();
+  if (error.code == QLatin1String("study.locked") &&
+      holder.value(QStringLiteral("otherHost")).toBool()) {
     bool anyway = breakLockAnswer == 1;
     if (breakLockAnswer < 0) {
       QMessageBox box(parent);
       box.setIcon(QMessageBox::Warning);
       box.setWindowTitle(tr("Open study"));
-      box.setText(error);
+      box.setText(error.message);
       box.setInformativeText(
           tr("Opening it here while it is in use there lets the two write "
              "over each other's results."));
@@ -195,24 +204,25 @@ bool StudySwitcher::openPath(QWidget *parent, study::StudyStore *store,
     }
     if (!anyway)
       return false;
-    if (store->open(dir, &error, true))
+    error = {};
+    if (api->study().open(dir, true, &error))
       return true;
   }
   if (breakLockAnswer < 0)
-    QMessageBox::warning(parent, tr("Open study"), error);
+    QMessageBox::warning(parent, tr("Open study"), error.message);
   return false;
 }
 
-void StudySwitcher::studyInputs(QWidget *parent, study::StudyStore *store) {
-  if (!store->isOpen())
+void StudySwitcher::studyInputs(QWidget *parent, api::Backend *api) {
+  if (!api->store()->isOpen())
     return;
-  StudySetupDialog setup(store, parent);
+  StudySetupDialog setup(api, parent);
   setup.exec();
 }
 
-void StudySwitcher::newStudy(QWidget *parent, study::StudyStore *store) {
+void StudySwitcher::newStudy(QWidget *parent, api::Backend *api) {
   const QString dir = ui::pickFolder(
-      parent, store->settings(), QStringLiteral("study/new"),
+      parent, api->qsettings(), QStringLiteral("study/new"),
       tr("Folder for the new study (its results are written here)"));
   if (dir.isEmpty())
     return;
@@ -222,7 +232,7 @@ void StudySwitcher::newStudy(QWidget *parent, study::StudyStore *store) {
             parent, tr("New study"),
             tr("%1 already holds a study. Open it instead?").arg(dir)) ==
         QMessageBox::Yes)
-      openPath(parent, store, dir);
+      openPath(parent, api, dir);
     return;
   }
   // Results are written next to whatever is there; say so before it happens.
@@ -239,27 +249,27 @@ void StudySwitcher::newStudy(QWidget *parent, study::StudyStore *store) {
                             QLineEdit::Normal, QFileInfo(dir).fileName(), &ok);
   if (!ok)
     return;
-  QString error;
-  if (!store->create(dir, name.trimmed(), &error)) {
-    QMessageBox::warning(parent, tr("New study"), error);
+  api::Error error;
+  if (!api->study().create(dir, name.trimmed(), &error)) {
+    QMessageBox::warning(parent, tr("New study"), error.message);
     return;
   }
   // The catalog and the waveform folders in one go; both can be skipped.
   if (setupAfterCreate) {
-    StudySetupDialog setup(store, parent);
+    StudySetupDialog setup(api, parent);
     setup.exec();
   }
   if (showPage)
     showPage(QStringLiteral("cases"));
 }
 
-void StudySwitcher::openStudy(QWidget *parent, study::StudyStore *store) {
-  const QString dir = ui::pickFolder(
-      parent, store->settings(), QStringLiteral("study/open"),
-      tr("Open a study folder (the one holding study.toml)"));
+void StudySwitcher::openStudy(QWidget *parent, api::Backend *api) {
+  const QString dir =
+      ui::pickFolder(parent, api->qsettings(), QStringLiteral("study/open"),
+                     tr("Open a study folder (the one holding study.toml)"));
   if (dir.isEmpty())
     return;
-  openPath(parent, store, dir);
+  openPath(parent, api, dir);
 }
 
 } // namespace skg

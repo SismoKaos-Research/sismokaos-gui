@@ -43,6 +43,7 @@ private:
   AppContext ctx_;
   bool loading_ = false;
   int generation_ = 0;
+  qint64 freeBytes_ = -1; // on the study's disk, as last measured
   QList<study::DiskItem> items_;
   QLabel *summary_;
   QLabel *note_;

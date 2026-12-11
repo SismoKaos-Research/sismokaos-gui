@@ -262,8 +262,7 @@ void TstHelp::everyOptionHasHelp() {
                        .arg(r.tool, table->item(i, 0)->text());
   }
   {
-    WaveScan scan(ctx_);
-    WaveformsDialog d(ctx_, &scan);
+    WaveformsDialog d(ctx_);
     qInfo() << "waveforms options:"
             << audit(&d, QStringLiteral("waveforms"), &missing);
   }
@@ -283,7 +282,7 @@ void TstHelp::everyOptionHasHelp() {
     qInfo() << "plan options:" << audit(&d, QStringLiteral("plan"), &missing);
   }
   {
-    StudySetupDialog d(ctx_.study);
+    StudySetupDialog d(ctx_.api);
     qInfo() << "study setup options:"
             << audit(&d, QStringLiteral("study-setup"), &missing);
   }

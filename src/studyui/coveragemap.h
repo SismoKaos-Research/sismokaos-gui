@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "analysis/events.h"
+#include "api/casesservice.h"
 
 class QDoubleSpinBox;
 class QLabel;
@@ -20,16 +21,9 @@ class GeoLegend;
 class GeoMap;
 class Theme;
 
-struct CoverageStation {
-  QString code;
-  double lat = 0, lon = 0;
-};
-
-struct CoverageResult {
-  // Indices into the events given, of those with magnitude >= minMag.
-  std::vector<int> covered, missed;
-  int considered() const { return int(covered.size() + missed.size()); }
-};
+// The rule is the cases service's (api/casesservice.h).
+using CoverageStation = api::CasesCoverageStation;
+using CoverageResult = api::CasesCoverageResult;
 
 // An earthquake is covered when its epicentre lies within radiusKm of at
 // least one station (great-circle distance).

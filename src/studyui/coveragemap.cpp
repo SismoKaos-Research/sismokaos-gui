@@ -21,24 +21,7 @@ namespace skg {
 CoverageResult stationCoverage(const std::vector<analysis::Event> &events,
                                const QList<CoverageStation> &stations,
                                double radiusKm, double minMag) {
-  CoverageResult out;
-  for (int i = 0; i < int(events.size()); ++i) {
-    const analysis::Event &e = events[static_cast<size_t>(i)];
-    if (!(e.mag + 1e-9 >= minMag))
-      continue;
-    bool in = false;
-    for (const CoverageStation &s : stations) {
-      // A cheap bound first: a degree of latitude is about 111 km.
-      if (std::abs(s.lat - e.lat) * 110.5 > radiusKm)
-        continue;
-      if (analysis::haversineKm(s.lat, s.lon, e.lat, e.lon) <= radiusKm) {
-        in = true;
-        break;
-      }
-    }
-    (in ? out.covered : out.missed).push_back(i);
-  }
-  return out;
+  return api::CasesService::stationCoverage(events, stations, radiusKm, minMag);
 }
 
 CoverageMap::CoverageMap(Theme *theme, QWidget *parent)

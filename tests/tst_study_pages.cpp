@@ -149,6 +149,7 @@ private:
   std::unique_ptr<JobModel> jobs_;
   std::unique_ptr<ToolRegistry> tools_;
   std::unique_ptr<StudyStore> store_;
+  std::unique_ptr<api::Backend> api_;
   AppContext ctx_;
 };
 
@@ -165,8 +166,11 @@ void TstStudyPages::initTestCase() {
   jobs_ = std::make_unique<JobModel>();
   tools_ = std::make_unique<ToolRegistry>(settings_.get());
   store_ = std::make_unique<StudyStore>(settings_.get());
+  api_ = std::make_unique<api::Backend>(
+      api::Backend::Parts{settings_.get(), jobs_.get(), store_.get(), nullptr});
   ctx_ = AppContext{jobs_.get(), tools_.get(), settings_.get(), theme_.get(),
                     store_.get()};
+  ctx_.api = api_.get();
   const QString folder = dir_.filePath("study");
   QVERIFY(store_->create(folder, QStringLiteral("Synthetic demo")));
   QVERIFY(
@@ -1093,8 +1097,7 @@ void TstStudyPages::waveformsOnCases() {
   CasesPage::confirm = saved;
 
   // The review dialog lists what the headers say.
-  WaveScan scan(ctx);
-  WaveformsDialog dialog(ctx, &scan);
+  WaveformsDialog dialog(ctx);
   dialog.show();
   QVERIFY(QTest::qWaitForWindowExposed(&dialog));
   auto *found = dialog.findChild<QTableWidget *>(QStringLiteral("waveStations"));
@@ -1165,8 +1168,7 @@ void TstStudyPages::stationsWithData() {
              QStringLiteral("SYN2"));
   }
   // The Waveforms dialog hands the selected stations on.
-  WaveScan scan(ctx_);
-  WaveformsDialog dialog(ctx_, &scan);
+  WaveformsDialog dialog(ctx_);
   dialog.show();
   QVERIFY(QTest::qWaitForWindowExposed(&dialog));
   auto *table = dialog.findChild<QTableWidget *>(QStringLiteral("waveStations"));
@@ -1184,7 +1186,7 @@ void TstStudyPages::stationsWithData() {
   QCOMPARE(dialog.findNear(), QStringList({"SYN2"}));
   QCOMPARE(dialog.result(), int(QDialog::Accepted));
   // With nothing selected it is every station.
-  WaveformsDialog all(ctx_, &scan);
+  WaveformsDialog all(ctx_);
   QTRY_COMPARE(
       all.findChild<QTableWidget *>(QStringLiteral("waveStations"))->rowCount(),
       2);
@@ -1192,7 +1194,7 @@ void TstStudyPages::stationsWithData() {
   QCOMPARE(all.findNear(), QStringList({"SYN1", "SYN2"}));
   // Adding a folder inside a listed one adds nothing and says so.
   const int before = int(store_->study().waveRoots.size());
-  WaveformsDialog third(ctx_, &scan);
+  WaveformsDialog third(ctx_);
   third.addFolders({dir_.filePath("own-data/SYN1")});
   QCOMPARE(int(store_->study().waveRoots.size()), before);
   bool said = false;

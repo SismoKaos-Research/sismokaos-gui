@@ -29,6 +29,7 @@
 #include <thread>
 #include <utility>
 
+#include "api/backend.h"
 #include "core/i18n.h"
 #include "core/module.h"
 #include "core/theme.h"
@@ -1263,6 +1264,9 @@ void TstStudyScan::casesPageTakesUpACutShortScan() {
   };
   {
     // The page scans a folder it has no index of, by itself.
+    // A new session: a backend of its own.
+    api::Backend backend({&settings, &jobs, &store, nullptr});
+    ctx.api = &backend;
     CasesPage page(ctx);
     page.show();
     QVERIFY(QTest::qWaitForWindowExposed(&page));
@@ -1277,6 +1281,9 @@ void TstStudyScan::casesPageTakesUpACutShortScan() {
   QVERIFY(quick.save(studyDir));
   QCOMPARE(WaveIndex::load(studyDir).pendingCoverage(), 5);
   {
+    // A new session: a backend of its own.
+    api::Backend backend({&settings, &jobs, &store, nullptr});
+    ctx.api = &backend;
     CasesPage page(ctx);
     page.show();
     QVERIFY(QTest::qWaitForWindowExposed(&page));
@@ -1290,6 +1297,9 @@ void TstStudyScan::casesPageTakesUpACutShortScan() {
   }
   // With everything read, a new session scans nothing.
   {
+    // A new session: a backend of its own.
+    api::Backend backend({&settings, &jobs, &store, nullptr});
+    ctx.api = &backend;
     CasesPage page(ctx);
     page.show();
     QVERIFY(QTest::qWaitForWindowExposed(&page));
@@ -1466,7 +1476,9 @@ void TstStudyScan::dialogAndAnEmptyFolder() {
   ctx.jobs = &jobs;
   ctx.settings = &settings;
   ctx.study = &store;
-  WaveScan scan(ctx);
+  api::Backend backend({&settings, &jobs, &store, nullptr});
+  ctx.api = &backend;
+  api::WaveScan &scan = backend.cases().scan();
   QVERIFY(store.create(dir.filePath("study"), "s"));
   QString id, idOther;
   QVERIFY(store.update([&](Study &s) {
@@ -1496,7 +1508,7 @@ void TstStudyScan::dialogAndAnEmptyFolder() {
   }
   QVERIFY(QDir(data.path()).isEmpty());
 
-  WaveformsDialog dialog(ctx, &scan);
+  WaveformsDialog dialog(ctx);
   auto *folders = dialog.findChild<QListWidget *>("waveFolders");
   QVERIFY(folders);
   QPushButton *rescan = nullptr, *remove = nullptr;

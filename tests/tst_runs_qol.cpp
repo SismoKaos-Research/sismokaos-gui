@@ -178,6 +178,7 @@ private:
   std::unique_ptr<JobModel> jobs_;
   std::unique_ptr<ToolRegistry> tools_;
   std::unique_ptr<StudyStore> store_;
+  std::unique_ptr<api::Backend> api_;
   AppContext ctx_;
 };
 
@@ -195,8 +196,11 @@ void TstRunsQol::initTestCase() {
   jobs_ = std::make_unique<JobModel>();
   tools_ = std::make_unique<ToolRegistry>(settings_.get());
   store_ = std::make_unique<StudyStore>(settings_.get());
+  api_ = std::make_unique<api::Backend>(
+      api::Backend::Parts{settings_.get(), jobs_.get(), store_.get(), nullptr});
   ctx_ = AppContext{jobs_.get(), tools_.get(), settings_.get(), theme_.get(),
                     store_.get()};
+  ctx_.api = api_.get();
 }
 
 void TstRunsQol::makeStudy(StudyStore &store, const QString &name) {
@@ -860,6 +864,8 @@ void TstRunsQol::studyOnDiskDialog() {
   put(QDir(s.dir).filePath("gone-case/_case/indicators/r/x.csv"), 25000);
   AppContext ctx = ctx_;
   ctx.study = &store;
+  api::Backend backend({settings_.get(), jobs_.get(), &store, nullptr});
+  ctx.api = &backend;
   StudyDiskDialog dialog(ctx);
   dialog.show();
   QVERIFY(QTest::qWaitForWindowExposed(&dialog));

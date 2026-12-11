@@ -390,6 +390,7 @@ void TstAppSteps::theWindowFitsTheSmallestScreen() {
 void TstAppSteps::cleanupTestCase() {
   QTRY_COMPARE_WITH_TIMEOUT(jobs_->runningCount(), 0, 120000);
   window_.reset();
+  backend_.reset();
   store_->close();
 }
 

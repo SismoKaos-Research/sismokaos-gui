@@ -9,12 +9,13 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QTableWidget>
-#include <QThread>
 #include <QUrl>
 #include <QVBoxLayout>
 
 #include <memory>
 
+#include "api/backend.h"
+#include "api/casesservice.h"
 #include "core/ui.h"
 #include "modules/study/runtext.h"
 #include "study/store.h"
@@ -154,11 +155,7 @@ StudyDiskDialog::StudyDiskDialog(AppContext &ctx, QWidget *parent)
 }
 
 QList<DiskItem> StudyDiskDialog::leftovers() const {
-  QList<DiskItem> out;
-  for (const DiskItem &d : items_)
-    if (d.leftover && !d.live)
-      out << d;
-  return out;
+  return api::CasesService::leftovers(items_);
 }
 
 void StudyDiskDialog::refresh() {
@@ -168,20 +165,17 @@ void StudyDiskDialog::refresh() {
   const int generation = ++generation_;
   summary_->setText(tr("Measuring the study's folders…"));
   clean_->setEnabled(false);
-  const study::Study snapshot = ctx_.study->study();
-  const auto result = std::make_shared<QList<DiskItem>>();
-  QThread *worker = QThread::create(
-      [snapshot, result] { *result = study::studyOnDisk(snapshot); });
+  // Measured by the service off this thread.
   const QPointer<StudyDiskDialog> self(this);
-  connect(worker, &QThread::finished, this, [self, result, generation] {
-    if (!self || generation != self->generation_)
-      return;
-    self->items_ = *result;
-    self->loading_ = false;
-    self->fill();
-  });
-  connect(worker, &QThread::finished, worker, &QObject::deleteLater);
-  worker->start();
+  ctx_.api->cases().measureDisk(
+      [self, generation](const QList<DiskItem> &items, qint64 freeBytes) {
+        if (!self || generation != self->generation_)
+          return;
+        self->items_ = items;
+        self->freeBytes_ = freeBytes;
+        self->loading_ = false;
+        self->fill();
+      });
 }
 
 void StudyDiskDialog::fill() {
@@ -211,9 +205,7 @@ void StudyDiskDialog::fill() {
   table_->setSortingEnabled(true);
   table_->sortByColumn(5, Qt::DescendingOrder);
   table_->resizeColumnsToContents();
-  const qint64 freeNow =
-      study::freeBytesAt(ctx_.study->isOpen() ? ctx_.study->study().dir
-                                              : QString());
+  const qint64 freeNow = freeBytes_;
   QString text =
       items_.isEmpty()
           ? tr("This study has no run folders yet.")
@@ -256,7 +248,8 @@ qint64 StudyDiskDialog::cleanUp() {
                    .arg(RunWords::bytes(total), list)))
     return 0;
   QStringList failed;
-  const qint64 freed = study::cleanUp(ctx_.study->study(), paths, &failed);
+  api::Error e;
+  const qint64 freed = ctx_.api->cases().cleanUpDisk(paths, &failed, &e);
   if (!failed.isEmpty())
     QMessageBox::warning(
         this, tr("Clean up leftovers"),

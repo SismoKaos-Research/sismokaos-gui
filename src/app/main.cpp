@@ -94,22 +94,22 @@ int main(int argc, char *argv[]) {
   registerModules(modules, &i18n, &theme, manualUrl());
 
   MainWindow w(ctx, modules, &i18n);
-  w.addSidebarWidget(new StudySwitcher(&studies, &w));
+  w.addSidebarWidget(new StudySwitcher(&backend, &w));
   // A new study ends on the Cases page, where its first step is.
   StudySwitcher::showPage = [&w](const QString &id) { w.showModule(id); };
   QObject::connect(&w, &MainWindow::newStudyRequested, &w,
-                   [&] { StudySwitcher::newStudy(&w, &studies); });
+                   [&] { StudySwitcher::newStudy(&w, &backend); });
   QObject::connect(&w, &MainWindow::openStudyRequested, &w,
-                   [&] { StudySwitcher::openStudy(&w, &studies); });
+                   [&] { StudySwitcher::openStudy(&w, &backend); });
   // A recent study from the File menu, or a study folder dropped on the
   // window.
   QObject::connect(&w, &MainWindow::openStudyPathRequested, &w,
                    [&](const QString &dir) {
-                     if (StudySwitcher::openPath(&w, &studies, dir))
+                     if (StudySwitcher::openPath(&w, &backend, dir))
                        w.showModule(QStringLiteral("cases"));
                    });
   QObject::connect(&w, &MainWindow::studyInputsRequested, &w,
-                   [&] { StudySwitcher::studyInputs(&w, &studies); });
+                   [&] { StudySwitcher::studyInputs(&w, &backend); });
   w.show();
   if (!reopenError.isEmpty() && !cli.isSet(QStringLiteral("screenshots")))
     QTimer::singleShot(0, &w, [&] { w.showNotice(reopenError); });

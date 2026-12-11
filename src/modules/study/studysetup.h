@@ -32,8 +32,8 @@ class QSettings;
 namespace skg {
 
 class Job;
-namespace study {
-class StudyStore;
+namespace api {
+class Backend;
 }
 
 // Several folders in one go. Qt's own file dialog is used, not the
@@ -88,7 +88,7 @@ private:
 class StudySetupDialog : public QDialog {
   Q_OBJECT
 public:
-  StudySetupDialog(study::StudyStore *store, QWidget *parent = nullptr);
+  StudySetupDialog(api::Backend *api, QWidget *parent = nullptr);
   void accept() override;
   FolderList *folderList() const { return folders_; }
 
@@ -96,7 +96,7 @@ private:
   void chooseCatalog();
   void updateState();
 
-  study::StudyStore *store_;
+  api::Backend *api_;
   QRadioButton *builtIn_, *own_;
   QLineEdit *catalog_;
   QPushButton *browse_;

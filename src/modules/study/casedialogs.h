@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "analysis/events.h"
+#include "api/casesservice.h"
 #include "study/study.h"
 
 class QTableWidget;
@@ -43,26 +44,42 @@ void fillStationTable(QTableWidget *table,
 // days are estimated from the periods in the file names; "found: at least
 // 12 of 365 days in span (coverage not read yet)" when some file's name
 // carries no period; or "not found".
-QString waveformNote(const study::Study &study, const study::StationRef &s,
-                     const QDateTime &from, const QDateTime &to);
+inline QString waveformNote(const study::Study &study,
+                            const study::StationRef &s, const QDateTime &from,
+                            const QDateTime &to) {
+  return api::CasesService::waveformNote(study, s, from, to);
+}
 // The same as the tables show it: with "⚠ little of the span" added when
 // the station has data on less than a tenth of the span's days (it is then
 // used with a warning, runs.h).
-QString waveformCell(const study::Study &study, const study::StationRef &s,
-                     const QDateTime &from, const QDateTime &to);
+inline QString waveformCell(const study::Study &study,
+                            const study::StationRef &s, const QDateTime &from,
+                            const QDateTime &to) {
+  return api::CasesService::waveformCell(study, s, from, to);
+}
 // Whether the study's waveform folders hold anything of the station.
-bool hasWaveformsOf(const study::Study &study, const study::StationRef &s);
+inline bool hasWaveformsOf(const study::Study &study,
+                           const study::StationRef &s) {
+  return api::CasesService::hasWaveformsOf(study, s);
+}
 // Whether they hold anything of it in [from, to): what a Features run of a
 // case with that span would read. False for a station whose data lies
 // entirely outside the span (it started recording later, say).
-bool hasWaveformsIn(const study::Study &study, const study::StationRef &s,
-                    const QDateTime &from, const QDateTime &to);
+inline bool hasWaveformsIn(const study::Study &study,
+                           const study::StationRef &s, const QDateTime &from,
+                           const QDateTime &to) {
+  return api::CasesService::hasWaveformsIn(study, s, from, to);
+}
 // False when AFAD's dates say the station was not operating on any day of
 // [from, to): it opened later or closed earlier. True when nothing is known.
-bool operatingIn(const study::StationRef &s, const QDateTime &from,
-                 const QDateTime &to);
+inline bool operatingIn(const study::StationRef &s, const QDateTime &from,
+                        const QDateTime &to) {
+  return api::CasesService::operatingIn(s, from, to);
+}
 // The codes of the stations the study's waveform folders hold, sorted.
-QStringList stationsWithWaveforms(const study::Study &study);
+inline QStringList stationsWithWaveforms(const study::Study &study) {
+  return api::CasesService::stationsWithWaveforms(study);
+}
 QList<study::StationRef> tickedStations(const QTableWidget *table,
                                         const QList<study::StationRef> &all);
 
@@ -73,13 +90,15 @@ class CasePreview;
 // is known of (their data is still to be got). Never a station whose data
 // lies outside the span, since a run on it could only fail, and never one
 // that was not operating in it (operatingIn).
-QStringList stationsToStartWith(const study::Study &study,
-                                const QList<study::StationRef> &near,
-                                const QDateTime &from, const QDateTime &to,
-                                int n);
+inline QStringList stationsToStartWith(const study::Study &study,
+                                       const QList<study::StationRef> &near,
+                                       const QDateTime &from,
+                                       const QDateTime &to, int n) {
+  return api::CasesService::stationsToStartWith(study, near, from, to, n);
+}
 
 // What to do with a chosen earthquake that is already a case of the study.
-enum class Duplicates { Skip, Replace, AddAgain };
+using Duplicates = api::CasesDuplicates;
 
 class AddFromCatalogDialog : public QDialog {
   Q_OBJECT
@@ -112,12 +131,6 @@ public:
   void done(int r) override;
 
 private:
-  struct Choice {
-    int event = -1;     // index into events_
-    study::Case c;      // name, span and stations as they would be added
-    QString existingId; // the case this earthquake already is, or empty
-    QStringList unknown; // station codes typed that the list does not have
-  };
   void refill();
   void eventChosen();
   void updateNotes(); // warnings under the tables, and the Add button
@@ -127,26 +140,22 @@ private:
   void addAndStay();
   void remember() const;
   QList<int> chosenRows() const; // rows of the event table, top to bottom
-  QList<Choice> choices() const; // what would be added, before `dup_`
-  QList<study::Case> collect() const; // the same after it
-  QString existingCase(const analysis::Event &e) const;
-  QList<study::StationRef> stationsNear(const analysis::Event &e,
-                                        double *radius = nullptr) const;
-  bool coveredByMine(const analysis::Event &e) const;
+  // The rule of the dialog as the fields have it, and what the chosen
+  // earthquakes would be added as (the service decides both).
+  api::CasesPlanOptions options() const;
+  api::CasesPlan currentPlan() const;
+  QList<study::Case> collect() const; // what is added, after `dup_`
 
   const study::Study &study_;
   QSettings *settings_;
   QString key_; // settings prefix of this study
   bool builtIn_; // the events are the built-in list, not the study's catalog
   bool given_ = false; // the events were handed over (see the constructor)
-  QStringList haveData_; // stations found in the study's waveform folders
-  std::vector<analysis::Station> haveStations_; // the same, with places
-  QHash<QString, QPair<QDate, QDate>> haveRange_; // their data, first to last
+  api::CasesPickContext pick_; // the station list, the stations with data
   QPushButton *mine_;
   QPushButton *ok_, *keep_ = nullptr, *more_;
   QLabel *range_, *stationNote_, *warning_, *added_;
   std::vector<analysis::Event> events_;
-  std::vector<analysis::Station> stations_;
   std::vector<int> shown_; // row -> index into events_
   int passing_ = 0;        // how many pass the filters (shown_ may be cut)
   int limit_ = 500;        // how many rows are shown at most
@@ -186,12 +195,14 @@ class ReferenceDateDialog : public QDialog {
 public:
   ReferenceDateDialog(const study::Study &study, QWidget *parent = nullptr);
   std::optional<study::Case> result() const { return result_; }
+  // The fields, and the ticked stations, as the service takes them.
+  api::CasesReferenceDraft draft() const;
+  QStringList ticked() const;
   void accept() override;
 
 private:
   void placeChanged(); // the candidates and what is ticked to start with
   void updateNotes();
-  study::Case draft() const; // the case as the fields have it, no stations
 
   const study::Study &study_;
   std::optional<study::Case> result_;

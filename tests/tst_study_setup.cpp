@@ -28,6 +28,7 @@
 #include <functional>
 #include <memory>
 
+#include "api/backend.h"
 #include "core/module.h"
 #include "core/theme.h"
 #include "fx/catalog.h"
@@ -175,6 +176,7 @@ private:
   std::unique_ptr<JobModel> jobs_;
   std::unique_ptr<ToolRegistry> tools_;
   std::unique_ptr<StudyStore> store_;
+  std::unique_ptr<api::Backend> api_;
   AppContext ctx_;
 };
 
@@ -198,13 +200,18 @@ void TstStudySetup::initTestCase() {
 }
 
 void TstStudySetup::newStore(const QString &name) {
+  api_.reset(); // before the store it works on
   store_ = std::make_unique<StudyStore>(settings_.get());
+  api_ = std::make_unique<api::Backend>(
+      api::Backend::Parts{settings_.get(), jobs_.get(), store_.get(), nullptr});
   ctx_ = AppContext{jobs_.get(), tools_.get(), settings_.get(), theme_.get(),
                     store_.get()};
+  ctx_.api = api_.get();
   QVERIFY(store_->create(dir_.filePath(name), name));
 }
 
 void TstStudySetup::cleanupTestCase() {
+  api_.reset();
   store_.reset();
   jobs_.reset();
 }
@@ -653,7 +660,7 @@ void TstStudySetup::setupDialog() {
   const QString stations = data.filePath("stations"),
                 more = data.filePath("more");
 
-  StudySetupDialog dialog(store_.get());
+  StudySetupDialog dialog(api_.get());
   dialog.show();
   QVERIFY(QTest::qWaitForWindowExposed(&dialog));
   auto *builtIn =
@@ -701,7 +708,7 @@ void TstStudySetup::setupDialog() {
   // folder off the list takes it out of the study.
   auto *inputs = page.findChild<QPushButton *>(QStringLiteral("studyInputs"));
   QVERIFY(inputs);
-  StudySetupDialog second(store_.get());
+  StudySetupDialog second(api_.get());
   auto *list2 = second.findChild<QListWidget *>(QStringLiteral("setupFolders"));
   QCOMPARE(list2->count(), 2);
   list2->item(0)->setSelected(true);

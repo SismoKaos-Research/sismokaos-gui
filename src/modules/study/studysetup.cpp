@@ -28,9 +28,10 @@
 #include <exception>
 #include <memory>
 
+#include "api/backend.h"
+#include "api/casesservice.h"
 #include "core/ui.h"
-#include "jobs/jobmodel.h"
-#include "jobs/taskjob.h"
+#include "jobs/job.h"
 #include "study/store.h"
 
 namespace skg {
@@ -158,13 +159,11 @@ void FolderList::addFolders(const QStringList &paths) {
   if (paths.isEmpty())
     return;
   // The study's own rule decides what a second folder may add.
-  Study scratch;
-  scratch.dir = startDir_;
-  for (const QString &f : folders())
-    scratch.addWaveRoot(f);
-  const Study::RootsAdded r = scratch.addWaveRoots(paths);
+  Study::RootsAdded r;
+  const QStringList now =
+      api::CasesService::previewWaveRoots(startDir_, folders(), paths, &r);
   list_->clear();
-  for (const QString &p : scratch.waveformRoots())
+  for (const QString &p : now)
     list_->addItem(QDir::toNativeSeparators(p));
   QStringList notes;
   if (!r.covered.isEmpty())
@@ -194,9 +193,9 @@ void FolderList::dropEvent(QDropEvent *e) {
 
 // ---- StudySetupDialog ----
 
-StudySetupDialog::StudySetupDialog(study::StudyStore *store, QWidget *parent)
-    : QDialog(parent), store_(store) {
-  const Study &s = store_->study();
+StudySetupDialog::StudySetupDialog(api::Backend *api, QWidget *parent)
+    : QDialog(parent), api_(api) {
+  const Study &s = api_->store()->study();
   setWindowTitle(tr("Set up the study"));
   setAcceptDrops(true);
 
@@ -255,7 +254,8 @@ StudySetupDialog::StudySetupDialog(study::StudyStore *store, QWidget *parent)
   later_->setObjectName(QStringLiteral("fieldLabel"));
   later_->setWordWrap(true);
   folders_ = new FolderList(s.dir, waveBox);
-  folders_->rememberIn(store->settings(), QStringLiteral("cases/waveformFolders"));
+  folders_->rememberIn(api_->qsettings(),
+                       QStringLiteral("cases/waveformFolders"));
   auto *waveLayout = new QVBoxLayout(waveBox);
   waveLayout->addWidget(later_);
   waveLayout->addWidget(folders_);
@@ -307,9 +307,9 @@ StudySetupDialog::StudySetupDialog(study::StudyStore *store, QWidget *parent)
 
 void StudySetupDialog::chooseCatalog() {
   const QString path = ui::pickFile(
-      this, store_->settings(), QStringLiteral("cases/catalog"),
+      this, api_->qsettings(), QStringLiteral("cases/catalog"),
       tr("Earthquake catalog"), tr("AFAD catalog (*.csv *.gz);;All files (*)"),
-      store_->study().dir);
+      api_->store()->study().dir);
   if (path.isEmpty())
     return;
   catalog_->setText(QDir::toNativeSeparators(path));
@@ -326,31 +326,12 @@ void StudySetupDialog::updateState() {
 
 void StudySetupDialog::accept() {
   const bool own = own_->isChecked() && !catalog_->text().trimmed().isEmpty();
-  const QString catalog = QDir::fromNativeSeparators(catalog_->text().trimmed());
-  const double hours = time_->currentData().toDouble();
-  QStringList wanted;
-  for (const QString &f : folders_->folders())
-    wanted << QDir::fromNativeSeparators(f);
-  QString error;
-  const bool ok = store_->update(
-      [&](Study &s) {
-        if (own) {
-          s.catalog = s.stored(catalog);
-          s.catalogUtcOffsetHours = hours;
-        } else {
-          s.catalog.clear();
-          s.catalogUtcOffsetHours = 0.0;
-        }
-        // The list is what the user left: folders taken off it go.
-        for (int i = int(s.waveRoots.size()) - 1; i >= 0; --i)
-          if (!wanted.contains(
-                  QDir::cleanPath(s.resolved(s.waveRoots[i].path))))
-            s.waveRoots.removeAt(i);
-        s.addWaveRoots(wanted);
-      },
-      &error);
-  if (!ok) {
-    later_->setText(tr("⚠ The study could not be saved: %1").arg(error));
+  const QString catalog =
+      own ? QDir::fromNativeSeparators(catalog_->text().trimmed()) : QString();
+  api::Error e;
+  if (!api_->cases().applySetup(catalog, time_->currentData().toDouble(),
+                                folders_->folders(), &e)) {
+    later_->setText(tr("⚠ The study could not be saved: %1").arg(e.message));
     return;
   }
   QDialog::accept();
@@ -361,7 +342,8 @@ void StudySetupDialog::accept() {
 CatalogFetchDialog::CatalogFetchDialog(const Study &study, QWidget *parent)
     : QDialog(parent) {
   setWindowTitle(tr("Get the catalog for this study"));
-  const study::CatalogQuery q = study::queryForStudy(study);
+  // What the cases need, as the service proposes it.
+  const study::CatalogQuery q = api::CasesService::proposedFetchFor(study);
 
   note_ = new QLabel(
       tr("Downloads the earthquakes around the cases of this study from an "
@@ -388,10 +370,9 @@ CatalogFetchDialog::CatalogFetchDialog(const Study &study, QWidget *parent)
   url_->setObjectName(QStringLiteral("fetchUrl"));
   url_->setPlaceholderText(
       QStringLiteral("https://…/fdsnws/event/1/query"));
-  const QDate today = QDate::currentDate();
-  from_ = new QDateEdit(q.valid() ? q.from.date() : today.addYears(-2), this);
+  from_ = new QDateEdit(q.from.date(), this);
   from_->setObjectName(QStringLiteral("fetchFrom"));
-  to_ = new QDateEdit(q.valid() ? q.to.date() : today, this);
+  to_ = new QDateEdit(q.to.date(), this);
   to_->setObjectName(QStringLiteral("fetchTo"));
   for (QDateEdit *d : {from_, to_}) {
     d->setDisplayFormat(QStringLiteral("yyyy-MM-dd"));
@@ -407,16 +388,16 @@ CatalogFetchDialog::CatalogFetchDialog(const Study &study, QWidget *parent)
     s->setSuffix(QStringLiteral("°"));
     return s;
   };
-  minLat_ = box(-90, 90, q.valid() ? q.minLat : 34.5, QStringLiteral("fetchMinLat"));
-  maxLat_ = box(-90, 90, q.valid() ? q.maxLat : 43.0, QStringLiteral("fetchMaxLat"));
-  minLon_ = box(-180, 180, q.valid() ? q.minLon : 25.0, QStringLiteral("fetchMinLon"));
-  maxLon_ = box(-180, 180, q.valid() ? q.maxLon : 45.5, QStringLiteral("fetchMaxLon"));
+  minLat_ = box(-90, 90, q.minLat, QStringLiteral("fetchMinLat"));
+  maxLat_ = box(-90, 90, q.maxLat, QStringLiteral("fetchMaxLat"));
+  minLon_ = box(-180, 180, q.minLon, QStringLiteral("fetchMinLon"));
+  maxLon_ = box(-180, 180, q.maxLon, QStringLiteral("fetchMaxLon"));
   minMag_ = new QDoubleSpinBox(this);
   minMag_->setObjectName(QStringLiteral("fetchMinMag"));
   minMag_->setRange(0.0, 9.0);
   minMag_->setDecimals(1);
   minMag_->setSingleStep(0.5);
-  minMag_->setValue(1.0);
+  minMag_->setValue(q.minMagnitude);
   minMag_->setPrefix(QStringLiteral("M ≥ "));
 
   auto *period = new QHBoxLayout;
@@ -525,16 +506,7 @@ study::CatalogQuery CatalogFetchDialog::query() const {
 void CatalogFetchDialog::updateState() {
   const bool custom = service_->currentData().toString().isEmpty();
   url_->setEnabled(custom);
-  const study::CatalogQuery q = query();
-  QString why;
-  if (custom && !QUrl(q.serviceUrl).isValid())
-    why = tr("Give the address of the service.");
-  else if (custom && !q.serviceUrl.startsWith(QLatin1String("http")))
-    why = tr("Give the address of the service, starting with https://.");
-  else if (q.from >= q.to)
-    why = tr("The period ends before it starts.");
-  else if (q.minLat >= q.maxLat || q.minLon >= q.maxLon)
-    why = tr("The area is empty: the first value must be the smaller one.");
+  const QString why = api::CasesService::fetchProblem(query(), custom);
   problem_->setText(why.isEmpty() ? QString() : QStringLiteral("⚠ ") + why);
   ok_->setEnabled(why.isEmpty());
 }
@@ -545,89 +517,23 @@ Job *startCatalogFetch(AppContext ctx, const study::CatalogQuery &query,
                        const QString &serviceId,
                        const std::function<void(bool, const QString &)> &done,
                        HttpFactory http) {
-  if (!ctx.study || !ctx.study->isOpen() || !ctx.jobs)
+  if (!ctx.api || !ctx.study || !ctx.study->isOpen())
     return nullptr;
-  const QString outDir =
-      QDir(ctx.study->study().dir).filePath(QStringLiteral("catalog"));
-  auto result = std::make_shared<study::FetchResult>();
-  auto failure = std::make_shared<QString>();
-  auto *job = new TaskJob(
-      StudySetupDialog::tr("Earthquake catalog download"),
-      QStringLiteral("catalog"),
-      StudySetupDialog::tr("%1, %2 to %3, M ≥ %4")
-          .arg(query.serviceUrl,
-               query.from.date().toString(Qt::ISODate),
-               query.to.date().toString(Qt::ISODate))
-          .arg(query.minMagnitude, 0, 'f', 1),
-      [query, serviceId, outDir, result, failure, http](TaskContext &t) -> int {
-        try {
-          std::unique_ptr<tdvms::Http> client =
-              http ? http() : tdvms::makeQtHttp();
-          study::FetchHooks hooks;
-          hooks.log = [&t](const QString &m) { t.log(m); };
-          hooks.progress = [&t](double f, const QString &what) {
-            t.progress(f, what);
-          };
-          hooks.shouldStop = [&t] { return t.cancelled(); };
-          *result =
-              study::fetchCatalog(*client, query, outDir, serviceId, hooks);
-          return result->stopped ? 1 : 0;
-        } catch (const std::exception &e) {
-          *failure = QString::fromUtf8(e.what());
-          t.log(*failure);
-          return 1;
-        }
+  api::Error e;
+  Job *job = ctx.api->cases().fetchCatalog(query, serviceId, &e, http);
+  if (!job || !done)
+    return job;
+  const quint64 id = job->id();
+  auto *once = new QObject(job);
+  QObject::connect(
+      &ctx.api->cases(), &api::CasesService::catalogFetchEnded, once,
+      [id, done, once](quint64 ended, bool ok, const QString &text) {
+        if (ended != id)
+          return;
+        done(ok, text);
+        once->deleteLater();
       });
-  Job *added = ctx.jobs->add(job);
-  study::StudyStore *store = ctx.study;
-  const QString studyDir = store->study().dir;
-  QObject::connect(added, &Job::stateChanged, store,
-                   [added, store, studyDir, result, failure, done] {
-    const Job::State st = added->state();
-    if (st == Job::State::Running || st == Job::State::Queued)
-      return;
-    if (st != Job::State::Done) {
-      if (done)
-        done(false,
-             st == Job::State::Cancelled || result->stopped
-                 ? StudySetupDialog::tr("The catalog download was stopped; "
-                                        "nothing was written.")
-                 : StudySetupDialog::tr("The catalog download failed: %1")
-                       .arg(*failure));
-      return;
-    }
-    // The study the download was for may have been closed meanwhile; the
-    // file is in its folder either way.
-    QString error;
-    if (!store->isOpen() || store->study().dir != studyDir) {
-      if (done)
-        done(true, StudySetupDialog::tr("The catalog was written to %1.")
-                       .arg(result->csvPath));
-      return;
-    }
-    const QString path = result->csvPath;
-    if (!store->update(
-            [&path](Study &s) {
-              s.catalog = s.stored(path);
-              s.catalogUtcOffsetHours = 0.0;
-            },
-            &error)) {
-      if (done)
-        done(false, error);
-      return;
-    }
-    if (done)
-      done(true,
-           StudySetupDialog::tr(
-               "The catalog now has %1 earthquakes, most of them of "
-               "magnitude %2 and above (the smallest is %3). Check that "
-               "this goes low enough for the Indicators before running "
-               "them.")
-               .arg(result->events)
-               .arg(result->lowMagnitude, 0, 'f', 1)
-               .arg(result->minMagnitudeFound, 0, 'f', 1));
-  });
-  return added;
+  return job;
 }
 
 } // namespace skg

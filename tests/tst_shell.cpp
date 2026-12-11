@@ -37,6 +37,7 @@
 #include <memory>
 
 #include "analysis/events.h"
+#include "api/backend.h"
 #include "app/diagnostics.h"
 #include "app/grouppage.h"
 #include "app/mainwindow.h"
@@ -44,12 +45,12 @@
 #include "app/updatecheck.h"
 #include "core/appsettings.h"
 #include "core/card.h"
-#include "core/pill.h"
-#include "core/stattile.h"
-#include "core/stepstrip.h"
 #include "core/i18n.h"
 #include "core/keepawake.h"
 #include "core/moduleregistry.h"
+#include "core/pill.h"
+#include "core/stattile.h"
+#include "core/stepstrip.h"
 #include "core/theme.h"
 #include "core/ui.h"
 #include "jobs/jobmodel.h"
@@ -248,6 +249,15 @@ void TstShell::cleanup() {
   QLocale::setDefault(QLocale::c());
   std::setlocale(LC_ALL, "C");
   dir_.reset();
+}
+
+// StudySwitcher opens studies through the study service: a backend over
+// `store` for one call.
+static bool openWith(StudyStore *store, QSettings *settings, const QString &dir,
+                     int answer) {
+  JobModel jobs;
+  api::Backend backend({settings, &jobs, store, nullptr});
+  return StudySwitcher::openPath(nullptr, &backend, dir, answer);
 }
 
 TstShell::Shell
@@ -688,7 +698,7 @@ void TstShell::aStudyIsOpenInOneStore() {
   QVERIFY2(error.contains("already open"), qPrintable(error));
   // Not even on request: it is in use on this very computer.
   QVERIFY(!second.open(dir, &error, true));
-  QVERIFY(!StudySwitcher::openPath(nullptr, &second, dir, 1));
+  QVERIFY(!openWith(&second, &settings, dir, 1));
 
   // Opening it again where it is open is not a second holder.
   QVERIFY(first.open(dir, &error));
@@ -767,9 +777,9 @@ void TstShell::aLockFromAnotherComputerNeedsAYes() {
   QVERIFY2(error.contains("some-other-computer"), qPrintable(error));
   QVERIFY(!store.isOpen());
   // "No" leaves it alone; "Open anyway" takes it over.
-  QVERIFY(!StudySwitcher::openPath(nullptr, &store, dir, 0));
+  QVERIFY(!openWith(&store, &settings, dir, 0));
   QVERIFY(!store.isOpen());
-  QVERIFY(StudySwitcher::openPath(nullptr, &store, dir, 1));
+  QVERIFY(openWith(&store, &settings, dir, 1));
   QVERIFY(store.isOpen());
   QVERIFY(store.holdsLock());
 }
@@ -902,7 +912,7 @@ void TstShell::recentStudiesByName() {
   QCOMPARE(asked.size(), 1);
   QCOMPARE(asked[0][0].toString(), a);
   // The request is carried out by the application: here, as it does.
-  QVERIFY(StudySwitcher::openPath(nullptr, s.store.get(), a, 0));
+  QVERIFY(openWith(s.store.get(), s.settings.get(), a, 0));
   QCOMPARE(s.window->windowTitle(),
            QStringLiteral("Sivrice & Doğanyol — sismokaos-gui"));
 }

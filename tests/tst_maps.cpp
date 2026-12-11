@@ -22,6 +22,7 @@
 #include <utility>
 
 #include "analysis/geo.h"
+#include "api/backend.h"
 #include "core/module.h"
 #include "core/theme.h"
 #include "jobs/jobmodel.h"
@@ -144,6 +145,7 @@ private:
   std::unique_ptr<JobModel> jobs_;
   std::unique_ptr<ToolRegistry> tools_;
   std::unique_ptr<StudyStore> store_;
+  std::unique_ptr<api::Backend> api_;
   std::unique_ptr<Navigator> nav_;
   AppContext ctx_;
 };
@@ -164,12 +166,16 @@ void TstMaps::init() {
   tools_ = std::make_unique<ToolRegistry>(settings_.get());
   store_ = std::make_unique<StudyStore>(settings_.get());
   nav_ = std::make_unique<Navigator>();
+  api_ = std::make_unique<api::Backend>(
+      api::Backend::Parts{settings_.get(), jobs_.get(), store_.get(), nullptr});
   ctx_ = AppContext{jobs_.get(), tools_.get(), settings_.get(), theme_.get(),
                     store_.get(), nav_.get()};
+  ctx_.api = api_.get();
 }
 
 void TstMaps::cleanup() {
   QTRY_COMPARE_WITH_TIMEOUT(jobs_->runningCount(), 0, 20000);
+  api_.reset();
   store_.reset();
   jobs_.reset();
 }

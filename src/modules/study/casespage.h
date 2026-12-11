@@ -14,6 +14,11 @@
 // "lat", "lon", "depth" in km, "m" and "place": what the Map page hands
 // over) it opens the add-from-catalog dialog on exactly those earthquakes,
 // all chosen, for the user to confirm their names, span and stations.
+//
+// What the page does to the study, and what it shows of the cases and their
+// stations, is the cases service's (api/casesservice.h, through ctx.api):
+// the page lays it out, asks the questions the service answers with an
+// error code (cases.staleRuns, cases.inputs.shiftsCases), and calls again.
 #pragma once
 
 #include <QSet>
@@ -23,6 +28,7 @@
 #include <vector>
 
 #include "analysis/events.h"
+#include "api/casesservice.h"
 #include "core/module.h"
 #include "study/study.h"
 
@@ -45,7 +51,6 @@ class ActiveCase;
 }
 class Card;
 class CaseMap;
-class WaveScan;
 
 class CasesPage : public QWidget {
   Q_OBJECT
@@ -137,30 +142,32 @@ private:
   void fitColumns();
   void tickNearest();
   void untickAll();
-  int staleAfter(const std::function<void(study::Study &)> &edit,
-                 const QStringList &ids) const;
   void offsetChosen(int index);
   void openWaveforms();
   void chooseStationFolder();
   void clearStationFolder();
   void getWaveforms();
   void updateWaveSummary();
-  void rescanIfChanged();
   void updateStationButtons();
-  // Applies the edit; on failure shows the banner and puts the page back to
-  // what is saved.
-  bool apply(const std::function<void(study::Study &)> &edit);
+  api::CasesService &cases() const;
+  // A refusal of the service: the banner says why; a save that failed also
+  // puts the page back to what is saved. Returns false.
+  bool failed(const api::Error &e);
+  void saved(); // a change was saved: a save error shown before goes
+  // Calls `call` without, and after the question with, leave to make
+  // finished runs stale; `question` gets how many.
+  bool withStale(const std::function<bool(bool allowStale, api::Error *)> &call,
+                 const QString &title,
+                 const std::function<QString(int)> &question);
+  void selectRows(const QStringList &ids);
   void showBanner(const QString &text);
   QString currentId() const;
   QString selectedStation() const;
-  const std::vector<analysis::Station> &stationList();
 
   AppContext ctx_;
-  WaveScan *scan_;
-  QSet<QString> resumed_; // studies whose cut-short scan was taken up again
+  api::WaveScan *scan_;    // the service's
+  quint64 refreshJob_ = 0; // the refresh of the built-in lists going on
   bool updating_ = false;
-  QString stationsFrom_;
-  std::vector<analysis::Station> stations_;
   QList<study::StationRef> candidates_;
 
   QStackedWidget *stack_;
@@ -179,13 +186,6 @@ private:
   QPushButton *more_;
   QLineEdit *filter_;
   QPushButton *scanJob_, *tickNearest_, *untickAll_;
-  // Removed in this session, the last first; cleared with the study.
-  struct Removed {
-    study::Case c;
-    int position = 0;
-  };
-  QList<Removed> removed_;
-  QString removedFrom_; // the study they belong to
   QString tableStateOf_; // the study whose column widths are applied
   int stationSort_ = 0;  // 0 ticked first then nearest, 2 distance, 4 coverage
   bool choosing_ = false; // the active case is being set from here

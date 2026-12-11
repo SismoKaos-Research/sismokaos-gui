@@ -50,13 +50,14 @@
 #include <exception>
 #include <memory>
 
+#include "api/backend.h"
 #include "core/card.h"
 #include "core/defaults.h"
 #include "core/pill.h"
-#include "study/activecase.h"
-#include "studyui/contextbar.h"
 #include "core/theme.h"
 #include "core/ui.h"
+#include "jobs/jobmodel.h"
+#include "jobs/taskjob.h"
 #include "modules/study/casedialogs.h"
 #include "modules/study/casemap.h"
 #include "modules/study/coveragedialog.h"
@@ -64,13 +65,13 @@
 #include "modules/study/studysetup.h"
 #include "modules/study/studyswitcher.h"
 #include "modules/study/waveforms.h"
-#include "jobs/jobmodel.h"
-#include "jobs/taskjob.h"
+#include "study/activecase.h"
 #include "study/catalogs.h"
 #include "study/runs.h"
-#include "tdvms/catalog.h"
 #include "study/store.h"
 #include "study/waveindex.h"
+#include "studyui/contextbar.h"
+#include "tdvms/catalog.h"
 #include "text/text.h"
 
 namespace skg {
@@ -176,36 +177,97 @@ std::function<bool(QWidget *, const QString &, const QString &)>
 
 int CasesPage::runsMadeStale(const Study &before, const Study &after,
                              const QString &caseId) {
-  const Case *c0 = before.findCase(caseId);
-  const Case *c1 = after.findCase(caseId);
-  if (!c0 || !c1)
-    return 0;
-  QStringList rows;
-  for (const study::StationRef &st : c0->stations)
-    rows << st.code;
-  if (rows.isEmpty())
-    rows << QString();
-  int n = 0;
-  for (const study::Recipe &r : before.recipes)
-    for (const QString &station : std::as_const(rows)) {
-      if (study::cellOf(before, *c0, station, r).state !=
-          study::CellState::Done)
-        continue;
-      // A station that is unticked keeps its results on disk; it is the
-      // runs that stay in the table and stop being current that count.
-      bool kept = station.isEmpty();
-      for (const study::StationRef &st : c1->stations)
-        kept = kept || st.code == station;
-      if (kept && study::cellOf(after, *c1, station, r).state !=
-                      study::CellState::Done)
-        ++n;
+  return api::CasesService::staleRuns(before, after, caseId);
+}
+
+namespace {
+
+// Navigator arguments from the JSON the service answers: lists of strings
+// become string lists and objects maps, as the pages that read them expect.
+QVariant argOf(const QJsonValue &v) {
+  if (v.isArray()) {
+    const QJsonArray a = v.toArray();
+    if (std::all_of(a.begin(), a.end(),
+                    [](const QJsonValue &x) { return x.isString(); })) {
+      QStringList out;
+      for (const QJsonValue &x : a)
+        out << x.toString();
+      return out;
     }
-  return n;
+    QVariantList out;
+    for (const QJsonValue &x : a)
+      out << argOf(x);
+    return out;
+  }
+  if (v.isObject()) {
+    QVariantMap out;
+    const QJsonObject o = v.toObject();
+    for (auto it = o.begin(); it != o.end(); ++it)
+      out.insert(it.key(), argOf(it.value()));
+    return out;
+  }
+  return v.toVariant();
+}
+
+} // namespace
+
+api::CasesService &CasesPage::cases() const { return ctx_.api->cases(); }
+
+bool CasesPage::failed(const api::Error &e) {
+  // The study file changed elsewhere, or could not be saved: say so, and
+  // put the page back to what is saved.
+  if (e.code == QLatin1String("cases.changedOnDisk") ||
+      e.code == QLatin1String("cases.saveFailed")) {
+    banner_->setProperty("saveError", true);
+    const bool elsewhere = e.code == QLatin1String("cases.changedOnDisk");
+    showBanner(elsewhere
+                   ? tr("⚠ The study file was changed on disk since this "
+                        "window read it (by another window, or by hand), so "
+                        "the change was not saved over it. Reload to see the "
+                        "study as it is now, then make the change again.")
+                   : tr("⚠ The study could not be saved, so the change was "
+                        "not kept: %1")
+                         .arg(e.message));
+    reload_->setVisible(elsewhere);
+    refresh(); // back to what this window knows
+  } else if (!e.message.isEmpty()) {
+    showBanner(QStringLiteral("⚠ ") + e.message);
+  }
+  return false;
+}
+
+void CasesPage::saved() {
+  if (banner_->property("saveError").toBool()) {
+    banner_->setProperty("saveError", false);
+    showBanner(QString());
+  }
+  reload_->hide();
+}
+
+bool CasesPage::withStale(
+    const std::function<bool(bool allowStale, api::Error *)> &call,
+    const QString &title, const std::function<QString(int)> &question) {
+  api::Error e;
+  if (call(false, &e)) {
+    saved();
+    return true;
+  }
+  if (e.code != QLatin1String("cases.staleRuns"))
+    return failed(e);
+  const int stale = e.details.value(QStringLiteral("count")).toInt();
+  if (!confirm(this, title, question(stale)))
+    return false;
+  e = {};
+  if (call(true, &e)) {
+    saved();
+    return true;
+  }
+  return failed(e);
 }
 
 CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
     : QWidget(parent), ctx_(ctx) {
-  scan_ = new WaveScan(ctx_, this);
+  scan_ = &ctx_.api->cases().scan();
   stack_ = new QStackedWidget(this);
 
   // No study open.
@@ -549,10 +611,20 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
   });
   connect(stationTable_, &QTableWidget::itemSelectionChanged, this,
           &CasesPage::updateStationButtons);
-  connect(scan_, &WaveScan::updated, this, [this] {
+  connect(scan_, &api::WaveScan::updated, this, [this] {
     updateWaveSummary();
     showCase();
   });
+  connect(&cases(), &api::CasesService::builtInRefreshEnded, this,
+          [this](quint64 id, bool ok, const QString &text) {
+            if (id != refreshJob_)
+              return;
+            refreshJob_ = 0;
+            catalogUpdate_->setEnabled(true);
+            showBanner(ok ? QString() : text);
+            if (ok)
+              refresh();
+          });
   connect(reload_, &QPushButton::clicked, this, [this] {
     QString error;
     reload_->hide();
@@ -874,24 +946,6 @@ QStringList CasesPage::selectedIds() const {
   return ids;
 }
 
-const std::vector<analysis::Station> &CasesPage::stationList() {
-  // The station list plus the study's own extra stations; read again only
-  // when either changes.
-  const Study &st = ctx_.study->study();
-  QString key = st.stationListPath();
-  for (const study::ExtraStation &e : st.extraStations)
-    key += QStringLiteral("|%1:%2:%3").arg(e.code).arg(e.lat).arg(e.lon);
-  if (key != stationsFrom_) {
-    stationsFrom_ = key;
-    try {
-      stations_ = st.stations();
-    } catch (const std::exception &) {
-      stations_.clear(); // cases keep the stations they already name
-    }
-  }
-  return stations_;
-}
-
 void CasesPage::refresh() {
   const bool open = ctx_.study->isOpen();
   stack_->setCurrentIndex(open ? 1 : 0);
@@ -900,11 +954,6 @@ void CasesPage::refresh() {
   const Study &s = ctx_.study->study();
   const QStringList keep = selectedIds();
   updating_ = true;
-  // What was removed belongs to the study it was removed from.
-  if (removedFrom_ != s.dir) {
-    removed_.clear();
-    removedFrom_ = s.dir;
-  }
   const bool noCatalog = s.catalog.isEmpty();
   const bool lostCatalog = !noCatalog && !QFileInfo::exists(s.catalogPath());
   if (noCatalog) {
@@ -924,15 +973,15 @@ void CasesPage::refresh() {
   // What the catalog holds, and whether that is enough for the tools.
   QString facts;
   if (!noCatalog && !lostCatalog) {
-    const study::CatalogSummary cs =
-        study::catalogSummary(s.catalogPath(), s.catalogUtcOffsetHours);
+    const api::CasesCatalogFacts cs = api::CasesService::catalogFacts(
+        s.catalogPath(), s.catalogUtcOffsetHours);
     if (cs.ok) {
       facts = tr("%1 events, %2 to %3, magnitudes from about %4")
                   .arg(cs.events)
                   .arg(cs.first.toString(Qt::ISODate),
                        cs.last.toString(Qt::ISODate))
                   .arg(cs.floor, 0, 'f', 1);
-      if (cs.floor > defaults::kSparseCatalogMag)
+      if (cs.sparse)
         facts += QStringLiteral("\n") +
                  tr("⚠ Sparse: fine for choosing cases. The calibration of "
                     "the features only avoids earthquakes of that size and "
@@ -980,36 +1029,23 @@ void CasesPage::refresh() {
   updateWaveSummary();
   // Waveform folders that were never scanned, or that gained files since
   // (a download on the Data page): scan them, which reads only what is new.
-  rescanIfChanged();
+  cases().scanIfChanged();
   // Filled in the study's order with sorting off, then put back in the
   // order the user chose (a row would move while it is being filled).
   table_->setSortingEnabled(false);
   table_->clearSelection();
   table_->setRowCount(int(s.cases.size()));
   int rows = 0;
+  const QList<api::CasesRow> counts = cases().rows();
   for (int i = 0; i < int(s.cases.size()); ++i) {
     const Case &c = s.cases[i];
     rows += int(c.stations.size());
     QStringList codes;
-    int withData = 0;
-    for (const study::StationRef &st : c.stations) {
+    for (const study::StationRef &st : c.stations)
       codes << st.code;
-      withData += hasWaveformsIn(s, st, c.spanStart(), c.time) ? 1 : 0;
-    }
-    // The runs as the Runs page counts them: a row per station (one row
-    // for a case without stations), a cell per recipe that applies.
-    QStringList rowStations = codes;
-    if (rowStations.isEmpty())
-      rowStations << QString();
-    int done = 0, total = 0;
-    for (const study::Recipe &r : s.recipes)
-      for (const QString &station : std::as_const(rowStations)) {
-        const study::CellState state = study::cellOf(s, c, station, r).state;
-        if (state == study::CellState::NotApplicable)
-          continue;
-        ++total;
-        done += state == study::CellState::Done ? 1 : 0;
-      }
+    const api::CasesRow &row = counts[i];
+    const int withData = row.withData;
+    const int done = row.runsDone, total = row.runsTotal;
     const bool noMag = std::isnan(c.magnitude), noDepth = std::isnan(c.depthKm);
     const QString data =
         c.stations.isEmpty()
@@ -1324,46 +1360,30 @@ void CasesPage::showCase() {
                          .arg(where, c->place.isEmpty()
                                          ? QString()
                                          : QStringLiteral(" · ") + c->place));
-  // Candidates: the nearest stations, and whatever the case already uses.
-  // The case's own stations come first.
-  candidates_ = c->stations;
-  QStringList ticked;
-  for (const study::StationRef &st : c->stations)
-    ticked << st.code;
-  for (const study::StationRef &o : study::nearestStations(
-           stationList(), c->lat, c->lon, defaults::kStationRadiusKm))
-    if (!ticked.contains(o.code))
-      candidates_ << o;
-  const QDateTime from = c->spanStart(), to = c->time;
-  // How much of the span each has, for the bar and for ordering by it.
-  const auto index = study::WaveIndex::shared(s.dir);
-  QHash<QString, double> share;
-  for (const study::StationRef &st : std::as_const(candidates_)) {
-    double f = -1.0; // nothing to draw: an own folder, or nothing known
-    if (st.dataDir.isEmpty() && index->hasStation(st.code)) {
-      const study::SpanData d = study::spanData(*index, st.code, from, to);
-      f = d.spanDays > 0 ? double(d.days) / double(d.spanDays) : 0.0;
-    }
-    share.insert(st.code, f);
+  // Candidates: the case's own stations first, then the nearest; how much
+  // of the span each has, for the bar and for ordering by it.
+  const api::CasesDetail d = *cases().detail(
+      c->id, stationSort_ == 2   ? api::CasesStationOrder::Distance
+             : stationSort_ == 4 ? api::CasesStationOrder::Coverage
+                                 : api::CasesStationOrder::Ticked);
+  candidates_.clear();
+  QStringList ticked, cells;
+  for (const api::CasesCandidate &cand : d.candidates) {
+    candidates_ << cand.station;
+    cells << cand.waveforms;
+    if (cand.ticked)
+      ticked << cand.station.code;
   }
-  if (stationSort_ == 2)
-    std::stable_sort(candidates_.begin(), candidates_.end(),
-                     [](const study::StationRef &a, const study::StationRef &b) {
-                       return a.distanceKm < b.distanceKm;
-                     });
-  else if (stationSort_ == 4)
-    std::stable_sort(candidates_.begin(), candidates_.end(),
-                     [&share](const study::StationRef &a,
-                              const study::StationRef &b) {
-                       return share.value(a.code) > share.value(b.code);
-                     });
   fillStationTable(stationTable_, candidates_, ticked,
-                   [&s, from, to](const study::StationRef &st) {
-                     return waveformCell(s, st, from, to);
+                   [&cells, this](const study::StationRef &st) {
+                     for (int i = 0; i < int(candidates_.size()); ++i)
+                       if (candidates_[i].code == st.code)
+                         return cells.value(i);
+                     return QString();
                    });
   for (int i = 0; i < stationTable_->rowCount(); ++i)
     if (QTableWidgetItem *cell = stationTable_->item(i, 4)) {
-      const double f = share.value(candidates_[i].code, -1.0);
+      const double f = d.candidates.value(i).coverage;
       if (f >= 0)
         cell->setData(kCoverageRole, f);
       cell->setToolTip(cell->text());
@@ -1379,26 +1399,19 @@ void CasesPage::showCase() {
       const QSignalBlocker block(stationTable_);
       stationTable_->selectRow(i);
     }
-  int without = 0, outside = 0;
-  for (const study::StationRef &st : c->stations) {
-    if (!hasWaveformsOf(s, st))
-      ++without;
-    else if (!hasWaveformsIn(s, st, from, to))
-      ++outside;
-  }
   QStringList hints;
   if (c->stations.isEmpty())
     hints << tr("⚠ No station is ticked: only the Indicators recipes run for "
                 "this case. Tick the stations it is studied from.");
-  if (without > 0)
+  if (d.withoutData > 0)
     hints << tr("⚠ %n ticked station(s) have no waveforms in the study's "
                 "folders. Add the folder under Waveforms…, or get the data.",
-                nullptr, without);
-  if (outside > 0)
+                nullptr, d.withoutData);
+  if (d.outsideSpan > 0)
     hints << tr("⚠ %n ticked station(s) have waveforms, but none in this "
                 "case's span: a run on them cannot start. Untick them, or "
                 "get their data for the span.",
-                nullptr, outside);
+                nullptr, d.outsideSpan);
   stationHint_->setText(hints.join(QLatin1Char('\n')));
   stationHint_->setVisible(!stationHint_->text().isEmpty());
   zone_->setCurrentIndex(c->zone.kind == study::Zone::Kind::Fault ? 1 : 0);
@@ -1459,37 +1472,6 @@ void CasesPage::updateStationButtons() {
   ui::setLook(next_, c && !lacking ? ui::Look::Dark : ui::Look::Plain);
 }
 
-void CasesPage::rescanIfChanged() {
-  const Study &s = ctx_.study->study();
-  if (s.waveRoots.isEmpty() || scan_->running())
-    return;
-  // What the folders looked like when they were last scanned is remembered
-  // between sessions, so opening the application does not scan for nothing.
-  const QString key =
-      QStringLiteral("waveforms/scanned/") +
-      QString::fromLatin1(QCryptographicHash::hash(s.dir.toUtf8(),
-                                                   QCryptographicHash::Sha1)
-                              .toHex());
-  QString stamp;
-  for (const study::WaveRoot &r : s.waveRoots)
-    stamp += r.id + QLatin1Char('=') +
-             study::folderStamp(s.resolved(r.path)) + QLatin1Char(';');
-  const auto index = study::WaveIndex::shared(s.dir);
-  bool missing = false;
-  for (const study::WaveRoot &r : s.waveRoots)
-    missing = missing || !index->roots.contains(r.id);
-  // An exact scan that was cut short (the application was closed while it
-  // ran) is taken up again: once per study in a session, and not against a
-  // Stop pressed in this one.
-  const bool resume = !missing && index->pendingCoverage() > 0 &&
-                      !scan_->stoppedByUser() && !resumed_.contains(s.dir);
-  if (!missing && ctx_.settings->value(key).toString() == stamp && !resume)
-    return;
-  resumed_.insert(s.dir);
-  ctx_.settings->setValue(key, stamp);
-  scan_->start();
-}
-
 void CasesPage::updateWaveSummary() {
   if (!ctx_.study->isOpen())
     return;
@@ -1541,80 +1523,34 @@ void CasesPage::showBanner(const QString &text) {
   banner_->setVisible(!text.isEmpty());
 }
 
-bool CasesPage::apply(const std::function<void(Study &)> &edit) {
-  QString error;
-  if (ctx_.study->update(edit, &error)) {
-    if (banner_->property("saveError").toBool()) {
-      banner_->setProperty("saveError", false);
-      showBanner(QString());
-    }
-    reload_->hide();
-    return true;
-  }
-  banner_->setProperty("saveError", true);
-  const bool elsewhere = ctx_.study->changedOnDisk();
-  showBanner(elsewhere
-                 ? tr("⚠ The study file was changed on disk since this window "
-                      "read it (by another window, or by hand), so the change "
-                      "was not saved over it. Reload to see the study as it "
-                      "is now, then make the change again.")
-                 : tr("⚠ The study could not be saved, so the change was not "
-                      "kept: %1")
-                       .arg(error));
-  reload_->setVisible(elsewhere);
-  refresh(); // back to what this window knows
-  return false;
-}
-
 void CasesPage::saveCase() {
   if (updating_ || !ctx_.study->isOpen())
     return;
   const QString id = currentId();
   if (id.isEmpty())
     return;
-  const QString name = name_->text().trimmed();
-  const QList<study::StationRef> stations =
-      tickedStations(stationTable_, candidates_);
-  const bool fault = zone_->currentIndex() == 1;
-  const double km = radius_->value();
-  const int span = span_->value();
-  const auto edit = [&](Study &s) {
-    for (Case &c : s.cases) {
-      if (c.id != id)
-        continue;
-      if (!name.isEmpty())
-        c.name = name;
-      // A ticked station keeps what the case already knew about it (its
-      // data folder).
-      QList<study::StationRef> next;
-      for (study::StationRef st : stations) {
-        for (const study::StationRef &old : c.stations)
-          if (old.code == st.code)
-            st.dataDir = old.dataDir;
-        next << st;
-      }
-      c.stations = next;
-      c.zone.kind =
-          fault ? study::Zone::Kind::Fault : study::Zone::Kind::Circle;
-      (fault ? c.zone.bufferKm : c.zone.radiusKm) = km;
-      c.spanDays = span;
-    }
-  };
-  // Nothing changed (a field lost focus): nothing to save or to ask.
-  Study after = ctx_.study->study();
-  edit(after);
-  if (after.toToml() == ctx_.study->study().toToml())
-    return;
-  const int stale = runsMadeStale(ctx_.study->study(), after, id);
-  if (stale > 0 &&
-      !confirm(this, tr("Change the case"),
-               tr("This change makes %n finished run(s) of this case stale; "
-                  "they would have to be run again. Change it anyway?",
-                  nullptr, stale))) {
+  api::CasesEdit change;
+  change.name = name_->text().trimmed();
+  QStringList codes;
+  for (const study::StationRef &st : tickedStations(stationTable_, candidates_))
+    codes << st.code;
+  change.stations = codes;
+  change.zone = zone_->currentIndex() == 1 ? study::Zone::Kind::Fault
+                                           : study::Zone::Kind::Circle;
+  change.zoneKm = radius_->value();
+  change.spanDays = span_->value();
+  if (!withStale(
+          [&](bool allow, api::Error *e) {
+            return cases().edit(id, change, allow, e);
+          },
+          tr("Change the case"),
+          [this](int n) {
+            return tr("This change makes %n finished run(s) of this case "
+                      "stale; they would have to be run again. Change it "
+                      "anyway?",
+                      nullptr, n);
+          }))
     showCase(); // put the fields back
-    return;
-  }
-  apply(edit);
 }
 
 void CasesPage::addFromCatalog() { addNear({}); }
@@ -1681,90 +1617,24 @@ bool CasesPage::addEvents(const std::vector<analysis::Event> &events) {
 
 std::vector<analysis::Event>
 CasesPage::eventsFromArgs(const QVariantList &list) {
-  std::vector<analysis::Event> out;
-  for (const QVariant &v : list) {
-    const QVariantMap m = v.toMap();
-    QDateTime t = m.value(QStringLiteral("time")).toDateTime();
-    if (!t.isValid()) // also an ISO text
-      t = QDateTime::fromString(m.value(QStringLiteral("time")).toString(),
-                                Qt::ISODateWithMs);
-    if (!t.isValid())
-      continue;
-    analysis::Event e;
-    e.epoch = double(t.toUTC().toMSecsSinceEpoch()) / 1000.0;
-    e.lat = m.value(QStringLiteral("lat")).toDouble();
-    e.lon = m.value(QStringLiteral("lon")).toDouble();
-    e.depthKm = m.value(QStringLiteral("depth")).toDouble();
-    e.mag = m.value(QStringLiteral("m")).toDouble();
-    e.place = m.value(QStringLiteral("place")).toString();
-    e.id = m.value(QStringLiteral("id")).toString();
-    out.push_back(e);
-  }
-  return out;
+  return api::CasesService::eventsFromArgs(list);
 }
 
 void CasesPage::addReference() {
   ReferenceDateDialog dialog(ctx_.study->study(), this);
   if (dialog.exec() != QDialog::Accepted || !dialog.result())
     return;
-  Case c = *dialog.result();
-  QString id;
-  if (!apply([&](Study &s) {
-        c.id = s.freeCaseId(c.name);
-        id = c.id;
-        s.cases << c;
-      }))
+  api::Error e;
+  const QString id = cases().addReference(dialog.draft(), dialog.ticked(), &e);
+  if (id.isEmpty()) {
+    failed(e);
     return;
-  for (int i = 0; i < table_->rowCount(); ++i)
-    if (table_->item(i, 0)->data(Qt::UserRole).toString() == id)
-      table_->selectRow(i);
+  }
+  saved();
+  selectRows({id});
 }
 
-bool CasesPage::addCases(const QList<Case> &cases) {
-  if (cases.isEmpty() || !ctx_.study->isOpen())
-    return false;
-  QStringList ids, replaced;
-  const auto edit = [&](Study &s) {
-    ids.clear();
-    replaced.clear();
-    for (Case c : cases) {
-      Case *old = nullptr;
-      for (Case &x : s.cases)
-        if (!c.id.isEmpty() && x.id == c.id)
-          old = &x;
-      if (old) {
-        // The same case with a new name, span and stations: its folder,
-        // its zone and what its stations knew (their own folders) stay.
-        for (study::StationRef &st : c.stations)
-          for (const study::StationRef &was : old->stations)
-            if (was.code == st.code)
-              st.dataDir = was.dataDir;
-        old->name = c.name;
-        old->spanDays = c.spanDays;
-        old->stations = c.stations;
-        replaced << old->id;
-        ids << old->id;
-      } else {
-        c.id = s.freeCaseId(c.name);
-        ids << c.id;
-        s.cases << c;
-      }
-    }
-  };
-  Study after = ctx_.study->study();
-  edit(after);
-  int stale = 0;
-  for (const QString &id : std::as_const(replaced))
-    stale += runsMadeStale(ctx_.study->study(), after, id);
-  if (stale > 0 &&
-      !confirm(this, tr("Replace the cases"),
-               tr("Replacing makes %n finished run(s) of these cases stale; "
-                  "they would have to be run again. Replace them anyway?",
-                  nullptr, stale)))
-    return false;
-  if (!apply(edit))
-    return false;
-  // The new ones selected, the last of them shown.
+void CasesPage::selectRows(const QStringList &ids) {
   table_->clearSelection();
   for (int row = 0; row < table_->rowCount(); ++row)
     if (ids.contains(table_->item(row, 0)->data(Qt::UserRole).toString())) {
@@ -1773,17 +1643,27 @@ bool CasesPage::addCases(const QList<Case> &cases) {
           QItemSelectionModel::Select | QItemSelectionModel::Rows);
       table_->scrollToItem(table_->item(row, 0));
     }
-  return true;
 }
 
-int CasesPage::staleAfter(const std::function<void(Study &)> &edit,
-                          const QStringList &ids) const {
-  Study after = ctx_.study->study();
-  edit(after);
-  int stale = 0;
-  for (const QString &id : ids)
-    stale += runsMadeStale(ctx_.study->study(), after, id);
-  return stale;
+bool CasesPage::addCases(const QList<Case> &list) {
+  if (list.isEmpty() || !ctx_.study->isOpen())
+    return false;
+  QStringList ids;
+  if (!withStale(
+          [&](bool allow, api::Error *e) {
+            return cases().add(list, allow, &ids, e);
+          },
+          tr("Replace the cases"),
+          [this](int n) {
+            return tr("Replacing makes %n finished run(s) of these cases "
+                      "stale; they would have to be run again. Replace them "
+                      "anyway?",
+                      nullptr, n);
+          }))
+    return false;
+  // The new ones selected, the last of them shown.
+  selectRows(ids);
+  return true;
 }
 
 void CasesPage::removeCase() {
@@ -1792,26 +1672,8 @@ void CasesPage::removeCase() {
   const QStringList ids = selectedIds();
   if (ids.isEmpty())
     return;
-  const Study &now = ctx_.study->study();
   QStringList names;
-  int finished = 0;
-  for (const QString &id : ids) {
-    const Case *c = now.findCase(id);
-    if (!c)
-      continue;
-    names << c->name;
-    QStringList rows;
-    for (const study::StationRef &st : c->stations)
-      rows << st.code;
-    if (rows.isEmpty())
-      rows << QString();
-    for (const study::Recipe &r : now.recipes)
-      for (const QString &station : std::as_const(rows))
-        finished += study::cellOf(now, *c, station, r).state ==
-                            study::CellState::Done
-                        ? 1
-                        : 0;
-  }
+  const int finished = cases().finishedRuns(ids, &names);
   if (!confirm(this, tr("Remove cases"),
                tr("Remove %1 from the study?").arg(names.join(QStringLiteral(", "))) +
                    QStringLiteral("\n\n") +
@@ -1824,15 +1686,12 @@ void CasesPage::removeCase() {
                    tr("Until the application is closed, More ▸ Put back "
                       "brings a removed case back with its runs.")))
     return;
-  QList<Removed> gone;
-  for (int i = 0; i < int(now.cases.size()); ++i)
-    if (ids.contains(now.cases[i].id))
-      gone.prepend(Removed{now.cases[i], i});
-  if (!apply([&ids](Study &s) {
-        s.cases.removeIf([&ids](const Case &x) { return ids.contains(x.id); });
-      }))
+  api::Error e;
+  if (!cases().remove(ids, &e)) {
+    failed(e);
     return;
-  removed_ = gone + removed_;
+  }
+  saved();
   showBanner(tr("Removed: %1. To bring a case back with its runs: More ▸ "
                 "Put back.")
                  .arg(names.join(QStringLiteral(", "))));
@@ -1840,27 +1699,22 @@ void CasesPage::removeCase() {
 
 QStringList CasesPage::removedCases() const {
   QStringList names;
-  for (const Removed &r : removed_)
+  for (const api::CasesRemoved &r : cases().removed())
     names << r.c.name;
   return names;
 }
 
 bool CasesPage::restoreRemoved(int index) {
-  if (index < 0 || index >= int(removed_.size()) || !ctx_.study->isOpen())
+  if (!ctx_.study->isOpen())
     return false;
-  const Removed back = removed_[index];
   QString id;
-  if (!apply([&](Study &s) {
-        Case c = back.c;
-        // Its own id again, so its folder and runs are its own again; only
-        // when another case took the id meanwhile does it get a new one.
-        if (s.findCase(c.id))
-          c.id = s.freeCaseId(c.name);
-        id = c.id;
-        s.cases.insert(qBound(0, back.position, int(s.cases.size())), c);
-      }))
+  api::Error e;
+  if (!cases().restore(index, &id, &e)) {
+    if (e.code != QLatin1String("notFound"))
+      failed(e);
     return false;
-  removed_.removeAt(index);
+  }
+  saved();
   showBanner(QString());
   for (int row = 0; row < table_->rowCount(); ++row)
     if (table_->item(row, 0)->data(Qt::UserRole).toString() == id)
@@ -1871,75 +1725,45 @@ bool CasesPage::restoreRemoved(int index) {
 bool CasesPage::setSpanOf(const QStringList &ids, int days) {
   if (ids.isEmpty() || days < 1 || !ctx_.study->isOpen())
     return false;
-  const auto edit = [&](Study &s) {
-    for (Case &c : s.cases)
-      if (ids.contains(c.id))
-        c.spanDays = days;
-  };
-  const int stale = staleAfter(edit, ids);
-  if (stale > 0 &&
-      !confirm(this, tr("Change the span"),
-               tr("This change makes %n finished run(s) of the selected "
+  return withStale(
+      [&](bool allow, api::Error *e) {
+        return cases().setSpan(ids, days, allow, e);
+      },
+      tr("Change the span"),
+      [this](int n) {
+        return tr("This change makes %n finished run(s) of the selected "
                   "cases stale; they would have to be run again. Change it "
                   "anyway?",
-                  nullptr, stale)))
-    return false;
-  return apply(edit);
+                  nullptr, n);
+      });
 }
 
 bool CasesPage::applyStationRule(const QStringList &ids, int n, double km) {
   if (ids.isEmpty() || !ctx_.study->isOpen())
     return false;
-  const std::vector<analysis::Station> list = stationList();
-  const auto edit = [&](Study &s) {
-    for (Case &c : s.cases) {
-      if (!ids.contains(c.id))
-        continue;
-      const QList<study::StationRef> near =
-          study::nearestStations(list, c.lat, c.lon, km);
-      const QStringList keep =
-          stationsToStartWith(s, near, c.spanStart(), c.time, n);
-      QList<study::StationRef> next;
-      for (study::StationRef st : near) {
-        if (!keep.contains(st.code))
-          continue;
-        for (const study::StationRef &was : std::as_const(c.stations))
-          if (was.code == st.code)
-            st.dataDir = was.dataDir;
-        next << st;
-      }
-      c.stations = next;
-    }
-  };
-  const int stale = staleAfter(edit, ids);
-  if (stale > 0 &&
-      !confirm(this, tr("Change the stations"),
-               tr("This change makes %n finished run(s) of the selected "
+  return withStale(
+      [&](bool allow, api::Error *e) {
+        return cases().applyStationRule(ids, n, km, allow, e);
+      },
+      tr("Change the stations"),
+      [this](int count) {
+        return tr("This change makes %n finished run(s) of the selected "
                   "cases stale; they would have to be run again. Change it "
                   "anyway?",
-                  nullptr, stale)))
-    return false;
-  return apply(edit);
+                  nullptr, count);
+      });
 }
 
 QString CasesPage::duplicateCase(const QString &id) {
-  const Case *src =
-      ctx_.study->isOpen() ? ctx_.study->study().findCase(id) : nullptr;
-  if (!src)
+  if (!ctx_.study->isOpen() || !ctx_.study->study().findCase(id))
     return {};
-  Case copy = *src;
-  copy.name = tr("%1 (copy)").arg(src->name);
-  QString newId;
-  if (!apply([&](Study &s) {
-        copy.id = s.freeCaseId(copy.name);
-        newId = copy.id;
-        int at = int(s.cases.size());
-        for (int i = 0; i < int(s.cases.size()); ++i)
-          if (s.cases[i].id == id)
-            at = i + 1;
-        s.cases.insert(at, copy);
-      }))
+  api::Error e;
+  const QString newId = cases().duplicate(id, &e);
+  if (newId.isEmpty()) {
+    failed(e);
     return {};
+  }
+  saved();
   for (int row = 0; row < table_->rowCount(); ++row)
     if (table_->item(row, 0)->data(Qt::UserRole).toString() == newId)
       table_->selectRow(row);
@@ -1947,43 +1771,29 @@ QString CasesPage::duplicateCase(const QString &id) {
 }
 
 void CasesPage::tickNearest() {
-  const Case *c = ctx_.study->isOpen()
-                      ? ctx_.study->study().findCase(currentId())
-                      : nullptr;
-  if (!c)
+  const QString id = currentId();
+  if (id.isEmpty() || !ctx_.study->isOpen())
     return;
-  // The nearest three with data in the span, among those not ticked yet.
-  QList<study::StationRef> open;
-  QList<study::StationRef> byDistance = candidates_;
-  std::stable_sort(byDistance.begin(), byDistance.end(),
-                   [](const study::StationRef &a, const study::StationRef &b) {
-                     return a.distanceKm < b.distanceKm;
-                   });
-  for (const study::StationRef &st : std::as_const(byDistance))
-    if (std::none_of(c->stations.begin(), c->stations.end(),
-                     [&st](const study::StationRef &x) {
-                       return x.code == st.code;
-                     }))
-      open << st;
-  QStringList add;
-  for (const study::StationRef &st : std::as_const(open))
-    if (add.size() < 3 &&
-        hasWaveformsIn(ctx_.study->study(), st, c->spanStart(), c->time))
-      add << st.code;
-  if (add.isEmpty()) {
-    showBanner(tr("No further station near this case has waveforms in its "
-                  "span. Get the data first (Next: get waveforms), or add "
-                  "the folder under Waveforms…."));
+  api::Error first;
+  if (!cases().tickNearest(id, false, &first) &&
+      first.code == QLatin1String("cases.noStationWithData")) {
+    showBanner(first.message);
     return;
   }
-  {
-    const QSignalBlocker block(stationTable_);
-    for (int i = 0; i < stationTable_->rowCount(); ++i)
-      if (QTableWidgetItem *use = stationTable_->item(i, 0))
-        if (add.contains(use->data(Qt::UserRole).toString()))
-          use->setCheckState(Qt::Checked);
+  if (first.code.isEmpty()) {
+    saved();
+    return;
   }
-  saveCase();
+  withStale([&](bool allow,
+                api::Error *e) { return cases().tickNearest(id, allow, e); },
+            tr("Change the case"),
+            [this](int n) {
+              return tr("This change makes %n finished run(s) of this case "
+                        "stale; they would have to be run again. Change it "
+                        "anyway?",
+                        nullptr, n);
+            });
+  showCase();
 }
 
 void CasesPage::untickAll() {
@@ -2065,9 +1875,10 @@ void CasesPage::fillMenu(QMenu *menu) {
   connect(disk, &QAction::triggered, this,
           [this] { showStudyOnDisk(ctx_, this); });
   QMenu *back = menu->addMenu(tr("Put back a removed case"));
-  back->setEnabled(!removed_.isEmpty());
-  for (int i = 0; i < int(removed_.size()); ++i) {
-    QAction *a = back->addAction(removed_[i].c.name);
+  const QList<api::CasesRemoved> &removed = cases().removed();
+  back->setEnabled(!removed.isEmpty());
+  for (int i = 0; i < int(removed.size()); ++i) {
+    QAction *a = back->addAction(removed[i].c.name);
     connect(a, &QAction::triggered, this, [this, i] { restoreRemoved(i); });
   }
 }
@@ -2140,37 +1951,37 @@ void CasesPage::handleDrop(const QStringList &paths) {
       other << fi.fileName();
   }
   QStringList said;
+  const auto problem = [this](const api::Error &e) { failed(e); };
   if (!catalogs.isEmpty()) {
     const QString path = catalogs.first();
-    const double offset = ctx_.study->study().catalogUtcOffsetHours;
-    study::CatalogSummary cs;
-    try {
-      cs = study::catalogSummary(path, offset);
-    } catch (const std::exception &) {
-      cs.ok = false;
-    }
+    const api::CasesCatalogFacts cs = api::CasesService::catalogFacts(
+        path, ctx_.study->study().catalogUtcOffsetHours);
     if (!cs.ok || cs.events == 0) {
       said << tr("⚠ %1 could not be read as an earthquake catalog (an AFAD "
                  "export as CSV, plain or .gz).")
                   .arg(QFileInfo(path).fileName());
-    } else if (confirm(
-                   this, tr("Earthquake catalog"),
-                   tr("Use %1 as this study's earthquake catalog?")
-                           .arg(QFileInfo(path).fileName()) +
-                       QStringLiteral("\n\n") +
-                       tr("%1 events, %2 to %3, magnitudes from about %4.")
-                           .arg(cs.events)
-                           .arg(cs.first.toString(Qt::ISODate),
-                                cs.last.toString(Qt::ISODate))
-                           .arg(cs.floor, 0, 'f', 1) +
-                       (cs.floor > defaults::kSparseCatalogMag
-                            ? QLatin1Char(' ') +
-                                  tr("That is sparse: enough to choose "
-                                     "cases, not for the indicators or the "
-                                     "calibration of the features.")
-                            : QString()))) {
-      if (apply([&path](Study &s) { s.catalog = s.stored(path); }))
+    } else if (confirm(this, tr("Earthquake catalog"),
+                       tr("Use %1 as this study's earthquake catalog?")
+                               .arg(QFileInfo(path).fileName()) +
+                           QStringLiteral("\n\n") +
+                           tr("%1 events, %2 to %3, magnitudes from about %4.")
+                               .arg(cs.events)
+                               .arg(cs.first.toString(Qt::ISODate),
+                                    cs.last.toString(Qt::ISODate))
+                               .arg(cs.floor, 0, 'f', 1) +
+                           (cs.sparse
+                                ? QLatin1Char(' ') +
+                                      tr("That is sparse: enough to choose "
+                                         "cases, not for the indicators or the "
+                                         "calibration of the features.")
+                                : QString()))) {
+      api::Error e;
+      if (cases().setCatalog(path, &e)) {
+        saved();
         said << tr("The catalog is now %1.").arg(QFileInfo(path).fileName());
+      } else {
+        problem(e);
+      }
     }
   }
   if (!folders.isEmpty() &&
@@ -2180,40 +1991,46 @@ void CasesPage::handleDrop(const QStringList &paths) {
                  nullptr, int(folders.size())) +
                   QStringLiteral("\n\n") + folders.join(QLatin1Char('\n')))) {
     Study::RootsAdded added;
-    if (apply([&](Study &s) { added = s.addWaveRoots(folders); }))
+    api::Error e;
+    if (cases().addWaveRoots(folders, &added, &e)) {
+      saved();
       said << (added.added.isEmpty()
                    ? tr("The study already lists those folders.")
                    : tr("%n waveform folder(s) added; they are being read.",
                         nullptr, int(added.added.size())));
+    } else {
+      problem(e);
+    }
   }
   for (const QString &path : std::as_const(xml)) {
+    QList<study::ExtraStation> read;
     try {
-      const QList<study::ExtraStation> read = study::readStationXml(path);
-      if (read.isEmpty()) {
-        said << tr("⚠ %1 names no station with coordinates.")
-                    .arg(QFileInfo(path).fileName());
-        continue;
-      }
-      if (!confirm(this, tr("Station coordinates"),
-                   tr("Take the coordinates of the %n station(s) in %1 into "
-                      "this study? Stations the built-in list does not have "
-                      "can then be ticked for a case.",
-                      nullptr, int(read.size()))
-                       .arg(QFileInfo(path).fileName())))
-        continue;
-      if (apply([&read](Study &s) {
-            for (const study::ExtraStation &e : read) {
-              s.extraStations.removeIf([&e](const study::ExtraStation &x) {
-                return x.code == e.code;
-              });
-              s.extraStations << e;
-            }
-          }))
-        said << tr("%n station(s) now have coordinates from %1.", nullptr,
-                   int(read.size()))
-                    .arg(QFileInfo(path).fileName());
+      read = study::readStationXml(path);
     } catch (const std::exception &e) {
       said << QStringLiteral("⚠ ") + QString::fromUtf8(e.what());
+      continue;
+    }
+    if (read.isEmpty()) {
+      said << tr("⚠ %1 names no station with coordinates.")
+                  .arg(QFileInfo(path).fileName());
+      continue;
+    }
+    if (!confirm(this, tr("Station coordinates"),
+                 tr("Take the coordinates of the %n station(s) in %1 into "
+                    "this study? Stations the built-in list does not have "
+                    "can then be ticked for a case.",
+                    nullptr, int(read.size()))
+                     .arg(QFileInfo(path).fileName())))
+      continue;
+    int taken = 0, count = 0;
+    api::Error e;
+    if (cases().addStationXml(path, false, &taken, &count, &e)) {
+      saved();
+      said << tr("%n station(s) now have coordinates from %1.", nullptr,
+                 int(read.size()))
+                  .arg(QFileInfo(path).fileName());
+    } else {
+      problem(e);
     }
   }
   if (!other.isEmpty())
@@ -2230,7 +2047,11 @@ void CasesPage::chooseCatalog() {
       ctx_.study->study().dir);
   if (path.isEmpty())
     return;
-  apply([&path](Study &s) { s.catalog = s.stored(path); });
+  api::Error e;
+  if (cases().setCatalog(path, &e))
+    saved();
+  else
+    failed(e);
 }
 
 void CasesPage::offsetChosen(int index) {
@@ -2247,58 +2068,37 @@ void CasesPage::offsetChosen(int index) {
       return;
     }
   }
-  const double old = now.catalogUtcOffsetHours;
-  if (hours == old) {
+  if (hours == now.catalogUtcOffsetHours) {
     refresh();
     return;
   }
-  int quakes = 0;
-  for (const Case &c : now.cases)
-    quakes += c.reference ? 0 : 1;
-  // With cases in the study, their times were read with the old offset:
-  // they are taken from the catalog again so they stay the same events.
-  QHash<QString, QDateTime> times;
   int lost = 0;
-  if (quakes > 0) {
+  api::Error e;
+  bool ok = cases().setUtcOffset(hours, false, &lost, &e);
+  if (!ok && e.code == QLatin1String("cases.inputs.shiftsCases")) {
+    // With cases in the study, their times were read with the old offset:
+    // they are taken from the catalog again so they stay the same events.
+    const int quakes = e.details.value(QStringLiteral("cases")).toInt();
+    const double shift = e.details.value(QStringLiteral("hours")).toDouble();
     if (!confirm(this, tr("Catalog time"),
                  tr("The times of the %n earthquake case(s) were read from "
                     "the catalog with the old setting. They are read again "
                     "with the new one, which moves them by %1 hours and "
                     "makes their finished runs stale. Change it?",
                     nullptr, quakes)
-                     .arg(old - hours))) {
+                     .arg(shift))) {
       refresh();
       return;
     }
-    try {
-      const std::vector<analysis::Event> events =
-          analysis::loadEvents(now.catalogPath(), hours);
-      for (const Case &c : now.cases) {
-        if (c.reference)
-          continue;
-        const double want = double(c.time.toSecsSinceEpoch()) +
-                            (old - hours) * 3600.0;
-        const analysis::Event *hit = nullptr;
-        for (const analysis::Event &e : events)
-          if (std::abs(e.epoch - want) < 2.0 &&
-              std::abs(e.lat - c.lat) < 1e-3 && std::abs(e.lon - c.lon) < 1e-3)
-            hit = &e;
-        if (hit)
-          times.insert(c.id, study::caseFromEvent(*hit).time);
-        else
-          ++lost;
-      }
-    } catch (const std::exception &) {
-      lost = quakes; // no catalog to read them from
-    }
+    e = {};
+    ok = cases().setUtcOffset(hours, true, &lost, &e);
   }
-  if (apply([&](Study &s) {
-        s.catalogUtcOffsetHours = hours;
-        for (Case &c : s.cases)
-          if (times.contains(c.id))
-            c.time = times.value(c.id);
-      }) &&
-      lost > 0)
+  if (!ok) {
+    failed(e);
+    return;
+  }
+  saved();
+  if (lost > 0)
     showBanner(tr("⚠ %n earthquake case(s) were not found in the catalog "
                   "at the shifted time and keep the time they had. Check "
                   "them against the catalog.",
@@ -2306,7 +2106,7 @@ void CasesPage::offsetChosen(int index) {
 }
 
 void CasesPage::openWaveforms() {
-  WaveformsDialog dialog(ctx_, scan_, this);
+  WaveformsDialog dialog(ctx_, this);
   dialog.exec();
   updateWaveSummary();
   showCase();
@@ -2317,7 +2117,7 @@ void CasesPage::openWaveforms() {
 }
 
 void CasesPage::openSetup() {
-  StudySetupDialog dialog(ctx_.study, this);
+  StudySetupDialog dialog(ctx_.api, this);
   dialog.exec();
 }
 
@@ -2337,40 +2137,14 @@ void CasesPage::getCatalog() {
 }
 
 void CasesPage::updateBuiltIn() {
-  QPointer<CasesPage> self(this);
-  Job *job = ctx_.jobs->add(new TaskJob(
-      tr("catalog refresh"), QStringLiteral("tdvms"),
-      tr("stations from the portal, M5+ events from USGS"),
-      [](TaskContext &t) -> int {
-        try {
-          auto http = tdvms::makeQtHttp();
-          const auto [stations, events] = tdvms::refreshCatalogs(*http);
-          t.log(QStringLiteral("%1: %2; %3: %4")
-                    .arg(tdvms::stationsPath())
-                    .arg(stations)
-                    .arg(tdvms::eventsPath())
-                    .arg(events));
-          return 0;
-        } catch (const std::exception &e) {
-          t.log(QString::fromUtf8(e.what()));
-          return 1;
-        }
-      }));
+  api::Error e;
+  Job *job = cases().refreshBuiltIn(&e);
+  if (!job) {
+    failed(e);
+    return;
+  }
+  refreshJob_ = job->id();
   catalogUpdate_->setEnabled(false);
-  connect(job, &Job::stateChanged, this, [self, job] {
-    const Job::State st = job->state();
-    if (!self || st == Job::State::Running || st == Job::State::Queued)
-      return;
-    self->catalogUpdate_->setEnabled(true);
-    if (st == Job::State::Done) {
-      self->showBanner(QString());
-      self->refresh();
-    } else {
-      self->showBanner(tr("⚠ The built-in lists could not be updated: %1")
-                           .arg(job->log().isEmpty() ? QString()
-                                                     : job->log().last()));
-    }
-  });
 }
 
 void CasesPage::chooseStationFolder() {
@@ -2384,13 +2158,11 @@ void CasesPage::chooseStationFolder() {
       ctx_.study->study().dir);
   if (path.isEmpty())
     return;
-  apply([&](Study &s) {
-    for (Case &c : s.cases)
-      if (c.id == id)
-        for (study::StationRef &st : c.stations)
-          if (st.code == code)
-            st.dataDir = s.stored(path);
-  });
+  api::Error e;
+  if (cases().setStationFolder(id, code, path, &e))
+    saved();
+  else
+    failed(e);
 }
 
 void CasesPage::clearStationFolder() {
@@ -2398,124 +2170,32 @@ void CasesPage::clearStationFolder() {
   const QString code = selectedStation();
   if (id.isEmpty() || code.isEmpty())
     return;
-  apply([&](Study &s) {
-    for (Case &c : s.cases)
-      if (c.id == id)
-        for (study::StationRef &st : c.stations)
-          if (st.code == code)
-            st.dataDir.clear();
-  });
+  api::Error e;
+  if (cases().setStationFolder(id, code, QString(), &e))
+    saved();
+  else
+    failed(e);
 }
 
 void CasesPage::getWaveforms() {
-  const Case *c = ctx_.study->study().findCase(currentId());
-  if (!c || !ctx_.nav)
+  const QString id = currentId();
+  if (id.isEmpty() || !ctx_.nav)
     return;
-  // What the Data page needs to plan the downloads: see DEVELOPING.
-  QStringList codes;
-  for (const study::StationRef &st : c->stations)
-    codes << st.code;
-  QVariantMap args;
-  args.insert(QStringLiteral("stations"), codes);
-  args.insert(QStringLiteral("start"),
-              c->spanStart().toUTC().toString(Qt::ISODate));
-  args.insert(QStringLiteral("end"), c->time.toUTC().toString(Qt::ISODate));
-  args.insert(QStringLiteral("case"), c->name);
-  args.insert(QStringLiteral("cases"), QStringList{c->name});
-  args.insert(QStringLiteral("requests"),
-              QVariantList{QVariantMap{
-                  {QStringLiteral("case"), c->name},
-                  {QStringLiteral("stations"), codes},
-                  {QStringLiteral("start"),
-                   c->spanStart().toUTC().toString(Qt::ISODate)},
-                  {QStringLiteral("end"),
-                   c->time.toUTC().toString(Qt::ISODate)}}});
-  // Where the case is, for the Data page's map.
-  args.insert(QStringLiteral("lat"), c->lat);
-  args.insert(QStringLiteral("lon"), c->lon);
-  args.insert(QStringLiteral("zone_km"),
-              c->zone.kind == study::Zone::Kind::Circle ? c->zone.radiusKm
-                                                        : 0.0);
-  // The network, where the waveform folders already show it.
-  for (const study::WaveStation &w :
-       study::WaveIndex::shared(ctx_.study->study().dir)->stations())
-    if (codes.contains(w.code) && !w.network.isEmpty()) {
-      args.insert(QStringLiteral("network"), w.network);
-      break;
-    }
-  ctx_.nav->show(QStringLiteral("tdvms"), args);
+  getWaveformsFor({id});
 }
 
 void CasesPage::getWaveformsFor(const QStringList &ids) {
   if (!ctx_.nav || !ctx_.study->isOpen())
     return;
-  const Study &s = ctx_.study->study();
-  // One case: exactly what its own button sends.
-  if (ids.size() == 1 && ids.first() == currentId()) {
-    getWaveforms();
+  // What the Data page needs to plan the downloads: see DEVELOPING.
+  api::Error e;
+  const QJsonObject args = cases().waveformRequest(ids, &e);
+  if (args.isEmpty()) {
+    if (e.code == QLatin1String("cases.noStations"))
+      showBanner(e.message);
     return;
   }
-  QStringList codes, names;
-  QDateTime start, end;
-  QVariantList requests; // what each case needs: its stations over its span
-  const Case *only = nullptr;
-  for (const QString &id : ids) {
-    const Case *c = s.findCase(id);
-    if (!c)
-      continue;
-    only = names.isEmpty() ? c : nullptr;
-    names << c->name;
-    QStringList own;
-    for (const study::StationRef &st : c->stations) {
-      own << st.code;
-      if (!codes.contains(st.code))
-        codes << st.code;
-    }
-    if (!own.isEmpty())
-      requests << QVariantMap{
-          {QStringLiteral("case"), c->name},
-          {QStringLiteral("stations"), own},
-          {QStringLiteral("start"),
-           c->spanStart().toUTC().toString(Qt::ISODate)},
-          {QStringLiteral("end"), c->time.toUTC().toString(Qt::ISODate)}};
-    if (!start.isValid() || c->spanStart() < start)
-      start = c->spanStart();
-    if (!end.isValid() || c->time > end)
-      end = c->time;
-  }
-  if (names.isEmpty())
-    return;
-  if (codes.isEmpty()) {
-    showBanner(tr("The selected cases have no ticked station to get "
-                  "waveforms for."));
-    return;
-  }
-  // The union of their stations over the period from the earliest span
-  // start to the latest event: see DEVELOPING for the keys.
-  QVariantMap args;
-  args.insert(QStringLiteral("stations"), codes);
-  args.insert(QStringLiteral("start"), start.toUTC().toString(Qt::ISODate));
-  args.insert(QStringLiteral("end"), end.toUTC().toString(Qt::ISODate));
-  args.insert(QStringLiteral("case"), names.join(QStringLiteral(", ")));
-  args.insert(QStringLiteral("cases"), names);
-  // The whole period above is only the frame: each station is wanted for
-  // the spans of the cases that tick it, no more.
-  args.insert(QStringLiteral("requests"), requests);
-  if (only) {
-    args.insert(QStringLiteral("lat"), only->lat);
-    args.insert(QStringLiteral("lon"), only->lon);
-    args.insert(QStringLiteral("zone_km"),
-                only->zone.kind == study::Zone::Kind::Circle
-                    ? only->zone.radiusKm
-                    : 0.0);
-  }
-  for (const study::WaveStation &w :
-       study::WaveIndex::shared(s.dir)->stations())
-    if (codes.contains(w.code) && !w.network.isEmpty()) {
-      args.insert(QStringLiteral("network"), w.network);
-      break;
-    }
-  ctx_.nav->show(QStringLiteral("tdvms"), args);
+  ctx_.nav->show(QStringLiteral("tdvms"), argOf(args).toMap());
 }
 
 } // namespace skg

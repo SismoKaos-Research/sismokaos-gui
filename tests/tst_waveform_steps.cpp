@@ -22,13 +22,14 @@
 
 #include <memory>
 
+#include "api/backend.h"
+#include "core/card.h"
 #include "core/module.h"
 #include "core/theme.h"
 #include "fx/config.h"
 #include "jobs/jobmodel.h"
 #include "modules/features/configpane.h"
 #include "modules/features/featuresmodule.h"
-#include "core/card.h"
 #include "modules/features/previewpane.h"
 #include "modules/study/casedialogs.h"
 #include "modules/study/casespage.h"
@@ -102,6 +103,7 @@ private:
   std::unique_ptr<JobModel> jobs_;
   std::unique_ptr<ToolRegistry> tools_;
   std::unique_ptr<StudyStore> store_;
+  std::unique_ptr<api::Backend> api_;
   std::unique_ptr<Navigator> nav_;
   ActiveCase *active_ = nullptr;
   AppContext ctx_;
@@ -130,8 +132,11 @@ void TstWaveformSteps::init() {
   store_ = std::make_unique<StudyStore>(settings_.get());
   active_ = new ActiveCase(store_.get());
   nav_ = std::make_unique<Navigator>();
+  api_ = std::make_unique<api::Backend>(
+      api::Backend::Parts{settings_.get(), jobs_.get(), store_.get(), active_});
   ctx_ = AppContext{jobs_.get(), tools_.get(), settings_.get(), theme_.get(),
                     store_.get(), nav_.get(), nullptr, active_};
+  ctx_.api = api_.get();
   const QString folder = dir_.filePath(QStringLiteral("study%1").arg(++studies_));
   QVERIFY(store_->create(folder, QStringLiteral("Steps")));
   QVERIFY(QFile::copy(QStringLiteral(SKG_TEST_DATA "/cbi/synthetic_catalog.csv"),
@@ -148,6 +153,7 @@ void TstWaveformSteps::init() {
 
 void TstWaveformSteps::cleanup() {
   CasesPage::runDialog = [](QDialog *d) { return d->exec(); };
+  api_.reset();
   store_.reset(); // takes the active case with it
   active_ = nullptr;
 }

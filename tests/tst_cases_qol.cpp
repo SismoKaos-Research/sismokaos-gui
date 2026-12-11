@@ -34,6 +34,7 @@
 
 #include <memory>
 
+#include "api/backend.h"
 #include "core/defaults.h"
 #include "core/module.h"
 #include "core/theme.h"
@@ -138,6 +139,7 @@ struct Bench {
   QTemporaryDir dir;
   std::unique_ptr<QSettings> settings;
   std::unique_ptr<StudyStore> store;
+  std::unique_ptr<api::Backend> api;
   Navigator nav;
   AppContext ctx;
 
@@ -146,7 +148,10 @@ struct Bench {
     settings = std::make_unique<QSettings>(dir.filePath("s.ini"),
                                            QSettings::IniFormat);
     store = std::make_unique<StudyStore>(settings.get());
+    api = std::make_unique<api::Backend>(
+        api::Backend::Parts{settings.get(), jobs, store.get(), nullptr});
     ctx = AppContext{jobs, tools, settings.get(), theme, store.get(), &nav};
+    ctx.api = api.get();
     const QString folder = dir.filePath("study");
     if (!store->create(folder, QStringLiteral("Bench")))
       qFatal("the bench study could not be made");

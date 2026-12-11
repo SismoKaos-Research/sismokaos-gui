@@ -20,6 +20,7 @@
 #include <QtTest>
 #include <memory>
 
+#include "api/backend.h"
 #include "core/module.h"
 #include "core/theme.h"
 #include "jobs/jobmodel.h"
@@ -101,6 +102,7 @@ private:
   std::unique_ptr<JobModel> jobs_;
   std::unique_ptr<ToolRegistry> tools_;
   std::unique_ptr<StudyStore> store_;
+  std::unique_ptr<api::Backend> api_;
   std::unique_ptr<Navigator> nav_;
   AppContext ctx_;
 };
@@ -115,13 +117,17 @@ void TstGuided::init() {
   jobs_ = std::make_unique<JobModel>();
   tools_ = std::make_unique<ToolRegistry>(settings_.get());
   store_ = std::make_unique<StudyStore>(settings_.get());
+  api_ = std::make_unique<api::Backend>(
+      api::Backend::Parts{settings_.get(), jobs_.get(), store_.get(), nullptr});
   nav_ = std::make_unique<Navigator>();
   ctx_ = AppContext{jobs_.get(), tools_.get(), settings_.get(), theme_.get(),
                     store_.get(), nav_.get()};
+  ctx_.api = api_.get();
 }
 
 void TstGuided::cleanup() {
   QTRY_COMPARE_WITH_TIMEOUT(jobs_->runningCount(), 0, 20000);
+  api_.reset();
   store_.reset();
   jobs_.reset();
 }
@@ -405,7 +411,7 @@ void TstGuided::movedInputsAreAskedForOnce() {
   }));
   // Nothing is missing: nobody is asked.
   int asked = 0;
-  QCOMPARE(StudySwitcher::locateMissing(nullptr, store_.get(),
+  QCOMPARE(StudySwitcher::locateMissing(nullptr, api_.get(),
                                         [&](const MissingInput &) {
                                           ++asked;
                                           return QString();
@@ -417,7 +423,7 @@ void TstGuided::movedInputsAreAskedForOnce() {
   QVERIFY(store_->open(dir_->filePath("far")));
   QCOMPARE(store_->study().missingInputs().size(), 3);
   // Skipped: each missing input is asked for once, and nothing changes.
-  QCOMPARE(StudySwitcher::locateMissing(nullptr, store_.get(),
+  QCOMPARE(StudySwitcher::locateMissing(nullptr, api_.get(),
                                         [&](const MissingInput &) {
                                           ++asked;
                                           return QString();
@@ -428,7 +434,7 @@ void TstGuided::movedInputsAreAskedForOnce() {
   // Answered: the first answer finds the other two as well.
   asked = 0;
   QCOMPARE(StudySwitcher::locateMissing(
-               nullptr, store_.get(),
+               nullptr, api_.get(),
                [&](const MissingInput &m) {
                  ++asked;
                  return m.kind == MissingInput::Kind::Catalog

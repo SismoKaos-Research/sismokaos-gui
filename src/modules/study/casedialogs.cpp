@@ -139,108 +139,6 @@ void attachCodeCompleter(QLineEdit *edit,
 
 } // namespace
 
-bool operatingIn(const study::StationRef &s, const QDateTime &from,
-                 const QDateTime &to) {
-  return tdvms::StationDates::shared().during(
-             s.code, from.toUTC().date(), to.toUTC().addSecs(-1).date()) !=
-         tdvms::Operating::None;
-}
-
-bool hasWaveformsOf(const study::Study &study, const study::StationRef &s) {
-  return study::hasWaveforms(study, s);
-}
-
-bool hasWaveformsIn(const study::Study &study, const study::StationRef &s,
-                    const QDateTime &from, const QDateTime &to) {
-  if (!study::hasWaveforms(study, s))
-    return false;
-  return !study::chooseWaveFiles(study, *study::WaveIndex::shared(study.dir), s,
-                                 from, to)
-              .files.isEmpty();
-}
-
-QString waveformNote(const study::Study &study, const study::StationRef &s,
-                     const QDateTime &from, const QDateTime &to) {
-  const int total = std::max(1, study::spanCalendarDays(from, to));
-  if (!s.dataDir.isEmpty()) {
-    const QString dir = study.resolved(s.dataDir);
-    return QDir(dir).exists()
-               ? QCoreApplication::translate("skg::AddFromCatalogDialog", "own folder: %1").arg(dir)
-               : QCoreApplication::translate("skg::AddFromCatalogDialog", "⚠ folder not found: %1")
-                     .arg(dir);
-  }
-  const auto index = study::WaveIndex::shared(study.dir);
-  if (index->hasStation(s.code)) {
-    bool approx = false, atLeast = false;
-    const int days = index->daysCovered(s.code, from, to, &approx, &atLeast);
-    const study::SpanData span = study::spanData(*index, s.code, from, to);
-    // The station has data, but none of it in the span: not the same as a
-    // station nothing is known of, and not one to run a case on.
-    if (days == 0 && !atLeast && span.first.isValid() &&
-        !hasWaveformsIn(study, s, from, to))
-      return QCoreApplication::translate(
-                 "skg::AddFromCatalogDialog",
-                 "⚠ data, but none in the span (it has %1 to %2)")
-          .arg(span.first.toString(Qt::ISODate),
-               span.last.toString(Qt::ISODate));
-    // Exact once the scan has read the station's files; "about" while some
-    // of the days are estimated from the periods in the file names; "at
-    // least" when some file's name says nothing about its period.
-    if (approx && !atLeast)
-      return QCoreApplication::translate(
-                 "skg::AddFromCatalogDialog",
-                 "about %1 of %2 days in span — exact scan running")
-          .arg(days)
-          .arg(total);
-    return approx ? QCoreApplication::translate(
-                        "skg::AddFromCatalogDialog", "found: at least %1 of %2 days in span "
-                             "(coverage not read yet)")
-                        .arg(days)
-                        .arg(total)
-                  : QCoreApplication::translate(
-                        "skg::AddFromCatalogDialog", "found: %1 of %2 days in span")
-                        .arg(days)
-                        .arg(total);
-  }
-  if (study::hasWaveforms(study, s))
-    return QCoreApplication::translate("skg::AddFromCatalogDialog", "folder found, not scanned yet");
-  // Nothing of it here. AFAD's dates can still say that nothing can be
-  // had: the station opened after the span, or closed before it.
-  const QString dates = tdvms::operatingNote(s.code, from.toUTC().date(),
-                                             to.toUTC().addSecs(-1).date());
-  const QString none =
-      QCoreApplication::translate("skg::AddFromCatalogDialog", "not found");
-  if (dates.isEmpty())
-    return none;
-  return (operatingIn(s, from, to) ? none + QStringLiteral(" — ")
-                                   : QStringLiteral("⚠ ")) +
-         dates;
-}
-
-QString waveformCell(const study::Study &study, const study::StationRef &s,
-                     const QDateTime &from, const QDateTime &to) {
-  QString text = waveformNote(study, s, from, to);
-  // Little of the span: usable, and marked.
-  if (s.dataDir.isEmpty() &&
-      study::spanData(*study::WaveIndex::shared(study.dir), s.code, from, to)
-          .thin())
-    text += QStringLiteral("  ") +
-            QCoreApplication::translate("skg::AddFromCatalogDialog",
-                                        "⚠ little of the span");
-  // One component, or two: Features cannot run on it (said here, where the
-  // station is ticked, not when a run stops).
-  QStringList channels;
-  if (s.dataDir.isEmpty() &&
-      !study::WaveIndex::shared(study.dir)->hasThreeComponents(s.code,
-                                                               &channels))
-    text += QStringLiteral("  ") +
-            QCoreApplication::translate("skg::AddFromCatalogDialog",
-                                        "⚠ only %1: no features without E, "
-                                        "N and Z")
-                .arg(channels.join(QStringLiteral(", ")));
-  return text;
-}
-
 void fillStationTable(QTableWidget *table,
                       const QList<study::StationRef> &stations,
                       const QStringList &ticked,
@@ -295,32 +193,6 @@ QList<study::StationRef> tickedStations(const QTableWidget *table,
   return out;
 }
 
-QStringList stationsWithWaveforms(const study::Study &study) {
-  QStringList codes;
-  for (const study::WaveStation &s :
-       study::WaveIndex::shared(study.dir)->stations())
-    if (!s.code.isEmpty() && !codes.contains(s.code))
-      codes << s.code;
-  codes.sort();
-  return codes;
-}
-
-QStringList stationsToStartWith(const study::Study &study,
-                                const QList<study::StationRef> &near,
-                                const QDateTime &from, const QDateTime &to,
-                                int n) {
-  QStringList keep;
-  for (const study::StationRef &s : near)
-    if (keep.size() < n && hasWaveformsIn(study, s, from, to))
-      keep << s.code;
-  if (keep.isEmpty())
-    for (const study::StationRef &s : near)
-      if (keep.size() < n && !hasWaveformsOf(study, s) &&
-          operatingIn(s, from, to))
-        keep << s.code;
-  return keep;
-}
-
 namespace {
 
 QDateTime utcOf(double epoch) {
@@ -361,23 +233,8 @@ AddFromCatalogDialog::AddFromCatalogDialog(const study::Study &study,
   events_ = given_ ? *events : study::pickingEvents(study);
   if (given_)
     limit_ = std::max(limit_, int(events_.size()));
-  try {
-    stations_ = study.stations();
-  } catch (const std::exception &) {
-    stations_.clear(); // the case can still be added, without stations
-  }
-  haveData_ = stationsWithWaveforms(study);
-  {
-    const auto index = study::WaveIndex::shared(study.dir);
-    const QDateTime any0(QDate(1970, 1, 1), QTime(0, 0), QTimeZone::UTC);
-    for (const analysis::Station &st : stations_)
-      if (haveData_.contains(st.code)) {
-        haveStations_.push_back(st);
-        const study::SpanData d =
-            study::spanData(*index, st.code, any0, any0.addDays(1));
-        haveRange_.insert(st.code, {d.first, d.last});
-      }
-  }
+  // The station list, and the stations the waveform folders hold.
+  pick_ = api::CasesPickContext::of(study);
 
   minMag_ = new QDoubleSpinBox(this);
   minMag_->setObjectName(QStringLiteral("minMag"));
@@ -425,12 +282,11 @@ AddFromCatalogDialog::AddFromCatalogDialog(const study::Study &study,
   maxDepth_->setSuffix(tr(" km"));
   covered_ = new QCheckBox(this);
   covered_->setObjectName(QStringLiteral("spanCovered"));
-  const bool estimated =
-      study::WaveIndex::shared(study.dir)->pendingCoverage() > 0;
+  const bool estimated = pick_.estimated;
   covered_->setText(estimated ? tr("only where my waveforms cover the span "
                                    "(estimated)")
                               : tr("only where my waveforms cover the span"));
-  covered_->setEnabled(!haveStations_.empty());
+  covered_->setEnabled(!pick_.haveStations.empty());
   auto *whenRow = new QHBoxLayout;
   whenRow->addWidget(ui::buddyLabel(tr("from"), from_, this));
   whenRow->addWidget(from_);
@@ -447,7 +303,7 @@ AddFromCatalogDialog::AddFromCatalogDialog(const study::Study &study,
   nearCodes_->setPlaceholderText(
       tr("only near station(s): codes separated by commas"));
   nearCodes_->setClearButtonEnabled(true);
-  attachCodeCompleter(nearCodes_, stations_);
+  attachCodeCompleter(nearCodes_, pick_.stations);
   nearKm_ = new QDoubleSpinBox(this);
   nearKm_->setObjectName(QStringLiteral("nearKm"));
   nearKm_->setRange(5, 1000);
@@ -462,9 +318,10 @@ AddFromCatalogDialog::AddFromCatalogDialog(const study::Study &study,
   mine_ = new QPushButton(tr("Stations I have data for"), this);
   mine_->setObjectName(QStringLiteral("nearMine"));
   mine_->setAutoDefault(false);
-  mine_->setEnabled(!haveData_.isEmpty());
-  connect(mine_, &QPushButton::clicked, this,
-          [this] { nearCodes_->setText(haveData_.join(QStringLiteral(", "))); });
+  mine_->setEnabled(!pick_.haveData.isEmpty());
+  connect(mine_, &QPushButton::clicked, this, [this] {
+    nearCodes_->setText(pick_.haveData.join(QStringLiteral(", ")));
+  });
   auto *nearRow = new QHBoxLayout;
   nearRow->addWidget(nearCodes_, 1);
   nearRow->addWidget(nearKm_);
@@ -633,7 +490,7 @@ AddFromCatalogDialog::AddFromCatalogDialog(const study::Study &study,
   ui::setHelp(maxDepth_, tr("Lists only earthquakes no deeper than this, in "
                             "km. At 0 the depth does not matter."));
   ui::setHelp(covered_,
-              haveStations_.empty()
+              pick_.haveStations.empty()
                   ? tr("Lists only earthquakes for which a station you have "
                        "waveforms of, within the station distance below, has "
                        "data in the span before the earthquake. No station "
@@ -646,14 +503,14 @@ AddFromCatalogDialog::AddFromCatalogDialog(const study::Study &study,
                        "waveform folders is still running, this goes by the "
                        "periods in the file names and says \"estimated\"."));
   mine_->setToolTip(ui::helpText(
-      haveData_.isEmpty()
+      pick_.haveData.isEmpty()
           ? tr("Fills the filter with the stations found in the study's "
                "waveform folders. None are known yet: add a waveform folder "
                "on the Cases page first.")
           : tr("Fills the filter with the %n station(s) found in the study's "
                "waveform folders, so only earthquakes you can study with the "
                "data you have are listed.",
-               nullptr, int(haveData_.size()))));
+               nullptr, int(pick_.haveData.size()))));
   ui::setHelp(nearCodes_,
               tr("Lists only earthquakes close to at least one of these "
                  "stations, e.g. the ones you have waveforms for. Type "
@@ -850,58 +707,61 @@ QList<int> AddFromCatalogDialog::chosenRows() const {
   return rows;
 }
 
-QString AddFromCatalogDialog::existingCase(const analysis::Event &e) const {
-  for (const study::Case &c : study_.cases)
-    if (!c.reference &&
-        std::abs(double(c.time.toSecsSinceEpoch()) - e.epoch) < 2.0 &&
-        std::abs(c.lat - e.lat) < 1e-3 && std::abs(c.lon - e.lon) < 1e-3)
-      return c.id;
-  return {};
+api::CasesPlanOptions AddFromCatalogDialog::options() const {
+  api::CasesPlanOptions o;
+  o.spanDays = span_->value();
+  o.nearestN = nearestN_->value();
+  o.stationKm = maxKm_->value();
+  o.nearKm = nearKm_->value();
+  o.filterStations = filterStations_;
+  o.duplicates = Duplicates(dup_->currentData().toInt());
+  o.given = given_;
+  o.builtIn = builtIn_;
+  return o;
 }
 
-QList<study::StationRef>
-AddFromCatalogDialog::stationsNear(const analysis::Event &e,
-                                   double *radiusOut) const {
-  double radius = maxKm_->value();
-  if (!filterStations_.empty())
-    radius = std::max(radius, nearKm_->value());
-  if (radiusOut)
-    *radiusOut = radius;
-  return study::nearestStations(stations_, e.lat, e.lon, radius,
-                                std::numeric_limits<int>::max());
-}
-
-bool AddFromCatalogDialog::coveredByMine(const analysis::Event &e) const {
-  const QDateTime t1 = utcOf(e.epoch);
-  const QDateTime t0 = t1.addDays(-span_->value());
-  for (const analysis::StationDistance &hit : analysis::stationsWithin(
-           haveStations_, e.lat, e.lon, maxKm_->value())) {
-    // The station's data from first to last day, before the closer look.
-    const auto range = haveRange_.value(hit.station.code);
-    if (range.first.isValid() &&
-        (range.second < t0.date() || range.first > t1.date()))
-      continue;
-    study::StationRef ref;
-    ref.code = hit.station.code;
-    ref.lat = hit.station.lat;
-    ref.lon = hit.station.lon;
-    if (hasWaveformsIn(study_, ref, t0, t1))
-      return true;
+api::CasesPlan AddFromCatalogDialog::currentPlan() const {
+  QList<api::CasesPick> picks;
+  const QList<int> rows = chosenRows();
+  for (int row : rows) {
+    api::CasesPick pick;
+    pick.event = shown_[static_cast<size_t>(row)];
+    if (rows.size() == 1) {
+      // One chosen: the name field and the ticks of the table.
+      pick.name = name_->text().trimmed();
+      QStringList codes;
+      for (const study::StationRef &s : tickedStations(stationTable_, near_))
+        codes << s.code;
+      pick.stations = codes;
+    } else {
+      // Several: what was typed into their rows, else the rule.
+      pick.name = planNames_.value(pick.event);
+      if (planStations_.contains(pick.event))
+        pick.stations = planStations_.value(pick.event);
+    }
+    picks << pick;
   }
-  return false;
+  return api::CasesService::plan(study_, pick_, events_, picks, options());
+}
+
+QList<study::Case> AddFromCatalogDialog::collect() const {
+  return currentPlan().toAdd;
 }
 
 void AddFromCatalogDialog::refill() {
-  const double minMag = minMag_->value();
-  const QString needle = text::fold(place_->text().trimmed());
-  const double from =
-      double(QDateTime(from_->date(), QTime(0, 0), QTimeZone::UTC)
-                 .toSecsSinceEpoch());
-  const double to =
-      double(QDateTime(to_->date().addDays(1), QTime(0, 0), QTimeZone::UTC)
-                 .toSecsSinceEpoch());
-  const double maxDepth = maxDepth_->value();
-  const bool covered = covered_->isChecked();
+  api::CasesFilter f;
+  f.minMagnitude = minMag_->value();
+  f.place = place_->text();
+  f.from = from_->date();
+  f.to = to_->date();
+  f.maxDepthKm = maxDepth_->value();
+  f.covered = covered_->isChecked();
+  f.nearStations = splitCodes(nearCodes_->text());
+  f.nearKm = nearKm_->value();
+  f.stationKm = maxKm_->value();
+  f.spanDays = span_->value();
+  f.sortColumn = sortColumn_;
+  f.descending = sortDescending_;
   // What is chosen stays chosen across a new order or a wider list; a new
   // filter starts over, and the map shows the new list.
   QSet<int> keepChosen;
@@ -909,105 +769,17 @@ void AddFromCatalogDialog::refill() {
     for (int row : chosenRows())
       keepChosen.insert(shown_[static_cast<size_t>(row)]);
   keepChosenOnce_ = false;
-  // Resolve the typed station codes; unknown ones are named, not ignored.
-  filterStations_.clear();
-  QStringList unknown;
-  for (const QString &code : splitCodes(nearCodes_->text())) {
-    const QString key = text::fold(code);
-    const auto it = std::find_if(
-        stations_.begin(), stations_.end(), [&key](const analysis::Station &s) {
-          return text::fold(s.code) == key;
-        });
-    if (it == stations_.end())
-      unknown << code;
-    else if (std::none_of(filterStations_.begin(), filterStations_.end(),
-                          [&it](const analysis::Station &s) {
-                            return s.code == it->code;
-                          }))
-      filterStations_.push_back(*it);
-  }
-  if (given_) {
-    filterStations_.clear(); // a handed-over list is not filtered
-    unknown.clear();
-  }
-  const bool byStation = !filterStations_.empty();
-  const bool typedOnlyUnknown = !unknown.isEmpty() && !byStation;
-  nearKm_->setEnabled(byStation);
-  nearNote_->setVisible(!unknown.isEmpty());
-  nearNote_->setText(unknown.isEmpty()
+  const api::CasesSearch found =
+      api::CasesService::search(study_, pick_, events_, f, given_);
+  // Unknown codes are named, not ignored.
+  filterStations_ = found.filterStations;
+  nearKm_->setEnabled(found.byStation);
+  nearNote_->setVisible(!found.unknown.isEmpty());
+  nearNote_->setText(found.unknown.isEmpty()
                          ? QString()
                          : tr("not in the station list: %1")
-                               .arg(unknown.join(QStringLiteral(", "))));
-  const double nearKm = nearKm_->value();
-  shown_.clear();
-  std::vector<QString> nearestText(events_.size());
-  std::vector<double> nearestKm(events_.size(), 0.0);
-  for (int i = 0; i < int(events_.size()); ++i) {
-    const analysis::Event &e = events_[static_cast<size_t>(i)];
-    if (given_) {
-      shown_.push_back(i);
-      continue;
-    }
-    if (e.mag + 1e-9 < minMag)
-      continue;
-    if (e.epoch < from || e.epoch >= to)
-      continue;
-    if (maxDepth > 0 && e.depthKm > maxDepth)
-      continue;
-    if (!needle.isEmpty() && !text::fold(e.place).contains(needle))
-      continue;
-    if (typedOnlyUnknown)
-      continue; // a filter was asked for and matches no station
-    if (byStation) {
-      const auto hits =
-          analysis::stationsWithin(filterStations_, e.lat, e.lon, nearKm);
-      if (hits.empty())
-        continue;
-      const auto best = std::min_element(
-          hits.begin(), hits.end(),
-          [](const analysis::StationDistance &a,
-             const analysis::StationDistance &b) { return a.km < b.km; });
-      nearestText[static_cast<size_t>(i)] =
-          tr("%1 · %2 km").arg(best->station.code).arg(best->km, 0, 'f', 0);
-      nearestKm[static_cast<size_t>(i)] = best->km;
-    }
-    if (covered && !coveredByMine(e))
-      continue;
-    shown_.push_back(i);
-  }
-  // In the order asked for; ties by magnitude, then the newer first.
-  const int column = sortColumn_;
-  const bool descending = sortDescending_;
-  std::sort(shown_.begin(), shown_.end(),
-            [this, column, descending, &nearestKm](int a, int b) {
-              const analysis::Event &x = events_[static_cast<size_t>(a)];
-              const analysis::Event &y = events_[static_cast<size_t>(b)];
-              int order = 0;
-              const auto cmp = [](double p, double q) {
-                return p < q ? -1 : p > q ? 1 : 0;
-              };
-              switch (column) {
-              case 0:
-                order = cmp(x.epoch, y.epoch);
-                break;
-              case 2:
-                order = cmp(x.depthKm, y.depthKm);
-                break;
-              case 3:
-                order = cmp(nearestKm[static_cast<size_t>(a)],
-                            nearestKm[static_cast<size_t>(b)]);
-                break;
-              case 4:
-                order = QString::compare(text::fold(x.place),
-                                         text::fold(y.place));
-                break;
-              default:
-                order = cmp(x.mag, y.mag);
-              }
-              if (order != 0)
-                return descending ? order > 0 : order < 0;
-              return x.mag != y.mag ? x.mag > y.mag : x.epoch > y.epoch;
-            });
+                               .arg(found.unknown.join(QStringLiteral(", "))));
+  shown_ = found.passing;
   passing_ = int(shown_.size());
   if (int(shown_.size()) > limit_) {
     // Chosen rows beyond the cut stay listed, after it.
@@ -1025,6 +797,7 @@ void AddFromCatalogDialog::refill() {
     for (int row = 0; row < int(shown_.size()); ++row) {
       const int ev = shown_[static_cast<size_t>(row)];
       const analysis::Event &e = events_[static_cast<size_t>(ev)];
+      const QString &nearest = found.nearestCode[static_cast<size_t>(ev)];
       table_->setItem(row, 0,
                       new QTableWidgetItem(utcOf(e.epoch).toString(
                           QStringLiteral("yyyy-MM-dd HH:mm:ss"))));
@@ -1033,14 +806,21 @@ void AddFromCatalogDialog::refill() {
       table_->setItem(
           row, 2, new QTableWidgetItem(tr("%1 km").arg(e.depthKm, 0, 'f', 0)));
       table_->setItem(
-          row, 3, new QTableWidgetItem(nearestText[static_cast<size_t>(ev)]));
+          row, 3,
+          new QTableWidgetItem(
+              nearest.isEmpty()
+                  ? QString()
+                  : tr("%1 · %2 km")
+                        .arg(nearest)
+                        .arg(found.nearestKm[static_cast<size_t>(ev)], 0, 'f',
+                             0)));
       table_->setItem(row, 4, new QTableWidgetItem(e.place));
       if (keepChosen.contains(ev))
         table_->selectionModel()->select(
             table_->model()->index(row, 0),
             QItemSelectionModel::Select | QItemSelectionModel::Rows);
     }
-    table_->setColumnHidden(3, !byStation);
+    table_->setColumnHidden(3, !found.byStation);
     table_->horizontalHeader()->setSortIndicator(
         sortColumn_, sortDescending_ ? Qt::DescendingOrder : Qt::AscendingOrder);
   }
@@ -1078,120 +858,35 @@ void AddFromCatalogDialog::eventChosen() {
   const analysis::Event &e = events_[static_cast<size_t>(
       shown_[static_cast<size_t>(rows.first())])];
   name_->setText(study::caseFromEvent(e).name);
-  // Stations stay ticked from the previous choice; the ones the events were
-  // filtered by start ticked, since they are why this event is listed.
+  // Stations stay ticked from the previous choice.
   QStringList keep;
   for (const study::StationRef &s : tickedStations(stationTable_, near_))
     keep << s.code;
-  for (const analysis::Station &s : filterStations_)
-    keep << s.code;
-  double radius = 0;
-  const QList<study::StationRef> all = stationsNear(e, &radius);
-  near_ = all.mid(0, study::kStationCandidates);
-  // Ticked stations beyond the cut stay offered.
-  for (const study::StationRef &s : all.mid(study::kStationCandidates))
-    if (keep.contains(s.code))
-      near_ << s;
+  const api::CasesEventStations offered =
+      api::CasesService::eventStations(study_, pick_, e, options(), keep);
+  near_ = offered.near;
   const QDateTime t1 = utcOf(e.epoch);
   const QDateTime t0 = t1.addDays(-span_->value());
-  // Nothing chosen yet: the rule decides.
-  if (keep.isEmpty())
-    keep = stationsToStartWith(study_, near_, t0, t1, nearestN_->value());
-  fillStationTable(stationTable_, near_, keep,
+  fillStationTable(stationTable_, near_, offered.ticked,
                    [this, t0, t1](const study::StationRef &s) {
                      return waveformCell(study_, s, t0, t1);
                    });
   stationTable_->resizeColumnToContents(4);
   stationNote_->setText(
-      all.size() > near_.size()
+      offered.within > int(near_.size())
           ? tr("The nearest %1 of %2 stations within %3 km are shown.")
                 .arg(near_.size())
-                .arg(all.size())
-                .arg(radius, 0, 'f', 0)
-          : tr("%n station(s) within %1 km.", nullptr, int(all.size()))
-                .arg(radius, 0, 'f', 0));
+                .arg(offered.within)
+                .arg(offered.radiusKm, 0, 'f', 0)
+          : tr("%n station(s) within %1 km.", nullptr, offered.within)
+                .arg(offered.radiusKm, 0, 'f', 0));
   updateNotes();
-}
-
-QList<AddFromCatalogDialog::Choice> AddFromCatalogDialog::choices() const {
-  QList<Choice> out;
-  const QList<int> rows = chosenRows();
-  for (int row : rows) {
-    Choice ch;
-    ch.event = shown_[static_cast<size_t>(row)];
-    const analysis::Event &e = events_[static_cast<size_t>(ch.event)];
-    ch.c = study::caseFromEvent(e);
-    ch.c.spanDays = span_->value();
-    ch.existingId = existingCase(e);
-    if (rows.size() == 1) {
-      if (!name_->text().trimmed().isEmpty())
-        ch.c.name = name_->text().trimmed();
-      ch.c.stations = tickedStations(stationTable_, near_);
-    } else {
-      const QString name = planNames_.value(ch.event).trimmed();
-      if (!name.isEmpty())
-        ch.c.name = name;
-      const QDateTime t1 = utcOf(e.epoch);
-      const QDateTime t0 = t1.addDays(-span_->value());
-      if (planStations_.contains(ch.event)) {
-        // Typed codes: any station of the list, however far.
-        const QList<study::StationRef> all = study::nearestStations(
-            stations_, e.lat, e.lon, 1e9, std::numeric_limits<int>::max());
-        for (const QString &code : planStations_.value(ch.event)) {
-          const QString key = text::fold(code);
-          bool found = false;
-          for (const study::StationRef &s : all)
-            if (text::fold(s.code) == key) {
-              if (std::none_of(ch.c.stations.begin(), ch.c.stations.end(),
-                               [&s](const study::StationRef &x) {
-                                 return x.code == s.code;
-                               }))
-                ch.c.stations << s;
-              found = true;
-              break;
-            }
-          if (!found)
-            ch.unknown << code;
-        }
-      } else {
-        const QList<study::StationRef> all =
-            stationsNear(e).mid(0, study::kStationCandidates);
-        QStringList keep;
-        for (const analysis::Station &s : filterStations_)
-          keep << s.code;
-        if (keep.isEmpty())
-          keep = stationsToStartWith(study_, all, t0, t1, nearestN_->value());
-        for (const study::StationRef &s : all)
-          if (keep.contains(s.code))
-            ch.c.stations << s;
-      }
-    }
-    out << ch;
-  }
-  return out;
-}
-
-QList<study::Case> AddFromCatalogDialog::collect() const {
-  const Duplicates policy = Duplicates(dup_->currentData().toInt());
-  QList<study::Case> out;
-  for (const Choice &ch : choices()) {
-    study::Case c = ch.c;
-    if (!ch.existingId.isEmpty()) {
-      if (policy == Duplicates::Skip)
-        continue;
-      if (policy == Duplicates::Replace)
-        c.id = ch.existingId;
-    }
-    out << c;
-  }
-  return out;
 }
 
 void AddFromCatalogDialog::fillPlan() {
   fillingPlan_ = true;
-  const QList<Choice> list = choices();
-  const Duplicates policy = Duplicates(dup_->currentData().toInt());
-  planTable_->setRowCount(int(list.size()));
+  const api::CasesPlan plan = currentPlan();
+  planTable_->setRowCount(int(plan.items.size()));
   // The cells are written into, not replaced: this also runs while one of
   // them is being edited.
   const auto cell = [this](int row, int column, bool editable) {
@@ -1205,46 +900,22 @@ void AddFromCatalogDialog::fillPlan() {
                           : Qt::ItemIsEnabled);
     return it;
   };
-  for (int row = 0; row < int(list.size()); ++row) {
-    const Choice &ch = list[row];
-    const analysis::Event &e = events_[static_cast<size_t>(ch.event)];
+  for (int row = 0; row < int(plan.items.size()); ++row) {
+    const api::CasesPlanItem &item = plan.items[row];
+    const analysis::Event &e = events_[static_cast<size_t>(item.event)];
     QTableWidgetItem *what = cell(row, 0, false);
     what->setText(QStringLiteral("%1 · M %2")
                       .arg(utcOf(e.epoch).toString(QStringLiteral("yyyy-MM-dd")))
                       .arg(e.mag, 0, 'f', 1));
-    what->setData(Qt::UserRole, ch.event);
-    cell(row, 1, true)->setText(ch.c.name);
+    what->setData(Qt::UserRole, item.event);
+    cell(row, 1, true)->setText(item.c.name);
     QStringList codes;
-    for (const study::StationRef &s : ch.c.stations)
+    for (const study::StationRef &s : item.c.stations)
       codes << s.code;
-    codes << ch.unknown;
+    codes << item.unknown;
     cell(row, 2, true)->setText(codes.join(QStringLiteral(", ")));
-    QStringList notes;
-    if (!ch.existingId.isEmpty()) {
-      const study::Case *old = study_.findCase(ch.existingId);
-      const QString name = old ? old->name : ch.existingId;
-      notes << (policy == Duplicates::Skip
-                    ? tr("⚠ already a case (%1): left out").arg(name)
-                    : policy == Duplicates::Replace
-                          ? tr("⚠ already a case (%1): replaced").arg(name)
-                          : tr("⚠ already a case (%1): added again").arg(name));
-    }
-    if (!ch.unknown.isEmpty())
-      notes << tr("⚠ not in the station list: %1")
-                   .arg(ch.unknown.join(QStringLiteral(", ")));
-    if (ch.c.stations.isEmpty())
-      notes << tr("⚠ no station: Indicators only");
-    else {
-      int lacking = 0;
-      const QDateTime t1 = ch.c.time, t0 = ch.c.spanStart();
-      for (const study::StationRef &s : ch.c.stations)
-        lacking += hasWaveformsIn(study_, s, t0, t1) ? 0 : 1;
-      if (lacking > 0)
-        notes << tr("%n station(s) without waveforms in the span yet",
-                    nullptr, lacking);
-    }
     QTableWidgetItem *note = cell(row, 3, false);
-    note->setText(notes.join(QStringLiteral(" · ")));
+    note->setText(item.notes.join(QStringLiteral(" · ")));
     note->setToolTip(note->text());
   }
   fillingPlan_ = false;
@@ -1271,91 +942,25 @@ void AddFromCatalogDialog::planEdited(int row, int column) {
 }
 
 void AddFromCatalogDialog::updateNotes() {
-  const QList<Choice> list = choices();
-  const QList<study::Case> toAdd = collect();
-  int already = 0;
-  for (const Choice &ch : list)
-    already += ch.existingId.isEmpty() ? 0 : 1;
-  dup_->setVisible(already > 0);
-  dupLabel_->setVisible(already > 0);
-  const bool can = !toAdd.isEmpty();
+  const api::CasesPlan plan = currentPlan();
+  dup_->setVisible(plan.already > 0);
+  dupLabel_->setVisible(plan.already > 0);
+  const bool can = !plan.toAdd.isEmpty();
   ok_->setEnabled(can);
   keep_->setEnabled(can);
-  ok_->setText(toAdd.size() > 1
-                   ? tr("Add %n case(s)", nullptr, int(toAdd.size()))
+  ok_->setText(plan.toAdd.size() > 1
+                   ? tr("Add %n case(s)", nullptr, int(plan.toAdd.size()))
                    : tr("Add case"));
   ok_->setToolTip(
       can ? QString()
-          : ui::helpText(list.isEmpty()
+          : ui::helpText(plan.items.isEmpty()
                              ? tr("Select an earthquake in the list first.")
                              : tr("Every chosen earthquake is already a case "
                                   "of this study. Choose under \"Already in "
                                   "the study\" whether to replace them or to "
                                   "add them again.")));
-  QStringList notes;
-  // The span, and the longest window an Indicators recipe adds before it,
-  // against what the catalog covers.
-  double months = 0;
-  for (const study::Recipe &r : study_.recipes)
-    if (r.tool == QLatin1String("indicators"))
-      months = std::max(
-          months, r.settings.value(QStringLiteral("window_months")).toDouble());
-  // Of a handed-over list the catalog's extent is not known: no warning.
-  double first = -std::numeric_limits<double>::infinity();
-  if (!events_.empty() && !given_)
-    first = std::min_element(events_.begin(), events_.end(),
-                             [](const analysis::Event &a,
-                                const analysis::Event &b) {
-                               return a.epoch < b.epoch;
-                             })
-                ->epoch;
-  const auto spanStartOf = [this, months](const analysis::Event &e) {
-    return e.epoch - (span_->value() + months * 30.44) * 86400.0;
-  };
-  if (list.size() == 1) {
-    const Choice &ch = list.first();
-    const analysis::Event &e = events_[static_cast<size_t>(ch.event)];
-    if (!ch.existingId.isEmpty()) {
-      const study::Case *old = study_.findCase(ch.existingId);
-      notes << tr("⚠ This earthquake is already a case: %1.")
-                   .arg(old ? old->name : ch.existingId);
-    }
-    if (ch.c.stations.isEmpty())
-      notes << tr("⚠ No station is ticked: only the Indicators recipes will "
-                  "run for this case.");
-    const double need = spanStartOf(e);
-    if (need < first && !builtIn_)
-      notes << tr("⚠ The span%1 starts on %2, before the catalog's first "
-                  "event (%3). The indicators would be computed on a "
-                  "shorter period.")
-                   .arg(months > 0 ? tr(" plus a %1 month window").arg(months)
-                                   : QString(),
-                        utcOf(need).toString(QStringLiteral("yyyy-MM-dd")),
-                        utcOf(first).toString(QStringLiteral("yyyy-MM-dd")));
-  } else if (list.size() > 1) {
-    int bare = 0, early = 0;
-    for (const Choice &ch : list) {
-      bare += ch.c.stations.isEmpty() ? 1 : 0;
-      early += spanStartOf(events_[static_cast<size_t>(ch.event)]) < first &&
-                       !builtIn_
-                   ? 1
-                   : 0;
-    }
-    if (already > 0)
-      notes << tr("⚠ %n of the chosen earthquakes are already cases.",
-                  nullptr, already);
-    if (bare > 0)
-      notes << tr("⚠ %n of them would have no station: only the Indicators "
-                  "recipes run for those.",
-                  nullptr, bare);
-    if (early > 0)
-      notes << tr("⚠ For %n of them the span starts before the catalog's "
-                  "first event; the indicators would be computed on a "
-                  "shorter period.",
-                  nullptr, early);
-  }
-  warning_->setText(notes.join(QLatin1Char('\n')));
-  warning_->setVisible(!notes.isEmpty());
+  warning_->setText(plan.warnings.join(QLatin1Char('\n')));
+  warning_->setVisible(!plan.warnings.isEmpty());
   updatePreview();
 }
 
@@ -1545,53 +1150,34 @@ ReferenceDateDialog::ReferenceDateDialog(const study::Study &study,
   placeChanged();
 }
 
-study::Case ReferenceDateDialog::draft() const {
-  study::Case c = study::referenceCase(
-      name_->text().trimmed().isEmpty() ? tr("Reference")
-                                        : name_->text().trimmed(),
-      time_->dateTime().toUTC(), lat_->value(), lon_->value());
-  if (const study::Case *src =
-          study_.findCase(place_->currentData().toString())) {
-    c.lat = src->lat;
-    c.lon = src->lon;
-    c.place = src->place;
-    c.zone = src->zone;
-  }
-  c.spanDays = span_->value();
-  return c;
+api::CasesReferenceDraft ReferenceDateDialog::draft() const {
+  api::CasesReferenceDraft d;
+  d.name = name_->text().trimmed();
+  d.time = time_->dateTime().toUTC();
+  d.lat = lat_->value();
+  d.lon = lon_->value();
+  d.placeOf = place_->currentData().toString();
+  d.spanDays = span_->value();
+  return d;
+}
+
+QStringList ReferenceDateDialog::ticked() const {
+  QStringList codes;
+  for (const study::StationRef &s : tickedStations(stationTable_, near_))
+    codes << s.code;
+  return codes;
 }
 
 void ReferenceDateDialog::placeChanged() {
   const study::Case *src = study_.findCase(place_->currentData().toString());
   lat_->setEnabled(src == nullptr);
   lon_->setEnabled(src == nullptr);
-  const study::Case c = draft();
-  const QDateTime t0 = c.spanStart(), t1 = c.time;
-  // The stations of the case it borrows the place of come first, then the
-  // nearest of the list.
-  near_.clear();
-  QStringList own;
-  if (src)
-    for (const study::StationRef &s : src->stations) {
-      near_ << s;
-      own << s.code;
-    }
-  for (const study::StationRef &s : study::nearestStations(
-           stations_, c.lat, c.lon, defaults::kStationRadiusKm))
-    if (!own.contains(s.code))
-      near_ << s;
-  // Of the borrowed stations, those that can run for this span; without a
-  // case to borrow from, the nearest three that can. Never one whose data
-  // lies outside the span.
-  QStringList keep;
-  if (src) {
-    for (const study::StationRef &s : src->stations)
-      if (hasWaveformsIn(study_, s, t0, t1) || !hasWaveformsOf(study_, s))
-        keep << s.code;
-  } else {
-    keep = stationsToStartWith(study_, near_, t0, t1, 3);
-  }
-  fillStationTable(stationTable_, near_, keep,
+  // The stations offered and those ticked to start with: the service's rule.
+  const api::CasesReferencePlan plan =
+      api::CasesService::referencePlan(study_, stations_, draft());
+  near_ = plan.candidates;
+  const QDateTime t0 = plan.c.spanStart(), t1 = plan.c.time;
+  fillStationTable(stationTable_, near_, plan.ticked,
                    [this, t0, t1](const study::StationRef &s) {
                      return waveformCell(study_, s, t0, t1);
                    });
@@ -1600,58 +1186,20 @@ void ReferenceDateDialog::placeChanged() {
 }
 
 void ReferenceDateDialog::updateNotes() {
-  const study::Case c = draft();
-  const QList<study::StationRef> ticked =
-      tickedStations(stationTable_, near_);
-  QStringList notes;
-  if (ticked.isEmpty())
-    notes << tr("⚠ No station is ticked: only the Indicators recipes will "
-                "run for this case.");
-  QStringList outside;
-  for (const study::StationRef &s : ticked)
-    if (hasWaveformsOf(study_, s) &&
-        !hasWaveformsIn(study_, s, c.spanStart(), c.time))
-      outside << s.code;
-  if (!outside.isEmpty())
-    notes << tr("⚠ %1: waveforms, but none in the span before this date. A "
-                "run on such a station cannot start.")
-                 .arg(outside.join(QStringLiteral(", ")));
-  if (const study::Case *src =
-          study_.findCase(place_->currentData().toString())) {
-    int dropped = 0;
-    for (const study::StationRef &s : src->stations)
-      dropped += std::none_of(ticked.begin(), ticked.end(),
-                              [&s](const study::StationRef &x) {
-                                return x.code == s.code;
-                              })
-                     ? 1
-                     : 0;
-    if (dropped > 0)
-      notes << tr("%n station(s) of %1 are not ticked here.", nullptr, dropped)
-                   .arg(src->name);
-    // Inside the span of the case it is compared with, it is no quiet
-    // reference for it.
-    if (!src->reference && c.time > src->spanStart() &&
-        c.spanStart() < src->time)
-      notes << tr("⚠ The span before this date overlaps the span of %1 "
-                  "itself (%2 to %3).")
-                   .arg(src->name, src->spanStart().date().toString(Qt::ISODate),
-                        src->time.date().toString(Qt::ISODate));
-  }
-  warning_->setText(notes.join(QLatin1Char('\n')));
-  warning_->setVisible(!notes.isEmpty());
-  if (preview_) {
-    QStringList codes;
-    for (const study::StationRef &s : ticked)
-      codes << s.code;
-    preview_->setCase(c, near_, codes, [this](const study::StationRef &s) {
-      return hasWaveformsOf(study_, s);
-    });
-  }
+  const api::CasesReferencePlan plan =
+      api::CasesService::referencePlan(study_, stations_, draft(), ticked());
+  warning_->setText(plan.notes.join(QLatin1Char('\n')));
+  warning_->setVisible(!plan.notes.isEmpty());
+  if (preview_)
+    preview_->setCase(plan.c, near_, plan.ticked,
+                      [this](const study::StationRef &s) {
+                        return hasWaveformsOf(study_, s);
+                      });
 }
 
 void ReferenceDateDialog::accept() {
-  study::Case c = draft();
+  study::Case c =
+      api::CasesService::referencePlan(study_, stations_, draft(), ticked()).c;
   // A borrowed station keeps what its case knew of it (its own folder).
   c.stations = tickedStations(stationTable_, near_);
   result_ = c;

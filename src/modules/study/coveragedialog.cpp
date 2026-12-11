@@ -21,56 +21,16 @@ namespace skg {
 
 QList<CoverageStation> stationsWithWaveforms(const study::Study &s,
                                              QStringList *without) {
-  std::vector<analysis::Station> known;
-  try {
-    known = s.stations();
-  } catch (const std::exception &) {
-    known.clear();
-  }
-  QList<CoverageStation> out;
-  for (const study::WaveStation &w :
-       study::WaveIndex::shared(s.dir)->stations()) {
-    bool found = false;
-    for (const analysis::Station &k : known)
-      if (k.code.compare(w.code, Qt::CaseInsensitive) == 0) {
-        out << CoverageStation{w.code, k.lat, k.lon};
-        found = true;
-        break;
-      }
-    if (!found && without)
-      *without << w.code;
-  }
-  return out;
+  return api::CasesService::coverageStationsWithWaveforms(s, without);
 }
 
 QList<CoverageStation> stationsOfCases(const study::Study &s) {
-  QList<CoverageStation> out;
-  QStringList seen;
-  for (const study::Case &c : s.cases)
-    for (const study::StationRef &st : c.stations)
-      if (!seen.contains(st.code)) {
-        seen << st.code;
-        out << CoverageStation{st.code, st.lat, st.lon};
-      }
-  return out;
+  return api::CasesService::coverageStationsOfCases(s);
 }
 
 std::vector<analysis::Event> coverageEvents(const study::Study &s,
                                             QString *source) {
-  if (!s.catalog.isEmpty() && QFileInfo::exists(s.catalogPath())) {
-    try {
-      std::vector<analysis::Event> ev =
-          analysis::loadEvents(s.catalogPath(), s.catalogUtcOffsetHours);
-      if (source)
-        *source = CoverageDialog::tr("the study's catalog");
-      return ev;
-    } catch (const std::exception &) {
-      // Fall through to the bundled list.
-    }
-  }
-  if (source)
-    *source = CoverageDialog::tr("the built-in list of M 5+ earthquakes, USGS");
-  return study::builtInEvents();
+  return api::CasesService::coverageEvents(s, source);
 }
 
 CoverageDialog::CoverageDialog(AppContext ctx, QWidget *parent,
