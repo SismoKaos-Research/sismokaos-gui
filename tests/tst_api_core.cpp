@@ -358,6 +358,19 @@ private slots:
     QVERIFY(sent.last()["result"].isNull());
   }
 
+  // docs/api.d.ts is what the services declare, for a front end written in
+  // TypeScript to compile against.
+  void typescriptFileIsCurrent() {
+    ApiFixture fx;
+    QFile f(QStringLiteral(SKG_SOURCE_DIR "/docs/api.d.ts"));
+    QVERIFY2(f.open(QIODevice::ReadOnly),
+             "docs/api.d.ts is missing: cmake --build <build dir> --target "
+             "api_typescript");
+    QVERIFY2(QString::fromUtf8(f.readAll()) == fx.d().typescript(),
+             "docs/api.d.ts is out of date: cmake --build <build dir> --target "
+             "api_typescript");
+  }
+
   void headlessHost() {
     QTemporaryDir tmp;
     QProcess core;

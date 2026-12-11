@@ -7,6 +7,7 @@
 //   skg-core [--settings file.ini]   serve
 //   skg-core --typescript            print the API's TypeScript declarations
 //   skg-core --describe              print the API as JSON
+//   … --output file                  write either to a file instead
 //
 // It is a QGuiApplication on the offscreen platform (no display needed), so
 // the libraries can draw their figures to files.
@@ -14,7 +15,9 @@
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QLocale>
+#include <QFile>
 #include <QSettings>
+#include <QTemporaryDir>
 #include <QThread>
 
 #include <clocale>
@@ -89,29 +92,49 @@ int main(int argc, char *argv[]) {
                                 "exit.")});
   cli.addOption({QStringLiteral("describe"),
                  QStringLiteral("Print the API as JSON and exit.")});
+  cli.addOption({QStringLiteral("output"),
+                 QStringLiteral("With --typescript or --describe: write to this "
+                                "file instead of stdout."),
+                 QStringLiteral("file")});
   cli.process(app);
 
-  const bool ownSettings = cli.isSet(QStringLiteral("settings"));
+  const bool describeOnly = cli.isSet(QStringLiteral("typescript")) ||
+                            cli.isSet(QStringLiteral("describe"));
+  // Describing the API reads no settings of the user's: a throwaway file.
+  QTemporaryDir scratch;
+  const bool ownSettings = cli.isSet(QStringLiteral("settings")) || describeOnly;
+  const QString settingsFile =
+      cli.isSet(QStringLiteral("settings"))
+          ? cli.value(QStringLiteral("settings"))
+          : scratch.filePath(QStringLiteral("settings.ini"));
   const std::unique_ptr<QSettings> settings =
       ownSettings
-          ? std::make_unique<QSettings>(cli.value(QStringLiteral("settings")),
-                                        QSettings::IniFormat)
+          ? std::make_unique<QSettings>(settingsFile, QSettings::IniFormat)
           : std::make_unique<QSettings>();
   skg::study::ScanCache::setSharedDir(
-      ownSettings ? cli.value(QStringLiteral("settings")) +
-                        QStringLiteral(".scan-cache")
+      ownSettings ? settingsFile + QStringLiteral(".scan-cache")
                   : skg::study::ScanCache::defaultDir());
 
   const std::unique_ptr<skg::api::Backend> backend =
       skg::api::Backend::standalone(settings.get());
   skg::api::Dispatcher &d = backend->dispatcher();
 
-  if (cli.isSet(QStringLiteral("typescript"))) {
-    writeLine(d.typescript().toUtf8());
-    return 0;
-  }
-  if (cli.isSet(QStringLiteral("describe"))) {
-    writeLine(QJsonDocument(d.describe()).toJson(QJsonDocument::Indented));
+  if (describeOnly) {
+    const QByteArray text =
+        cli.isSet(QStringLiteral("typescript"))
+            ? d.typescript().toUtf8()
+            : QJsonDocument(d.describe()).toJson(QJsonDocument::Indented);
+    if (!cli.isSet(QStringLiteral("output"))) {
+      writeLine(text);
+      return 0;
+    }
+    QFile out(cli.value(QStringLiteral("output")));
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
+        out.write(text) != text.size()) {
+      std::fprintf(stderr, "skg-core: cannot write %s\n",
+                   qPrintable(out.fileName()));
+      return 1;
+    }
     return 0;
   }
 
