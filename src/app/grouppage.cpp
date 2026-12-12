@@ -162,15 +162,9 @@ QString GroupPage::navTitle(const QString &group) {
 }
 
 QString GroupPage::pageTitle(const QString &group) {
-  if (group == groups::kHome)
-    return tr("Home");
-  if (group == groups::kCatalog)
-    return tr("1. Earthquake catalog");
-  if (group == groups::kWaveform)
-    return tr("2. Seismic signals");
-  if (group == groups::kMl)
-    return tr("3. Machine learning");
-  return {};
+  // The name the sidebar has: a page called one thing in the list and
+  // another over itself reads as two places.
+  return navTitle(group);
 }
 
 QString GroupPage::description(const QString &group) {

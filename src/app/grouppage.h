@@ -52,7 +52,7 @@ public:
   // 1, 2, 3 for the module groups, 0 otherwise.
   static int number(const QString &group);
   static QString navTitle(const QString &group);   // "2. Waveforms"
-  static QString pageTitle(const QString &group);  // "2. Seismic signals"
+  static QString pageTitle(const QString &group);  // the same, over the page
   static QString description(const QString &group);
   static QString iconId(const QString &group);
   static bool hasContextBar(const QString &group);

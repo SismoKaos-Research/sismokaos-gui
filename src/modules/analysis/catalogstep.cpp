@@ -14,6 +14,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPointer>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
@@ -27,6 +28,7 @@
 #include <algorithm>
 
 #include "api/backend.h"
+#include "api/casesservice.h"
 #include "cbi/magnitudes.h"
 #include "core/card.h"
 #include "core/defaults.h"
@@ -225,6 +227,39 @@ CatalogStep::CatalogStep(AppContext ctx, QWidget *parent)
   fileBrowse_ = new QPushButton(QStringLiteral("…"), optFile_);
   ui::setCompact(fileBrowse_);
   fileLayout->addWidget(row(optFile_, {file_, fileBrowse_}));
+  // A download is an action, not a state: what it brings becomes the
+  // study's catalog or the file above.
+  optFetch_ = optionFrame(sources_);
+  {
+    auto *l = new QVBoxLayout(optFetch_);
+    l->setContentsMargins(12, 10, 12, 10);
+    l->setSpacing(6);
+    fetchTitle_ = new QLabel(optFetch_);
+    fetchTitle_->setObjectName(QStringLiteral("optionTitle"));
+    descFetch_ = new QLabel(optFetch_);
+    descFetch_->setObjectName(QStringLiteral("optionText"));
+    descFetch_->setWordWrap(true);
+    fetch_ = new QPushButton(optFetch_);
+    fetch_->setObjectName(QStringLiteral("catalogDownload"));
+    l->addWidget(fetchTitle_);
+    l->addWidget(descFetch_);
+    l->addWidget(fetch_, 0, Qt::AlignLeft);
+    sl->addWidget(optFetch_);
+  }
+  // While the step follows the study, the study's catalog is changed here.
+  studyGet_ = new QWidget(settingsCard_);
+  studyFetch_ = new QPushButton(studyGet_);
+  studyFetch_->setObjectName(QStringLiteral("studyCatalogDownload"));
+  studyOwn_ = new QPushButton(studyGet_);
+  studyOwn_->setObjectName(QStringLiteral("studyCatalogOwn"));
+  {
+    auto *l = new QHBoxLayout(studyGet_);
+    l->setContentsMargins(0, 0, 0, 0);
+    l->setSpacing(8);
+    l->addWidget(studyFetch_);
+    l->addWidget(studyOwn_);
+    l->addStretch(1);
+  }
 
   tz_ = new QComboBox(settingsCard_);
   tz_->addItem(QString(), 0.0);
@@ -295,6 +330,7 @@ CatalogStep::CatalogStep(AppContext ctx, QWidget *parent)
   QVBoxLayout *b = settingsCard_->body();
   b->addWidget(studyBar_);
   b->addWidget(follow_);
+  b->addWidget(studyGet_);
   b->addWidget(sources_);
   b->addLayout(form_);
   b->addWidget(decluster_);
@@ -347,12 +383,16 @@ CatalogStep::CatalogStep(AppContext ctx, QWidget *parent)
   sparse_->setObjectName(QStringLiteral("warnNote"));
   sparse_->setAttribute(Qt::WA_StyledBackground, true);
   {
-    auto *l = new QVBoxLayout(sparse_);
+    auto *l = new QHBoxLayout(sparse_);
     l->setContentsMargins(12, 10, 12, 10);
+    l->setSpacing(12);
     sparseText_ = new QLabel(sparse_);
     sparseText_->setObjectName(QStringLiteral("sparseWarning"));
     sparseText_->setWordWrap(true);
-    l->addWidget(sparseText_);
+    sparseFetch_ = new QPushButton(sparse_);
+    sparseFetch_->setObjectName(QStringLiteral("sparseDownload"));
+    l->addWidget(sparseText_, 1);
+    l->addWidget(sparseFetch_, 0, Qt::AlignVCenter);
   }
   model_ = new CatalogEventsModel(this);
   sorted_ = new QSortFilterProxyModel(this);
@@ -424,6 +464,10 @@ CatalogStep::CatalogStep(AppContext ctx, QWidget *parent)
     pushCatalog();
   });
   connect(file_, &QLineEdit::editingFinished, this, &CatalogStep::pushCatalog);
+  for (QPushButton *b : {fetch_, studyFetch_, sparseFetch_})
+    connect(b, &QPushButton::clicked, this, &CatalogStep::download);
+  connect(studyOwn_, &QPushButton::clicked, this,
+          &CatalogStep::chooseStudyFile);
   connect(tz_, &QComboBox::currentIndexChanged, this,
           &CatalogStep::pushCatalog);
   connect(zone_, &QComboBox::currentIndexChanged, this,
@@ -600,12 +644,13 @@ void CatalogStep::applyStudyInputs() {
   sources_->setVisible(!held);
   form_->setRowVisible(tz_, !held);
   follow_->setVisible(held);
+  studyGet_->setVisible(held && s);
   if (held && s) {
     if (s->catalog.isEmpty())
       follow_->setText(
           tr("This study names no catalog of its own: its cases come from "
-             "the built-in list, which is read here. Name a dense catalog "
-             "in the study's setup for the indicators."));
+             "the built-in list, which is read here. The indicators need a "
+             "dense catalog: download one, or use a file of your own."));
     else
       follow_->setText(tr("Following the study: its catalog %1, times %2.")
                            .arg(QFileInfo(s->catalogPath()).fileName())
@@ -641,6 +686,94 @@ void CatalogStep::pushCatalog() {
     cat_->want();
 }
 
+void CatalogStep::say(const QString &text, bool warning) {
+  status_->setText(text);
+  status_->setProperty("warning", warning);
+  status_->style()->unpolish(status_);
+  status_->style()->polish(status_);
+}
+
+void CatalogStep::download() {
+  const bool open = ctx_.study && ctx_.study->isOpen();
+  CatalogFetchDialog dialog(open ? ctx_.study->study() : study::Study(), this,
+                            open);
+  if (dialog.exec() != QDialog::Accepted)
+    return;
+  // Without a study the file needs a place of the user's.
+  QString dir;
+  if (!open) {
+    dir = ui::pickFolder(this, ctx_.settings,
+                         QStringLiteral("analysis/download"),
+                         tr("Folder for the downloaded catalog"));
+    if (dir.isEmpty())
+      return;
+  }
+  startDownload(dialog.query(), dialog.serviceId(), dir);
+}
+
+Job *CatalogStep::startDownload(const study::CatalogQuery &query,
+                                const QString &serviceId, const QString &dir,
+                                HttpFactory http) {
+  const bool open = ctx_.study && ctx_.study->isOpen();
+  if (!open && dir.isEmpty()) {
+    say(tr("⚠ Without a study the download needs a folder."), true);
+    return nullptr;
+  }
+  const QPointer<CatalogStep> self(this);
+  // With a study open the file is the study's, whatever `dir` says.
+  const bool own = !open;
+  Job *job = startCatalogFetch(
+      ctx_, query, serviceId,
+      [self, own](bool ok, const QString &text, const QString &path) {
+        if (!self)
+          return;
+        self->say(ok ? text : QStringLiteral("⚠ ") + text, !ok);
+        if (!ok || path.isEmpty())
+          return;
+        if (own) {
+          // The file of one's own, with the times the download writes.
+          self->file_->setText(path);
+          const QSignalBlocker block(self->tz_);
+          self->tz_->setCurrentIndex(std::max(0, self->tz_->findData(0.0)));
+          if (self->srcFile_->isChecked())
+            self->pushCatalog();
+          else
+            self->srcFile_->setChecked(true); // pushes
+        } else if (!self->studyBar_->active()) {
+          // The study has it now; this step reads its own choice, so the
+          // choice moves to the study's catalog.
+          self->updateControls();
+          if (self->srcStudy_->isChecked())
+            self->pushCatalog();
+          else
+            self->srcStudy_->setChecked(true);
+        }
+      },
+      std::move(http), own ? dir : QString());
+  if (job)
+    say(tr("Downloading the catalog; progress is in the Jobs panel."));
+  else
+    say(tr("⚠ The download could not start: the request is not complete."),
+        true);
+  return job;
+}
+
+void CatalogStep::chooseStudyFile() {
+  if (!ctx_.study || !ctx_.study->isOpen() || !ctx_.api)
+    return;
+  const QString path = ui::pickFile(
+      this, ctx_.settings, QStringLiteral("cases/catalog"),
+      tr("Earthquake catalog"), tr("AFAD catalog (*.csv *.gz);;All files (*)"),
+      ctx_.study->study().dir);
+  if (path.isEmpty())
+    return;
+  api::Error e;
+  if (ctx_.api->cases().setCatalog(path, &e))
+    say(tr("The study now reads %1.").arg(QFileInfo(path).fileName()));
+  else
+    say(QStringLiteral("⚠ ") + e.message, true);
+}
+
 void CatalogStep::apply() {
   api::Error e;
   if (!cat_->setFilter(filter(), true, &e))
@@ -652,6 +785,9 @@ void CatalogStep::updateControls() {
   const bool studyCatalog = ctx_.study && ctx_.study->isOpen() &&
                             !ctx_.study->study().catalog.isEmpty();
   optStudy_->setVisible(studyCatalog);
+  if (studyCatalog)
+    descStudy_->setText(
+        QFileInfo(ctx_.study->study().catalogPath()).fileName());
   const CatalogSource src = source();
   setOn(optStudy_, src == CatalogSource::Study);
   setOn(optBuiltIn_, src == CatalogSource::BuiltIn);
@@ -694,8 +830,8 @@ void CatalogStep::showSelection() {
     sparseText_->setText(
         tr("<b>Sparse:</b> the kept events start at about magnitude %1 (%n "
            "event(s)). Fine for choosing cases; the indicators and the "
-           "calibration of the features need the small earthquakes too: use "
-           "a full catalog (an AFAD export) for those.",
+           "calibration of the features need the small earthquakes too: "
+           "download a fuller catalog, or use an AFAD export.",
            nullptr, sm.floorEvents)
             .arg(sm.floor, 0, 'f', 1));
   } else {
@@ -779,10 +915,28 @@ void CatalogStep::retranslate() {
   srcStudy_->setText(tr("The study's catalog"));
   srcBuiltIn_->setText(tr("Built-in list"));
   srcFile_->setText(tr("A catalog file (AFAD export)"));
-  if (ctx_.study && ctx_.study->isOpen() &&
-      !ctx_.study->study().catalog.isEmpty())
-    descStudy_->setText(
-        QFileInfo(ctx_.study->study().catalogPath()).fileName());
+  fetchTitle_->setText(tr("Download from a service"));
+  descFetch_->setText(
+      tr("The earthquakes of a period and an area from an FDSN event "
+         "service (USGS, or another by its address), written as a file "
+         "every step reads."));
+  fetch_->setText(tr("Download a catalog…"));
+  studyFetch_->setText(tr("Download a catalog…"));
+  studyOwn_->setText(tr("Use my own file…"));
+  sparseFetch_->setText(tr("Download a fuller catalog…"));
+  const QString fetchHelp =
+      tr("Asks an FDSN event service for the earthquakes of a period and an "
+         "area. With a study open the file goes into the study folder and "
+         "becomes the study's catalog; without one it goes into a folder "
+         "you choose and is read here. AFAD's own service returns only the "
+         "latest 1000 earthquakes: for a dense AFAD catalog, export the "
+         "period from its website and use the file.");
+  for (QPushButton *b : {fetch_, studyFetch_, sparseFetch_})
+    b->setToolTip(ui::helpText(fetchHelp));
+  studyOwn_->setToolTip(ui::helpText(
+      tr("Makes a catalog file of your own (an AFAD export as CSV, plain or "
+         ".gz) the study's catalog: cases are picked from it and every "
+         "analysis reads its events from it.")));
   const study::BuiltInCatalog builtIn = study::builtInCatalog();
   descBuiltIn_->setText(
       tr("M ≥ %1 · since %2. Enough to choose cases, sparse for the "

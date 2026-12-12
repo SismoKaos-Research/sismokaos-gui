@@ -2490,8 +2490,10 @@ int CasesService::relocate(const QString &oldPath, const QString &newPath,
 
 Job *CasesService::fetchCatalog(const study::CatalogQuery &query,
                                 const QString &serviceId, Error *error,
-                                HttpFactory http) {
-  if (!needOpen(error))
+                                HttpFactory http, const QString &toDir) {
+  // Into a folder of the caller's: no study is needed, and none is touched.
+  const bool own = !toDir.isEmpty();
+  if (!own && !needOpen(error))
     return nullptr;
   if (!query.valid()) {
     if (error)
@@ -2504,7 +2506,8 @@ Job *CasesService::fetchCatalog(const study::CatalogQuery &query,
   }
   study::StudyStore *store = backend().store();
   const QString outDir =
-      QDir(store->study().dir).filePath(QStringLiteral("catalog"));
+      own ? toDir
+          : QDir(store->study().dir).filePath(QStringLiteral("catalog"));
   if (!http)
     http = http_;
   auto result = std::make_shared<study::FetchResult>();
@@ -2538,18 +2541,25 @@ Job *CasesService::fetchCatalog(const study::CatalogQuery &query,
         }
       });
   const quint64 id = backend().jobs().start(job);
-  const QString studyDir = store->study().dir;
+  const QString studyDir = own ? QString() : store->study().dir;
   const QPointer<CasesService> self(this);
   connect(job, &Job::stateChanged, this,
-          [self, job, id, store, studyDir, result, failure] {
+          [self, job, id, store, studyDir, own, result, failure] {
             const Job::State st = job->state();
             if (!self || st == Job::State::Running || st == Job::State::Queued)
               return;
-            const auto done = [self, id](bool ok, const QString &text) {
-              emit self->catalogFetchEnded(id, ok, text);
-              self->emitEvent(
-                  s("cases.inputs.catalogFetched"),
-                  {{s("jobId"), double(id)}, {s("ok"), ok}, {s("text"), text}});
+            const auto done = [self, id, result](bool ok, const QString &text) {
+              // The file is there whenever the download itself ended well,
+              // also when the study could not take it.
+              const QString path = QFileInfo::exists(result->csvPath)
+                                       ? result->csvPath
+                                       : QString();
+              emit self->catalogFetchEnded(id, ok, text, path);
+              QJsonObject payload{
+                  {s("jobId"), double(id)}, {s("ok"), ok}, {s("text"), text}};
+              if (!path.isEmpty())
+                payload.insert(s("path"), path);
+              self->emitEvent(s("cases.inputs.catalogFetched"), payload);
             };
             if (st != Job::State::Done) {
               done(false, st == Job::State::Cancelled || result->stopped
@@ -2564,8 +2574,9 @@ Job *CasesService::fetchCatalog(const study::CatalogQuery &query,
               return;
             }
             // The study the download was for may have been closed meanwhile;
-            // the file is in its folder either way.
-            if (!store->isOpen() || store->study().dir != studyDir) {
+            // the file is in its folder either way. A download into a
+            // folder of the caller's is no study's.
+            if (own || !store->isOpen() || store->study().dir != studyDir) {
               done(true,
                    QCoreApplication::translate("skg::StudySetupDialog",
                                                "The catalog was written to %1.")
@@ -3480,8 +3491,9 @@ void CasesService::installInputs(Dispatcher &d) {
               s("{ scan: CasesScanState }")});
   d.addEvent({s("cases.inputs.catalogFetched"),
               s("A catalogue download ended; when ok the file is the "
-                "study's catalogue."),
-              s("{ jobId: number; ok: boolean; text: string }")});
+                "study's catalogue, unless it went to a folder of the "
+                "caller's. path: the file written, when one was."),
+              s("{ jobId: number; ok: boolean; text: string; path?: string }")});
   d.addEvent({s("cases.inputs.builtInRefreshed"),
               s("A refresh of the built-in station and earthquake lists "
                 "ended."),
@@ -3747,14 +3759,17 @@ void CasesService::installInputs(Dispatcher &d) {
                              {s("services"), services}};
         });
   d.add({s("cases.inputs.fetchCatalog"),
-         s("Downloads a catalogue into the study folder as a job; "
-           "cases.inputs.catalogFetched says how it ended."),
-         s("{ query: CasesCatalogQuery; serviceId?: string }"),
+         s("Downloads a catalogue as a job: into the study folder, where "
+           "it becomes the study's catalogue, or into dir, which needs no "
+           "study and changes none. cases.inputs.catalogFetched says how "
+           "it ended."),
+         s("{ query: CasesCatalogQuery; serviceId?: string; dir?: string }"),
          s("{ jobId: number }")},
         [this](const QJsonObject &params) -> Result {
           Params p(params);
           const QJsonObject q = p.object("query");
           const QString service = p.string("serviceId", s("fdsn"));
+          const QString dir = p.string("dir", QString());
           if (!p.ok())
             return p.error();
           Params qp(q);
@@ -3770,7 +3785,7 @@ void CasesService::installInputs(Dispatcher &d) {
           if (!qp.ok())
             return qp.error();
           Error e;
-          Job *job = fetchCatalog(query, service, &e);
+          Job *job = fetchCatalog(query, service, &e, {}, dir);
           if (!job)
             return e;
           return QJsonObject{{s("jobId"), double(job->id())}};

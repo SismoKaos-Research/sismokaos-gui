@@ -592,8 +592,8 @@ export interface Methods {
   "cases.inputs.relocate": { params: { oldPath: string; newPath: string }; result: { changed: number } };
   /** What the catalogue download proposes for the study's cases, and the services offered by name. */
   "cases.inputs.fetchProposal": { params: {}; result: { query: CasesCatalogQuery; services: CasesEventService[] } };
-  /** Downloads a catalogue into the study folder as a job; cases.inputs.catalogFetched says how it ended. */
-  "cases.inputs.fetchCatalog": { params: { query: CasesCatalogQuery; serviceId?: string }; result: { jobId: number } };
+  /** Downloads a catalogue as a job: into the study folder, where it becomes the study's catalogue, or into dir, which needs no study and changes none. cases.inputs.catalogFetched says how it ended. */
+  "cases.inputs.fetchCatalog": { params: { query: CasesCatalogQuery; serviceId?: string; dir?: string }; result: { jobId: number } };
   /** Brings the built-in station and earthquake lists up to date as a job; cases.inputs.builtInRefreshed says how it ended. */
   "cases.inputs.refreshBuiltIn": { params: {}; result: { jobId: number } };
   /** The study's run folders and what each takes, measured off the main thread; freeBytes of the study's disk (-1 when unknown). */
@@ -1045,8 +1045,8 @@ export interface Events {
   "cases.removedChanged": {};
   /** The scan of the waveform folders moved, or ended. */
   "cases.scanChanged": { scan: CasesScanState };
-  /** A catalogue download ended; when ok the file is the study's catalogue. */
-  "cases.inputs.catalogFetched": { jobId: number; ok: boolean; text: string };
+  /** A catalogue download ended; when ok the file is the study's catalogue, unless it went to a folder of the caller's. path: the file written, when one was. */
+  "cases.inputs.catalogFetched": { jobId: number; ok: boolean; text: string; path?: string };
   /** A refresh of the built-in station and earthquake lists ended. */
   "cases.inputs.builtInRefreshed": { jobId: number; ok: boolean; text: string };
   /** The cells were read again from disk: a run ended, the study changed, the filter moved. */

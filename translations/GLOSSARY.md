@@ -129,8 +129,8 @@ translations).
 | English | Turkish | |
 |---|---|---|
 | Home / Overview | Ana Sayfa / Genel bakış | |
-| 1. Catalog / 1. Earthquake catalog | 1. Katalog / 1. Deprem Kataloğu | the sidebar's and the page's names |
-| 2. Waveforms / 2. Seismic signals | 2. Dalga Formu / 2. Sismik Sinyaller | |
+| 1. Catalog | 1. Katalog | the sidebar and the page use the same name |
+| 2. Waveforms | 2. Dalga Formu | |
 | 3. Machine learning | 3. Makine Öğrenmesi | |
 | Map | Harita | |
 | step (of a module) / module | adım / modül | |

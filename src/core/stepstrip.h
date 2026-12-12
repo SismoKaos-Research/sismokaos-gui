@@ -1,6 +1,7 @@
-// The strip at the top of a step: "CURRENT STEP" (or a caption of the
-// step's own), what the step is about, an optional hint, and the step's
-// actions on the right, typically "← Back to cases" and "Next: … →".
+// The strip at the top of a step, one line high: what the step is about, an
+// optional hint beside it, and the step's actions on the right, typically
+// "← Back to cases" and "Next: … →". A caption of the step's own, when it
+// sets one, goes over the title.
 //
 //   auto *strip = new StepStrip(parent);
 //   strip->setTitle(tr("Missing waveforms: Elbistan M7.5"));
@@ -10,8 +11,8 @@
 //   connect(next, &QPushButton::clicked, …);
 //   strip->addWidget(new Pill(Pill::Kind::Running, tr("GAZ at 40%")));
 //
-// The caption defaults to tr("Current step") in capitals and follows the
-// language by itself; the title, the hint and the buttons' texts are the
+// There is no caption unless the step sets one (the tab over the page says
+// which step is current); the title, the hint and the buttons' texts are the
 // caller's to set again on a language change. Style: theme.qss
 // QFrame#stepStrip, QLabel#stepCaption, #stepTitle, #stepHint.
 #pragma once
@@ -34,7 +35,7 @@ public:
 
   void setTitle(const QString &title);
   void setHint(const QString &hint);
-  // Replaces "Current step" (empty: back to it), e.g. "Current step ·
+  // A line over the title (empty: none), e.g. "Current step ·
   // recipe "Features" revision 2". Put in capitals here.
   void setCaption(const QString &caption);
   // A button at the right end, after those added before.

@@ -27,10 +27,18 @@ JobsPanel::JobsPanel(JobModel *model, QWidget *parent)
   table_->setSelectionBehavior(QAbstractItemView::SelectRows);
   table_->setSelectionMode(QAbstractItemView::SingleSelection);
   table_->horizontalHeader()->setStretchLastSection(false);
+  // The short columns are as wide as what they hold; the name and the
+  // progress share the rest, and neither is ever narrower than its header
+  // ("Progress" used to be cut to its middle letters).
+  table_->horizontalHeader()->setSectionResizeMode(
+      QHeaderView::ResizeToContents);
   table_->horizontalHeader()->setSectionResizeMode(JobModel::Name,
                                                    QHeaderView::Stretch);
   table_->horizontalHeader()->setSectionResizeMode(JobModel::Progress,
                                                    QHeaderView::Stretch);
+  table_->horizontalHeader()->setMinimumSectionSize(
+      table_->fontMetrics().horizontalAdvance(QStringLiteral("Progress")) +
+      28);
   table_->verticalHeader()->hide();
 
   log_ = new QPlainTextEdit(this);

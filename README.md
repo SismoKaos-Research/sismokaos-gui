@@ -124,9 +124,12 @@ a click opens the study menu: new, open, recent, close) and the pages:
 
 Each of the three module pages is a row of numbered **steps**, done from
 left to right; rest the pointer on a step's tab to read what it is for. The
-header above the page gives its name and one line on what it is for, and a
-green **Next: … →** button that goes to the next step (on the last step, to
-the next module). Alt+1 … Alt+7 jump to a page, and so do Ctrl+1 … from the
+header above the page gives its name, the same as in the sidebar (rest the
+pointer on it for a line on what the page is for), and a green
+**Next: … →** button that goes to the next step (on the last step, to the
+next module). A step that has a way on of its own, such as *Next: get
+waveforms →* on Cases or *Split into sub-regions* on Catalog and area, shows
+that one instead: there is one way on at a time. Alt+1 … Alt+7 jump to a page, and so do Ctrl+1 … from the
 *View* menu. The window's title names the open study.
 
 **The context bar and the active case.** Over the steps of the three module
@@ -138,9 +141,10 @@ run of the step's recipe is done, stale, failed or waiting. The active case
 is one for the whole application: choosing a case or a station in any bar
 (or on the Cases step) chooses it on every page.
 
-**Each step's strip.** Under the bar, a strip names the current step (and
-the recipe it edits, with its revision), says in a line what to do there and
-holds the step's buttons: *Run for this case*, *Run for every case* or
+**Each step's strip.** Under the bar, a strip one line high names the step,
+says what to do there and holds the step's buttons; a step that edits a
+recipe names it, with its revision, in a small line over that. The
+buttons: *Run for this case*, *Run for every case* or
 *Run missing and stale (n)* hand the recipe to the Runs tab, which queues
 what is missing, stale or failed, **and leave you on the step**: the strip
 at the bottom of the window shows the runs. A *Next: … →* button there
@@ -187,7 +191,8 @@ is one, the default.
 
 **Jobs.** The strip at the bottom says what is running and how far it is.
 Click *Jobs* on its right (or *View → Jobs*, Ctrl+J) to open the jobs panel,
-which lists everything the application runs: a download campaign, a scan of
+which lists everything the application runs (it starts closed each time the
+application is opened, to leave the page its room): a download campaign, a scan of
 your waveform folders, a recipe on a case. Each job shows its state,
 progress, elapsed time and, when selected, its live log. *Cancel* stops a job
 cooperatively. *Copy log* puts the log on the clipboard for a bug report,
@@ -337,7 +342,11 @@ configuration folder.
 **The Indicators and the Features calibration** count small earthquakes, so
 the built-in list is far too sparse for them. While the study has no catalog
 of its own, their cells on the Runs tab wait and say so. Give the study a
-full catalog in one of two ways:
+full catalog in one of two ways. Both are on **1. Catalog → Catalog and
+area** (*Download a catalog…* and *Use my own file…* under the line that
+says which catalog the study reads; the warning that a catalog is sparse has
+*Download a fuller catalog…* too) and in the *Study inputs* row at the foot
+of the Cases step:
 
 - *Use my own file…*: an AFAD export as CSV, plain or `.gz`, with the choice
   of whether its times are UTC or Turkey time (*another offset…* takes any
@@ -346,7 +355,8 @@ full catalog in one of two ways:
   latest 1,000 earthquakes, so the application cannot download a historic
   AFAD catalog for you: export the period from AFAD's website
   (deprem.afad.gov.tr) and choose the file.
-- *Get the catalog…*: downloads the earthquakes around the study's cases
+- *Download a catalog…* (*Get the catalog…* on the Cases step): downloads
+  the earthquakes around the study's cases
   from an FDSN event service into `<study>/catalog/`, with a record of the
   request beside the file, and makes it the study's catalog. The area and
   the period are proposed from the cases and can be changed. The service is
@@ -1503,7 +1513,9 @@ figures and opens it. *Delete run…* removes a run's folder and rows.
 ## Catalog, Sub-regions and Figures: earthquakes, faults, labels, figures and regions
 
 Three steps share this part of the application. **1. Catalog → 1 · Catalog
-and area** chooses the catalog (the study's, the built-in list or a file)
+and area** chooses the catalog (the study's, the built-in list, a file, or
+one downloaded there from an FDSN event service: with a study open into the
+study folder, as the study's catalog; without one into a folder you choose)
 and which of its events are kept: dates, magnitude, depth, a fault zone, a
 circle or an area drawn on the map; the kept events are listed with their
 count, Mc estimate and date range, and go on to the Sub-regions or straight

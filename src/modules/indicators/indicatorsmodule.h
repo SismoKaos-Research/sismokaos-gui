@@ -125,6 +125,7 @@ private:
   QCheckBox *useStart_, *homogenize_, *decluster_, *maCombined_, *bollinger_,
       *plots_;
   QDateEdit *start_;
+  QLabel *catalogNote_;
   QLabel *catalogLabel_, *zoneLabel_, *zoneFileLabel_, *strandsLabel_,
       *bufferLabel_, *circleLabel_, *startLabel_, *conversionLabel_, *mcLabel_,
       *magBinLabel_, *windowLabel_, *stepLabel_, *sigmaLabel_, *maLabel_,

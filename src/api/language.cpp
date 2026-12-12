@@ -56,9 +56,11 @@ void Language::applySaved(QSettings *settings) {
 void Language::set(const QString &code, QSettings *settings) {
   QCoreApplication::removeTranslator(&app_);
   QCoreApplication::removeTranslator(&qt_);
+  // English too: its file holds the singular and plural of every counted
+  // text ("1 station", "3 stations"); the rest is the source text itself.
+  if (app_.load(QStringLiteral(":/i18n/sismokaos-gui_") + code))
+    QCoreApplication::installTranslator(&app_);
   if (code != QLatin1String("en")) {
-    if (app_.load(QStringLiteral(":/i18n/sismokaos-gui_") + code))
-      QCoreApplication::installTranslator(&app_);
     // Qt's own texts (the standard buttons, the file dialog): the copy the
     // build embedded, so a package needs no deployment step to have it; a
     // Qt installation's own copy otherwise.

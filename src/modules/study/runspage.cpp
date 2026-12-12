@@ -1050,9 +1050,11 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
   matrixCard_->addAction(run_);
   matrixCard_->setBodyMargins(14);
   matrixCard_->body()->setSpacing(10);
+  // The recipes first, right under the banner that names "New recipe"; the
+  // matrix they fill follows.
+  matrixCard_->body()->addLayout(recipeRow);
   matrixCard_->body()->addLayout(filterRow);
   matrixCard_->body()->addWidget(scroll, 1);
-  matrixCard_->body()->addLayout(recipeRow);
 
   // What to do next, over everything, when there is something to say.
   auto *guideBox = new QFrame(main);

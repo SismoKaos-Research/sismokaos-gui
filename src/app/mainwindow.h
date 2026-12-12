@@ -143,6 +143,10 @@ private:
   void restyle();
   void setCurrent(int index, int tab = -1);
   void updateHeader();
+  // The header's "Next: … →": hidden while the step on screen shows a way
+  // on of its own (a dark button).
+  void updateNext();
+  bool stepLeadsOn() const;
   void setJobsVisible(bool on);
   void updateStrip();
   void updateStudyBar();

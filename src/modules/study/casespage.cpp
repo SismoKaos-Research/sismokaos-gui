@@ -52,6 +52,7 @@
 
 #include "api/backend.h"
 #include "core/card.h"
+#include "core/flowlayout.h"
 #include "core/defaults.h"
 #include "core/pill.h"
 #include "core/theme.h"
@@ -477,11 +478,11 @@ CasesPage::CasesPage(AppContext &ctx, QWidget *parent)
   getWave_->setObjectName(QStringLiteral("getWaveforms"));
   next_ = new QPushButton(card);
   next_->setObjectName(QStringLiteral("nextRecipes"));
-  auto *stationButtons = new QHBoxLayout;
-  stationButtons->setSpacing(8);
+  // They wrap onto a second line in a narrow card, where they used to be
+  // cut off at both ends.
+  auto *stationButtons = new FlowLayout(nullptr, 8, 8);
   stationButtons->addWidget(tickNearest_);
   stationButtons->addWidget(untickAll_);
-  stationButtons->addStretch(1);
   stationButtons->addWidget(folder_);
   stationButtons->addWidget(folderClear_);
   zoneLabel_ = new QLabel(card);
@@ -2127,7 +2128,7 @@ void CasesPage::getCatalog() {
     return;
   QPointer<CasesPage> self(this);
   if (startCatalogFetch(ctx_, dialog.query(), dialog.serviceId(),
-                        [self](bool ok, const QString &text) {
+                        [self](bool ok, const QString &text, const QString &) {
                           if (self)
                             self->showBanner((ok ? QString()
                                                  : QStringLiteral("⚠ ")) +

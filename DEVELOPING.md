@@ -502,8 +502,10 @@ study" switch) and *Save as study recipe…*, and hides the bar's own pickers
 with `setPickersVisible(false)`.
 
 **Widgets of the look** (`src/core`): `Card` (a titled card with an icon
-and a coloured stripe), `StepStrip` (the "Current step" strip at the top of
-a step: caption, title, hint and the step's buttons), `Pill` (a state:
+and a coloured stripe), `StepStrip` (the one-line strip at the top of
+a step: title, hint, the step's buttons, and a caption when the step sets
+one; a dark button on it is the step's own way on and hides the header's
+"Next: … →"), `Pill` (a state:
 ok, missing, stale, failed, running, with its mark), `StatTile` (a number
 with a caption, as on Home), `FlowLayout` (a wrapping row).
 

@@ -1,8 +1,8 @@
 // Setting a study up without typing paths one at a time: the list of
 // waveform folders (several picked at once, or dropped from the file
 // manager), the dialog shown after "New study" (and later as "Study
-// inputs…"), and downloading an earthquake catalog for the study from an
-// FDSN event service.
+// inputs…"). Downloading an earthquake catalog from an FDSN event service
+// is studyui/catalogfetch.h, included here for the pages that use both.
 #pragma once
 
 #include <QDialog>
@@ -15,7 +15,7 @@
 #include "core/module.h"
 #include "study/catalogs.h"
 #include "study/study.h"
-#include "tdvms/http.h"
+#include "studyui/catalogfetch.h"
 
 class QComboBox;
 class QDateEdit;
@@ -105,35 +105,5 @@ private:
   FolderList *folders_;
 };
 
-// "Get the catalog for this study": the period and the area the cases need,
-// the smallest magnitude and the service. Accepting only returns the
-// request; the caller runs it (startCatalogFetch).
-class CatalogFetchDialog : public QDialog {
-  Q_OBJECT
-public:
-  CatalogFetchDialog(const study::Study &study, QWidget *parent = nullptr);
-  study::CatalogQuery query() const;
-  QString serviceId() const;
-
-private:
-  void updateState();
-
-  QComboBox *service_;
-  QLineEdit *url_;
-  QDateEdit *from_, *to_;
-  QDoubleSpinBox *minLat_, *maxLat_, *minLon_, *maxLon_, *minMag_;
-  QLabel *note_, *problem_;
-  QPushButton *ok_;
-};
-
-// Runs the request as a job with progress and Stop. When it ends well the
-// file becomes the study's catalog (times in UTC). `done` is called on the
-// GUI thread with what to tell the user (and whether it worked).
-using HttpFactory = std::function<std::unique_ptr<tdvms::Http>()>;
-Job *startCatalogFetch(AppContext ctx, const study::CatalogQuery &query,
-                       const QString &serviceId,
-                       const std::function<void(bool ok, const QString &text)>
-                           &done = {},
-                       HttpFactory http = {});
 
 } // namespace skg

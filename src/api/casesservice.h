@@ -412,11 +412,14 @@ public:
   int relocate(const QString &oldPath, const QString &newPath, Error *error);
   static CasesCatalogFacts catalogFacts(const QString &path,
                                         double utcOffsetHours);
-  // Downloads a catalogue as a job; when it ends well the file becomes the
+  // Downloads a catalogue as a job. Without `outDir` a study must be open:
+  // the file goes into its folder and, when the job ends well, becomes the
   // study's catalogue (times in UTC). Null with `error` set when it cannot
-  // start. `catalogFetchEnded` says how it went.
+  // start. With `outDir` the file goes there and no study is touched or
+  // needed. `catalogFetchEnded` says how it went, and the file written.
   Job *fetchCatalog(const study::CatalogQuery &query, const QString &serviceId,
-                    Error *error, HttpFactory http = {});
+                    Error *error, HttpFactory http = {},
+                    const QString &outDir = {});
   // The period, area and magnitude the cases need, as the download dialog
   // proposes them (whole days; a default area and period without cases).
   study::CatalogQuery proposedFetch() const;
@@ -537,7 +540,9 @@ public:
 
 signals:
   void removedChanged();
-  void catalogFetchEnded(quint64 jobId, bool ok, const QString &text);
+  // `path`: the file written, empty when none was.
+  void catalogFetchEnded(quint64 jobId, bool ok, const QString &text,
+                         const QString &path);
   void builtInRefreshEnded(quint64 jobId, bool ok, const QString &text);
 
 private:

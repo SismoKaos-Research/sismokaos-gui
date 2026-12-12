@@ -1,6 +1,7 @@
 // The Catalog step ("analysis.catalog"): which earthquake catalog the
-// catalog steps read (the study's, the built-in list or a file of one's
-// own) and which of its events are kept, on the left; what is kept, on the
+// catalog steps read (the study's, the built-in list, a file of one's own,
+// or one downloaded here from an FDSN event service: studyui/catalogfetch.h)
+// and which of its events are kept, on the left; what is kept, on the
 // right: a summary with the completeness magnitude and a warning when the
 // catalog is sparse, the events, a CSV export and the way to the Map page.
 //
@@ -16,6 +17,7 @@
 
 #include "api/catalogservice.h"
 #include "core/module.h"
+#include "studyui/catalogfetch.h"
 
 class QCheckBox;
 class QComboBox;
@@ -64,6 +66,12 @@ public:
   void setArea(double latMin, double latMax, double lonMin, double lonMax);
   // What "Use directly → Indicators" sends to the Indicators step.
   QVariantMap indicatorsArgs() const;
+  // Downloads a catalog as a job: with a study open into its folder, where
+  // it becomes the study's catalog; else into `dir`, and the file is then
+  // the one read here. Null when it could not start (the step says why).
+  Job *startDownload(const study::CatalogQuery &query,
+                     const QString &serviceId, const QString &dir = {},
+                     HttpFactory http = {});
 
 protected:
   void changeEvent(QEvent *e) override;
@@ -81,6 +89,12 @@ private:
   void showSelection();
   void showStatus();
   void exportCsv();
+  // Asks for the request (and, without a study, the folder), then
+  // startDownload().
+  void download();
+  // A file of the user's own as the open study's catalog.
+  void chooseStudyFile();
+  void say(const QString &text, bool warning = false);
 
   AppContext ctx_;
   api::CatalogService *cat_;
@@ -90,12 +104,15 @@ private:
   Card *settingsCard_, *resultsCard_;
   QLabel *follow_, *sourceHeading_, *status_;
   QWidget *sources_;
-  QFrame *optStudy_, *optBuiltIn_, *optFile_;
+  QFrame *optStudy_, *optBuiltIn_, *optFile_, *optFetch_;
   QRadioButton *srcStudy_, *srcBuiltIn_, *srcFile_;
-  QLabel *descStudy_, *descBuiltIn_, *descFile_;
+  QLabel *descStudy_, *descBuiltIn_, *descFile_, *fetchTitle_, *descFetch_;
+  // The study's catalog, changed from here while the step follows the study.
+  QWidget *studyGet_;
   QLineEdit *file_, *zoneFile_, *strands_;
   QPushButton *fileBrowse_, *zoneBrowse_, *onMap_, *apply_, *showMap_,
       *saveCsv_;
+  QPushButton *fetch_, *studyFetch_, *studyOwn_, *sparseFetch_;
   QFormLayout *form_;
   QComboBox *tz_, *zone_;
   QDateEdit *from_, *to_;

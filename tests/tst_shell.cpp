@@ -878,7 +878,7 @@ void TstShell::titleMenusAndPages() {
   waveforms->trigger();
   auto *title = w.findChild<QLabel *>("pageTitle");
   QVERIFY(title);
-  QCOMPARE(title->text(), QStringLiteral("2. Seismic signals"));
+  QCOMPARE(title->text(), QStringLiteral("2. Waveforms"));
   QCOMPARE(w.currentPage(), groups::kWaveform);
   settings->trigger();
   QCOMPARE(title->text(), QStringLiteral("SETTINGS"));
@@ -981,7 +981,7 @@ void TstShell::quittingNamesTheJobs() {
            qPrintable(w.quitQuestion()));
   auto *strip = w.findChild<QLabel *>("statusText");
   QVERIFY(strip);
-  QTRY_VERIFY2(strip->text().contains("1 job(s) running, 5 queued"),
+  QTRY_VERIFY2(strip->text().contains("1 job running, 5 queued"),
                qPrintable(strip->text()));
   s.queue->set("runs", 0);
   QTRY_VERIFY(!strip->text().contains("queued"));
@@ -1134,7 +1134,7 @@ void TstShell::sidebarPagesAndSteps() {
   tabs->setCurrentIndex(2);
   QCOMPARE(w.currentStep(), QStringLiteral("features"));
   auto *title = w.findChild<QLabel *>("pageTitle");
-  QCOMPARE(title->text(), QStringLiteral("2. Seismic signals"));
+  QCOMPARE(title->text(), QStringLiteral("2. Waveforms"));
   // The module groups have a context bar; Home and the own pages do not.
   QVERIFY(w.page(groups::kCatalog)->contextBar());
   QVERIFY(w.page(groups::kWaveform)->contextBar());
@@ -1497,14 +1497,15 @@ void TstShell::widgetsOfTheLook() {
   card.setStripe(QStringLiteral("orange"));
   QCOMPARE(card.property("stripe").toString(), QStringLiteral("orange"));
 
-  // The step strip: "CURRENT STEP" unless told otherwise, and its buttons
+  // The step strip: no caption unless the step sets one, and its buttons
   // in the look asked for.
   StepStrip strip;
   auto *caption = strip.findChild<QLabel *>("stepCaption");
   QVERIFY(caption);
-  QCOMPARE(caption->text(), QStringLiteral("CURRENT STEP"));
+  QVERIFY(caption->text().isEmpty() && caption->isHidden());
   strip.setCaption(QStringLiteral("Current step · recipe 2"));
   QCOMPARE(caption->text(), QStringLiteral("CURRENT STEP · RECIPE 2"));
+  QVERIFY(!caption->isHidden());
   QPushButton *next = strip.addButton(QStringLiteral("Next →"), ui::Look::Dark);
   QCOMPARE(next->property("look").toString(), QStringLiteral("dark"));
   ui::setLook(next, ui::Look::Primary);

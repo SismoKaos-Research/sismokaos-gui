@@ -812,10 +812,10 @@ Types: [CasesCatalogQuery](#type-CasesCatalogQuery), [CasesEventService](#type-C
 
 #### `cases.inputs.fetchCatalog`
 
-Downloads a catalogue into the study folder as a job; cases.inputs.catalogFetched says how it ended.
+Downloads a catalogue as a job: into the study folder, where it becomes the study's catalogue, or into dir, which needs no study and changes none. cases.inputs.catalogFetched says how it ended.
 
 ```ts
-params: { query: CasesCatalogQuery; serviceId?: string }
+params: { query: CasesCatalogQuery; serviceId?: string; dir?: string }
 result: { jobId: number }
 ```
 
@@ -928,10 +928,10 @@ Types: [CasesScanState](#type-CasesScanState)
 
 #### `cases.inputs.catalogFetched`
 
-A catalogue download ended; when ok the file is the study's catalogue.
+A catalogue download ended; when ok the file is the study's catalogue, unless it went to a folder of the caller's. path: the file written, when one was.
 
 ```ts
-payload: { jobId: number; ok: boolean; text: string }
+payload: { jobId: number; ok: boolean; text: string; path?: string }
 ```
 
 #### `cases.inputs.builtInRefreshed`

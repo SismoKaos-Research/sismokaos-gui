@@ -502,8 +502,8 @@ void HomePage::changeEvent(QEvent *e) {
 }
 
 void HomePage::retranslate() {
-  const QString titles[] = {tr("1. Earthquake catalog"),
-                            tr("2. Seismic signals"),
+  const QString titles[] = {tr("1. Catalog"),
+                            tr("2. Waveforms"),
                             tr("3. Machine learning")};
   const QString texts[] = {
       tr("The study's earthquake catalog and the events kept from it, the "

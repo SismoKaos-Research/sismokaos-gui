@@ -319,7 +319,19 @@ MainWindow::MainWindow(AppContext ctx, ModuleRegistry &modules, I18n *i18n,
   restyle();
   retranslate();
   restoreWindowGeometry();
-  setJobsVisible(ctx_.settings->value("ui/jobsVisible", false).toBool());
+  // The jobs panel starts closed, whatever it was last time: the strip
+  // under the page says what runs, and the panel takes a fifth of a small
+  // screen. Ctrl+J, the strip's button or a failed job's link open it.
+  setJobsVisible(false);
+  // A step's own way on can appear and go while the step is shown (a case
+  // gets its waveforms, a guide opens): the header's button follows.
+  auto *nextWatch = new QTimer(this);
+  nextWatch->setInterval(400);
+  connect(nextWatch, &QTimer::timeout, this, [this] {
+    if (isVisible())
+      updateNext();
+  });
+  nextWatch->start();
   const QByteArray splitState = ctx_.settings->value("ui/split").toByteArray();
   if (!splitState.isEmpty())
     split_->restoreState(splitState);
@@ -946,10 +958,41 @@ void MainWindow::updateHeader() {
                              : (named ? named->description() : QString());
   pageTitle_->setText(title);
   pageDesc_->setText(desc);
-  pageDesc_->setVisible(!desc.isEmpty());
-  const QString next = nextText();
-  next_->setText(next);
-  next_->setVisible(!next.isEmpty());
+  // A page of several steps has their tabs right under the title, each
+  // with its own line: the page's line would only push them down, and is
+  // the title's tooltip there.
+  const bool tabbed = p.page->count() > 1;
+  pageDesc_->setVisible(!desc.isEmpty() && !tabbed);
+  pageTitle_->setToolTip(tabbed ? ui::helpText(desc) : QString());
+  updateNext();
+}
+
+bool MainWindow::stepLeadsOn() const {
+  if (current_ < 0)
+    return false;
+  const GroupPage *page = pageList_[current_].page;
+  const int tab = page->current();
+  if (tab < 0 || tab >= page->count() || !page->step(tab).widget)
+    return false;
+  const QWidget *step = page->step(tab).widget;
+  const QList<QAbstractButton *> buttons =
+      step->findChildren<QAbstractButton *>();
+  for (const QAbstractButton *b : buttons)
+    if (b->property("look").toString() == QLatin1String("dark") &&
+        b->isVisibleTo(step))
+      return true;
+  return false;
+}
+
+void MainWindow::updateNext() {
+  // One way on per page: a step that shows its own (a dark button: "Next:
+  // get waveforms →", "Split into sub-regions") knows better than the order
+  // of the tabs, and the header's button stays away.
+  const QString next = stepLeadsOn() ? QString() : nextText();
+  if (next_->text() != next)
+    next_->setText(next);
+  if (next_->isHidden() == !next.isEmpty())
+    next_->setVisible(!next.isEmpty());
 }
 
 void MainWindow::setJobsVisible(bool on) {
@@ -1049,8 +1092,6 @@ void MainWindow::closeEvent(QCloseEvent *e) {
   keepAwake_->setActive(false);
   saveWindowGeometry();
   ctx_.settings->setValue("ui/split", split_->saveState());
-  ctx_.settings->setValue("ui/jobsVisible",
-                          jobsPanel_->parentWidget()->isVisible());
   if (!currentStep().isEmpty())
     ctx_.settings->setValue("ui/page", currentStep());
   // The settings are safe; now the jobs are let come to their stop.

@@ -6,6 +6,7 @@ qt_add_library(skg_studyui STATIC
   geomap.cpp      geomap.h
   coveragemap.cpp coveragemap.h
   contextbar.cpp  contextbar.h
+  catalogfetch.cpp catalogfetch.h
 )
 target_include_directories(skg_studyui PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(skg_studyui PUBLIC skg_core skg_study skg_api PRIVATE skg_warnings)

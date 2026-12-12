@@ -1103,17 +1103,32 @@ void ClassificationService::setBand(const QString &band) {
 
 void ClassificationService::applyStudyInputs() {
   const study::Case *c = studyCase();
-  if (!c)
+  if (!c) {
+    // On one's own again: the table chosen by hand comes back in place of
+    // the study's (or of none).
+    if (sourceFromStudy_ && !usingStudy()) {
+      sourceFromStudy_ = false;
+      QSettings *st = backend().qsettings();
+      sourceText_ = st ? st->value(kSource).toString() : QString();
+      announceProject();
+      if (begun_)
+        loadSource();
+    }
     return;
+  }
   // The event and the station are the case's.
   settings_.station = station_;
   settings_.earthquakeName = c->id;
   settings_.eqDate = c->time.date();
   settings_.eqCutoffHour = c->time.time().hour();
   announceSettings();
+  // The table is the study's, or none while the case's station has no
+  // finished features run: one chosen by hand earlier belongs to another
+  // station and is neither shown nor read under this case's name.
   const QString table = studyTable();
-  if (!table.isEmpty() && sourceText_ != table) {
+  if (sourceText_ != table) {
     sourceText_ = table;
+    sourceFromStudy_ = true;
     announceProject();
     if (begun_)
       loadSource();

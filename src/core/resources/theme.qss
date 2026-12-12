@@ -317,6 +317,7 @@ QPushButton#playButton:hover { background: @indigo; }
 QLabel#mapDate { color: @strong; font-size: 20px; font-weight: 800; }
 QLabel#mapNote, QLabel#optionText { color: @muted; font-size: 12px;
   background: transparent; }
+QLabel#optionTitle { background: transparent; }
 QLabel#magPill { background: @warnBg; color: @warnText; border-radius: 6px;
   padding: 3px 8px; font-size: 12px; font-weight: 700; }
 QLabel#selectedPlace { color: @strong; font-weight: 600; }

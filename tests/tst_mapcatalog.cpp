@@ -52,6 +52,7 @@
 #include "study/store.h"
 #include "studyui/studyinputs.h"
 #include "tdvms/catalog.h"
+#include "tdvms/http.h"
 #include "tdvms/stationdates.h"
 #include "tools/toolregistry.h"
 
@@ -124,6 +125,47 @@ QStringList withoutHelp(const QWidget *root) {
   return out;
 }
 
+
+// An FDSN event service that answers every request with three earthquakes.
+class ThreeQuakes : public tdvms::Http {
+public:
+  tdvms::HttpResult get(const QUrl &, int) override {
+    tdvms::HttpResult r;
+    r.status = 200;
+    r.body = "#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog|"
+             "Contributor|ContributorID|MagType|Magnitude|MagAuthor|"
+             "EventLocationName\n"
+             "a1|2019-01-05T01:02:03|38.1|38.6|10.5|us|us|us|x|mb|2.4|us|One\n"
+             "a2|2019-01-20T04:05:06|38.2|38.7|7|us|us|us|x|ml|4.1|us|Two\n"
+             "a3|2019-02-11T07:08:09|38.0|38.0|5|us|us|us|x|mw|5.5|us|Three\n";
+    return r;
+  }
+  tdvms::HttpResult postJson(const QUrl &, const QByteArray &, int,
+                             const QMap<QString, QString> &) override {
+    return {};
+  }
+  tdvms::HttpResult postBody(const QUrl &, const QByteArray &, int,
+                             const QMap<QString, QString> &) override {
+    return {};
+  }
+  tdvms::HttpResult getToDevice(const QUrl &, QIODevice *, int,
+                                const std::function<bool()> &) override {
+    return {};
+  }
+};
+
+study::CatalogQuery twoMonths() {
+  study::CatalogQuery q;
+  q.serviceUrl = QStringLiteral("https://example.invalid/fdsnws/event/1/query");
+  q.from = QDateTime(QDate(2019, 1, 1), QTime(0, 0), QTimeZone::UTC);
+  q.to = QDateTime(QDate(2019, 3, 1), QTime(0, 0), QTimeZone::UTC);
+  q.minLat = 36;
+  q.maxLat = 40;
+  q.minLon = 36;
+  q.maxLon = 41;
+  q.minMagnitude = 1.0;
+  return q;
+}
 } // namespace
 
 class TstMapCatalog : public QObject {
@@ -158,6 +200,7 @@ private slots:
   void analysisIsThreeSteps();
   void figuresFindATableWrittenLater();
   void catalogStepTakesAnArea();
+  void catalogStepDownloads();
   void indicatorsTakeAnAreaAndARegion();
   void indicatorsRunTheRecipeOfTheStudy();
   void indicatorsShowTheCasesFinishedRun();
@@ -798,6 +841,53 @@ void TstMapCatalog::analysisIsThreeSteps() {
   QWidget *all = module.createWidget(ctx_, &holder);
   const QStringList missing = withoutHelp(all);
   QVERIFY2(missing.isEmpty(), qPrintable(missing.join(QStringLiteral("; "))));
+}
+
+void TstMapCatalog::catalogStepDownloads() {
+  const HttpFactory three = [] {
+    return std::unique_ptr<tdvms::Http>(std::make_unique<ThreeQuakes>());
+  };
+  api::CatalogService &cat = backend_->catalog();
+  {
+    // Without a study: the download is offered among the sources and on the
+    // warning of a sparse catalog, goes into a folder of the user's, and the
+    // file is the one read from then on.
+    CatalogStep step(ctx_);
+    for (const char *name : {"catalogDownload", "sparseDownload"})
+      QVERIFY2(step.findChild<QPushButton *>(QLatin1String(name)), name);
+    auto *file = step.findChild<QLineEdit *>(QStringLiteral("catalogFile"));
+    auto *own = step.findChild<QRadioButton *>(QStringLiteral("sourceFile"));
+    QVERIFY(file && own);
+    // No folder, no download.
+    QVERIFY(!step.startDownload(twoMonths(), QStringLiteral("usgs"), {}, three));
+    const QString out = dir_->filePath("downloads");
+    Job *job =
+        step.startDownload(twoMonths(), QStringLiteral("usgs"), out, three);
+    QVERIFY(job);
+    QTRY_VERIFY_WITH_TIMEOUT(file->text().startsWith(out), 30000);
+    QVERIFY(QFileInfo::exists(file->text()));
+    QVERIFY(own->isChecked());
+    QVERIFY(!store_->isOpen());
+    cat.want(true);
+    QCOMPARE(int(cat.events()->size()), 3);
+    QCOMPARE(cat.source(), CatalogSource::File);
+  }
+  QTRY_COMPARE_WITH_TIMEOUT(jobs_->runningCount(), 0, 30000);
+  {
+    // With a study: into the study folder, and the study's catalog after.
+    QVERIFY(makeStudy(false));
+    CatalogStep step(ctx_);
+    auto *get =
+        step.findChild<QPushButton *>(QStringLiteral("studyCatalogDownload"));
+    QVERIFY(get && !get->isHidden());
+    Job *job = step.startDownload(twoMonths(), QStringLiteral("usgs"),
+                                  dir_->filePath("ignored"), three);
+    QVERIFY(job);
+    QTRY_VERIFY_WITH_TIMEOUT(
+        store_->study().catalog.startsWith(QStringLiteral("catalog/")), 30000);
+    QVERIFY(!QFileInfo::exists(dir_->filePath("ignored")));
+    QCOMPARE(store_->study().catalogUtcOffsetHours, 0.0);
+  }
 }
 
 void TstMapCatalog::catalogStepTakesAnArea() {

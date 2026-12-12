@@ -549,7 +549,7 @@ void TstStudySetup::fetchAsJobBecomesTheCatalog() {
   QString text;
   Job *job = startCatalogFetch(
       ctx_, twoYears(), QStringLiteral("usgs"),
-      [&](bool ok, const QString &t) {
+      [&](bool ok, const QString &t, const QString &) {
         told = true;
         worked = ok;
         text = t;
@@ -594,7 +594,7 @@ void TstStudySetup::fetchAsJobBecomesTheCatalog() {
   const QString before = s.catalog;
   job = startCatalogFetch(
       ctx_, twoYears(), QStringLiteral("usgs"),
-      [&](bool ok, const QString &t) {
+      [&](bool ok, const QString &t, const QString &) {
         told = true;
         worked = ok;
         text = t;

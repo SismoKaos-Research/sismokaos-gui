@@ -274,6 +274,9 @@ private:
   QString projectDir_, projectFile_;
   QString projectText_; // the folder chosen last (read on begin())
   QString sourceText_;  // the table chosen
+  // It is the study's (or none, for the study): the one chosen by hand is
+  // in the settings and comes back when the study is left.
+  bool sourceFromStudy_ = false;
   QString sourcePath_;  // the table read
   bool sourceIsSfcCsv_ = true;
   std::optional<fx::NpyTable> table_;

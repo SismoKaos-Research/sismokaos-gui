@@ -10,25 +10,32 @@ namespace skg {
 
 StepStrip::StepStrip(QWidget *parent) : QFrame(parent) {
   setObjectName(QStringLiteral("stepStrip"));
+  // One line: what the step is about, its hint beside it, its actions at
+  // the right end. The tab over the page already says which step is the
+  // current one, so the caption shows only when the step sets its own (a
+  // recipe's name and revision).
   auto *row = new QHBoxLayout(this);
-  row->setContentsMargins(22, 12, 16, 12);
+  row->setContentsMargins(16, 7, 12, 7);
   row->setSpacing(16);
   auto *texts = new QVBoxLayout;
-  texts->setSpacing(3);
+  texts->setSpacing(2);
   caption_ = new QLabel(this);
   caption_->setObjectName(QStringLiteral("stepCaption"));
   // A recipe's name can make it long: it wraps rather than widen the page.
   caption_->setWordWrap(true);
+  caption_->hide();
   title_ = new QLabel(this);
   title_->setObjectName(QStringLiteral("stepTitle"));
-  title_->setWordWrap(true);
   hint_ = new QLabel(this);
   hint_->setObjectName(QStringLiteral("stepHint"));
   hint_->setWordWrap(true);
   hint_->hide();
+  auto *line = new QHBoxLayout;
+  line->setSpacing(12);
+  line->addWidget(title_, 0, Qt::AlignVCenter);
+  line->addWidget(hint_, 1, Qt::AlignVCenter);
   texts->addWidget(caption_);
-  texts->addWidget(title_);
-  texts->addWidget(hint_);
+  texts->addLayout(line);
   row->addLayout(texts, 1);
   actions_ = new QHBoxLayout;
   actions_->setSpacing(10);
@@ -67,8 +74,8 @@ void StepStrip::changeEvent(QEvent *e) {
 }
 
 void StepStrip::retranslate() {
-  caption_->setText(
-      ui::caps(ownCaption_.isEmpty() ? tr("Current step") : ownCaption_));
+  caption_->setText(ui::caps(ownCaption_));
+  caption_->setVisible(!ownCaption_.isEmpty());
 }
 
 } // namespace skg

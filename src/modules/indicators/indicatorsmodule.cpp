@@ -205,6 +205,17 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
   regionNote_->setVisible(false);
   auto *cf = new QFormLayout;
   cf->addRow(catalogLabel_, line({catalog_, catalogBrowse_, describe_}));
+  // While the study is followed and names no catalog, the file above is
+  // the user's own choice: said, with the way to a catalog for the study.
+  catalogNote_ = new QLabel(this);
+  catalogNote_->setObjectName(QStringLiteral("cardText"));
+  catalogNote_->setWordWrap(true);
+  catalogNote_->setVisible(false);
+  connect(catalogNote_, &QLabel::linkActivated, this, [this] {
+    if (ctx_.nav)
+      ctx_.nav->show(QStringLiteral("analysis.catalog"));
+  });
+  cf->addRow(catalogNote_);
   cf->addRow(zoneLabel_, zone_);
   cf->addRow(zoneFileLabel_, line({zoneFile_, zoneBrowse_}));
   cf->addRow(strandsLabel_, strands_);
@@ -512,6 +523,9 @@ void IndicatorsWidget::applyStudyInputs() {
       svc_->followCase(studyBar_->study(), studyBar_->currentCase());
   catalog_->setReadOnly(held);
   catalogBrowse_->setEnabled(!held);
+  const study::Study *followed =
+      studyBar_->active() ? studyBar_->study() : nullptr;
+  catalogNote_->setVisible(followed && followed->catalog.isEmpty());
   updateControls();
   if (isVisible())
     showCaseRun();
@@ -531,6 +545,10 @@ void IndicatorsWidget::changeEvent(QEvent *e) {
 
 void IndicatorsWidget::retranslate() {
   catalogLabel_->setText(tr("Earthquake catalog"));
+  catalogNote_->setText(
+      tr("The study names no catalog of its own, so this file is your own "
+         "choice and not the study's. <a href=\"#\">Get a catalog for the "
+         "study on the Catalog step →</a>"));
   catalog_->setPlaceholderText(
       tr("AFAD export CSV: Date, Latitude, Longitude, Magnitude…"));
   strip_->setTitle(tr("Seismicity indicators"));
