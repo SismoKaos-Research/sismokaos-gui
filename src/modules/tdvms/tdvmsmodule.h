@@ -89,6 +89,11 @@ public:
   QString address() const;
   // What the Cases page sends for one case (setWanted()'s keys).
   static QVariantMap requestFor(const study::Study &s, const study::Case &c);
+  // A single station from the Map ("station", "network", "lat", "lon"; no
+  // case, no dates) as setWanted()'s keys: the station alone, its place as
+  // "stationLat"/"stationLon" (drawn when the portal's list lacks it), the
+  // period left to the form.
+  static QVariantMap stationRequest(const QVariantMap &args);
 
 protected:
   void changeEvent(QEvent *e) override;

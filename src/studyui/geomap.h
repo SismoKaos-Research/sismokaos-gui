@@ -11,17 +11,23 @@
 #pragma once
 
 #include <QColor>
+#include <QImage>
 #include <QList>
 #include <QPixmap>
 #include <QPointF>
 #include <QRectF>
 #include <QString>
+#include <QPolygonF>
+#include <QStringList>
 #include <QWidget>
 
+#include <array>
+#include <memory>
 #include <vector>
 
 #include "cbi/zones.h"
 
+class QLabel;
 class QPainter;
 
 namespace skg {
@@ -70,7 +76,19 @@ struct GeoTraces {
   QColor color;
 };
 
+// An image laid over a box of the map (a density layer): drawn over the
+// basemap, under zones and markers. The image is north up, plate carree over
+// the box; the map reprojects it. While one is shown with `fadeOthers`,
+// stations are drawn faint and zones lose their fill.
+struct GeoRaster {
+  QImage image; // null: none
+  double latMin = 0, latMax = 0, lonMin = 0, lonMax = 0;
+  bool fadeOthers = true;
+  bool isNull() const { return image.isNull(); }
+};
+
 struct GeoContent {
+  GeoRaster raster;
   QList<GeoMarker> markers;
   QList<GeoZone> zones;
   // Discs drawn as one area (their union), e.g. what a set of stations
@@ -79,6 +97,41 @@ struct GeoContent {
   QColor coverageColor;
   QList<GeoTraces> traces; // e.g. the traces a fault zone is measured from
 };
+
+// One fault piece of the MTA Active Fault Map of Turkey, 2013 (MTA Diri Fay
+// Haritası), as Analiz Merkezi's tools/veri_hazirla.py writes it to GeoJSON:
+// LineStrings with the properties ad, segment, sinif, aktivite, kayma,
+// deprem_tarihi, deprem_mag, duzlem, dogrultu, uzunluk_km. The file is not
+// shipped (its licence is unclear): the user chooses it in the Settings.
+struct MtaFault {
+  // `sinif`: dyk, holosen, kuvaterner, anything else.
+  enum class Activity { Rupture, Holocene, Quaternary, Other };
+  Activity activity = Activity::Other;
+  QString name, segment, activityText, slip, quakeDate, quakeMagnitude, plane,
+      strike; // as written in the file (Turkish); empty when not given
+  QString description; // `aciklama`
+  QString reference;   // the `kaynakca` entry the feature points at
+  bool trench = false; // `paleosismoloji`: a trench study was made
+  double lengthKm = 0; // 0: not given
+  std::vector<QPolygonF> lines; // x = longitude, y = latitude
+  QRectF bounds;                // x = lon, y = lat
+};
+
+struct MtaFaultSet {
+  QString path;
+  std::vector<MtaFault> faults;
+  // Simplified copies of every fault's lines for the wider views (Douglas-
+  // Peucker at kMtaTolerance[l] degrees); level 0 is `lines` itself.
+  static constexpr std::array<double, 4> kMtaTolerance{0.0, 0.002, 0.008, 0.03};
+  std::array<std::vector<std::vector<QPolygonF>>, 4> levels;
+  QRectF bounds;
+};
+
+// Reads an MTA fault file. Null, with the reason in `error` (translated),
+// when it cannot be read or does not look like that map. The result is
+// kept, by path, size and time, so maps and the Settings share one copy.
+std::shared_ptr<const MtaFaultSet> loadMtaFaults(const QString &path,
+                                                 QString *error = nullptr);
 
 class GeoMap : public QWidget {
   Q_OBJECT
@@ -102,6 +155,36 @@ public:
   void setBaseLayers(bool countries, bool faults);
   bool countriesShown() const { return showCountries_; }
   bool faultsShown() const { return showFaults_; }
+  // The provinces of Turkey (off by default): outlines, and their names
+  // once the view is at most kProvinceNamesBelowKm wide.
+  static constexpr double kProvinceNamesBelowKm = 1000.0;
+  void setProvincesShown(bool on);
+  bool provincesShown() const { return showProvinces_; }
+  // The province names drawn the last time the basemap was drawn (tests).
+  QStringList provinceNamesDrawn() const { return provinceNames_; }
+  // Where the fault layer comes from: empty for the shipped EFSM20 layer, or
+  // the path of an MTA Active Fault Map file (see MtaFault), drawn by
+  // activity class, named under the pointer and described on a click. A
+  // file that cannot be read leaves the EFSM20 layer, and the reason in
+  // faultSourceError().
+  void setFaultSource(const QString &mtaPath);
+  QString faultSource() const { return mtaPath_; }
+  bool mtaFaultsShown() const { return showFaults_ && mta_ != nullptr; }
+  QString faultSourceError() const { return mtaError_; }
+  // The attribution drawn for the fault layer shown (empty: none shown).
+  QString faultCredit() const;
+  // The MTA fault nearest to `px` within a few pixels, or null.
+  const MtaFault *faultAt(const QPointF &px) const;
+  // Its information as rich text (name, segment, activity, slip, last
+  // earthquake, plane, strike, length).
+  static QString faultInfo(const MtaFault &f);
+  // The tooltip under the pointer: name, segment, activity, slip, length,
+  // the last surface rupture (as Analiz Merkezi shows it).
+  static QString faultTip(const MtaFault &f);
+  // The information box a click on a fault opens (tests): its text, or
+  // empty when closed.
+  QString faultPopupText() const;
+  void hideFaultPopup();
 
   QPointF toPx(double lat, double lon) const;
   QPointF toLatLon(const QPointF &px) const; // (lat, lon)
@@ -122,6 +205,8 @@ public:
 
 signals:
   void markerClicked(const QString &id);
+  // A click on an MTA fault opened its information box.
+  void faultClicked(const QString &name);
 
 protected:
   void paintEvent(QPaintEvent *) override;
@@ -140,6 +225,9 @@ protected:
   // A drag that moves the map is under way (a subclass that takes clicks
   // asks this before the release ends it).
   bool isPanning() const { return dragging_; }
+  // A subclass that takes a click at `px` itself (its own points) returns
+  // true, so that the click does not also open a fault's information.
+  virtual bool claimsClick(const QPointF &) const { return false; }
 
 private:
   struct Placed {
@@ -156,6 +244,13 @@ private:
   void renderBase();
   int hit(const QPointF &px) const;
   QColor ink(const GeoMarker &m) const;
+  // A raster is set over a box of some size (it fades the others).
+  bool rasterShown() const;
+  bool fading() const { return rasterShown() && content_.raster.fadeOthers; }
+  void paintRaster(QPainter &p);
+  void paintProvinces(QPainter &p, const QRectF &view, bool names);
+  void paintMtaFaults(QPainter &p, const QRectF &view);
+  void showFaultPopup(const MtaFault &f, const QPointF &at);
 
   Theme *theme_;
   GeoContent content_;
@@ -168,12 +263,33 @@ private:
   bool fitStrong_ = false;
   QPixmap base_;
   bool baseDirty_ = true;
+  // The raster, premultiplied, and scaled to its box in device pixels: the
+  // projection is linear in latitude and longitude, so a pan only moves it
+  // and a zoom rescales it once.
+  QImage rasterSrc_;
+  qint64 rasterSrcKey_ = 0;
+  QImage rasterScaled_;
   mutable std::vector<Placed> placed_;
   mutable bool placedDirty_ = true;
   QPointF pressAt_;
   QPointF lastAt_;
   bool pressed_ = false, dragging_ = false;
   QString faultNote_;
+  bool showProvinces_ = false;
+  QStringList provinceNames_;
+  QString mtaPath_, mtaError_;
+  std::shared_ptr<const MtaFaultSet> mta_;
+  // The MTA faults drawn once for this scale over the view and a margin
+  // around it (they are many): a pan inside the margin only moves the
+  // picture. `mtaCacheView_` is the lon/lat box it serves, `mtaCacheOrigin_`
+  // its north-west corner (lon, lat).
+  QImage mtaCache_;
+  bool mtaCacheValid_ = false;
+  QRectF mtaCacheView_;
+  QPointF mtaCacheOrigin_;
+  double mtaCachePxPerKm_ = 0, mtaCacheKx_ = 0;
+  qreal mtaCacheDpr_ = 0;
+  QLabel *faultPopup_ = nullptr;
 };
 
 // The key under a map: glyphs with their names, wrapped to the width.

@@ -31,6 +31,8 @@
 #include <QVBoxLayout>
 #include <QVariant>
 
+#include <algorithm>
+
 #include "jobs/job.h"
 #include "jobs/jobmodel.h"
 #include "tools/toolregistry.h"
@@ -343,6 +345,13 @@ EarlyWarningWidget::EarlyWarningWidget(AppContext ctx, QWidget *parent)
   });
   connect(mode_, &QComboBox::currentIndexChanged, this,
           &EarlyWarningWidget::modeChanged);
+  if (ctx_.nav)
+    connect(ctx_.nav, &Navigator::requested, this,
+            [this](const QString &id, const QVariantMap &args) {
+              if (id == QLatin1String("earlywarning") &&
+                  args.contains(QStringLiteral("station")))
+                takeStation(args);
+            });
   connect(addFiles_, &QPushButton::clicked, this,
           &EarlyWarningWidget::addFiles);
   connect(removeFiles_, &QPushButton::clicked, this,
@@ -815,6 +824,56 @@ void EarlyWarningWidget::openOutputDir() {
   const QString dir = output_->text().trimmed();
   QDesktopServices::openUrl(
       QUrl::fromLocalFile(dir.isEmpty() ? QDir::homePath() : dir));
+}
+
+bool EarlyWarningWidget::takeStation(const QVariantMap &args) {
+  const QString code =
+      args.value(QStringLiteral("station")).toString().trimmed().toUpper();
+  const QString net =
+      args.value(QStringLiteral("network")).toString().trimmed().toUpper();
+  if (code.isEmpty())
+    return false;
+  if (running_) {
+    say(tr("%1 was not added: a run is going on.").arg(code), true);
+    return false;
+  }
+  if (net.isEmpty()) {
+    say(tr("%1 was not added: a live stream is named NET.STA and the "
+           "station's network is not known.")
+            .arg(code),
+        true);
+    return false;
+  }
+  const QString stream = net + QLatin1Char('.') + code;
+  QStringList list;
+  for (const QString &part :
+       streams_->text().split(QLatin1Char(','), Qt::SkipEmptyParts))
+    if (!part.trimmed().isEmpty())
+      list << part.trimmed();
+  const bool there = std::any_of(list.begin(), list.end(),
+                                 [&stream](const QString &s) {
+                                   return s.compare(stream,
+                                                    Qt::CaseInsensitive) == 0 ||
+                                          s.startsWith(stream + QLatin1Char('.'),
+                                                       Qt::CaseInsensitive);
+                                 });
+  if (!there)
+    list << stream;
+  streams_->setText(list.join(QLatin1Char(',')));
+  mode_->setCurrentIndex(mode_->findData(int(ayzek::Mode::Live)));
+  tabs_->setCurrentIndex(0);
+  say(tr("%1 is in the live streams. It needs coordinates in the station "
+         "table, and a replay reads files of its own.")
+          .arg(stream));
+  return true;
+}
+
+QString EarlyWarningWidget::streams() const {
+  return streams_->text().trimmed();
+}
+
+bool EarlyWarningWidget::live() const {
+  return mode_->currentData().toInt() == int(ayzek::Mode::Live);
 }
 
 void EarlyWarningWidget::say(const QString &message, bool warning) {

@@ -35,7 +35,10 @@
 #include "cbi/catalog.h"
 #include "cbi/decluster.h"
 #include "cbi/magnitudes.h"
+#include "cbi/table.h"
 #include "cbi/zones.h"
+#include <QJsonArray>
+#include <QJsonDocument>
 #include "jobs/jobmodel.h"
 #include "jobs/taskjob.h"
 #include "modules/indicators/resultspane.h"
@@ -103,7 +106,8 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
   describe_ = new QPushButton(this);
   zone_ = new QComboBox(this);
   zone_->setObjectName(QStringLiteral("indicatorsZone"));
-  zone_->addItems({QString(), QString(), QString(), QString(), QString()});
+  zone_->addItems(
+      {QString(), QString(), QString(), QString(), QString(), QString()});
   zoneFile_ = edit(&zoneBrowse_);
   strands_ = new QLineEdit(this);
   buffer_ = dspin(0, 1000, 5, 0);
@@ -115,6 +119,10 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
   lonMin_ = dspin(-180, 180, 0.1, 2);
   lonMax_ = dspin(-180, 180, 0.1, 2);
   areaLabel_ = new QLabel(this);
+  polyLabel_ = new QLabel(this);
+  polyText_ = new QLabel(this);
+  polyText_->setObjectName(QStringLiteral("polygonArea"));
+  polyText_->setWordWrap(true);
   useStart_ = new QCheckBox(this);
   start_ = new QDateEdit(this);
   start_->setCalendarPopup(true);
@@ -224,6 +232,7 @@ IndicatorsWidget::IndicatorsWidget(AppContext ctx, QWidget *parent)
     g->addWidget(lonMax_, 1, 1);
   }
   cf->addRow(areaLabel_, areaRow_);
+  cf->addRow(polyLabel_, polyText_);
   cf->addRow(startLabel_, line({start_, useStart_}));
   cf->addRow(homogenize_, line({conversion_, conversionBrowse_, fit_}));
   cf->addRow(QString(), decluster_);
@@ -374,8 +383,15 @@ void IndicatorsWidget::takeArgs(const QVariantMap &args) {
     catalog_->setText(catalog);
   static const QStringList zones{
       QStringLiteral("none"), QStringLiteral("eafz"), QStringLiteral("geojson"),
-      QStringLiteral("circle"), QStringLiteral("rect")};
-  const int z = zones.indexOf(args.value(QStringLiteral("zone")).toString());
+      QStringLiteral("circle"), QStringLiteral("rect"),
+      QStringLiteral("polygon")};
+  int z = zones.indexOf(args.value(QStringLiteral("zone")).toString());
+  if (args.contains(QStringLiteral("polygons"))) {
+    polygons_ = cbi::polygonsFromArgs(args.value(QStringLiteral("polygons")));
+    areaName_ = args.value(QStringLiteral("areaName")).toString();
+  }
+  if (z == 5 && polygons_.empty())
+    z = 0; // a polygon zone without rings: never a selection of nothing
   if (z >= 0)
     zone_->setCurrentIndex(z);
   if (args.contains(QStringLiteral("zoneFile")))
@@ -681,6 +697,7 @@ void IndicatorsWidget::retranslate() {
   regionClear_->setToolTip(ui::helpText(
       tr("Reads the catalog named below again instead of the region's.")));
   areaLabel_->setText(tr("Area (lat, lon)"));
+  polyLabel_->setText(tr("Polygon"));
   latMin_->setPrefix(tr("N ≥ "));
   latMax_->setPrefix(tr("N ≤ "));
   lonMin_->setPrefix(tr("E ≥ "));
@@ -697,7 +714,8 @@ void IndicatorsWidget::retranslate() {
   const QStringList zones{
       tr("Whole catalog"), tr("Near the East Anatolian Fault Zone"),
       tr("Near a fault trace (GeoJSON file)"), tr("Within a circle"),
-      tr("Within an area drawn on the map")};
+      tr("Within an area drawn on the map"),
+      tr("Within a polygon (provinces or drawn)")};
   for (int i = 0; i < zones.size(); ++i)
     zone_->setItemText(i, zones[i]);
   zoneFileLabel_->setText(tr("Fault GeoJSON"));
@@ -767,8 +785,10 @@ void IndicatorsWidget::retranslate() {
               tr("Which events of the catalog are used: all of them, those "
                  "near the East Anatolian Fault Zone (traces shipped with "
                  "the application), those near the fault traces of your "
-                 "own GeoJSON file, those within a circle, or those inside "
-                 "a rectangle drawn on the Map page."));
+                 "own GeoJSON file, those within a circle, those inside "
+                 "a rectangle drawn on the Map page, or those inside a "
+                 "polygon (provinces or a shape drawn on the Map page, its "
+                 "edge included)."));
   ui::setHelp(zoneFile_,
               tr("Your own fault traces: a GeoJSON FeatureCollection of "
                  "LineString features. A \"strand\" property on a feature "
@@ -848,7 +868,12 @@ void IndicatorsWidget::retranslate() {
 void IndicatorsWidget::loadSettings() {
   QSettings *s = ctx_.settings;
   catalog_->setText(s->value(key("catalog")).toString());
-  zone_->setCurrentIndex(std::clamp(s->value(key("zone"), 1).toInt(), 0, 4));
+  polygons_ = cbi::polygonsFromArgs(s->value(key("polygons")));
+  areaName_ = s->value(key("areaName")).toString();
+  {
+    const int z = std::clamp(s->value(key("zone"), 1).toInt(), 0, 5);
+    zone_->setCurrentIndex(z == 5 && polygons_.empty() ? 0 : z);
+  }
   latMin_->setValue(s->value(key("latMin"), 36.0).toDouble());
   latMax_->setValue(s->value(key("latMax"), 40.0).toDouble());
   lonMin_->setValue(s->value(key("lonMin"), 36.0).toDouble());
@@ -893,6 +918,11 @@ void IndicatorsWidget::saveSettings() {
   QSettings *s = ctx_.settings;
   s->setValue(key("catalog"), catalog_->text());
   s->setValue(key("zone"), zone_->currentIndex());
+  s->setValue(key("polygons"),
+              QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(
+                                                  cbi::polygonsToArgs(polygons_)))
+                                    .toJson(QJsonDocument::Compact)));
+  s->setValue(key("areaName"), areaName_);
   s->setValue(key("latMin"), latMin_->value());
   s->setValue(key("latMax"), latMax_->value());
   s->setValue(key("lonMin"), lonMin_->value());
@@ -935,9 +965,16 @@ bool IndicatorsWidget::options(cbi::RunOptions *o, QString *err) const {
     return false;
   }
   using Zone = cbi::CatalogSelection::Zone;
-  const Zone zones[5] = {Zone::None, Zone::Eafz, Zone::GeoJson, Zone::Circle,
-                         Zone::Rect};
-  o->selection.zone = zones[std::clamp(zone_->currentIndex(), 0, 4)];
+  const Zone zones[6] = {Zone::None,   Zone::Eafz, Zone::GeoJson,
+                         Zone::Circle, Zone::Rect, Zone::Polygon};
+  o->selection.zone = zones[std::clamp(zone_->currentIndex(), 0, 5)];
+  o->selection.polygons = polygons_;
+  o->selection.areaName = areaName_;
+  if (o->selection.zone == Zone::Polygon && polygons_.empty()) {
+    *err = tr("No polygon area: send one from the Map page through the "
+              "Catalog step.");
+    return false;
+  }
   o->selection.zoneFile = zoneFile_->text().trimmed();
   if (o->selection.zone == Zone::GeoJson && o->selection.zoneFile.isEmpty()) {
     *err = tr("Choose the fault GeoJSON file.");
@@ -1234,6 +1271,14 @@ void IndicatorsWidget::updateControls() {
   circleRow_->setEnabled(z == 3);
   areaRow_->setVisible(z == 4);
   areaLabel_->setVisible(z == 4);
+  polyText_->setVisible(z == 5);
+  polyLabel_->setVisible(z == 5);
+  polyText_->setText(
+      polygons_.empty()
+          ? tr("None: pick provinces or draw a polygon on the Map page and "
+               "use it as the catalog filter.")
+          : tr("%1 (%n ring(s))", nullptr, int(polygons_.size()))
+                .arg(areaName_.isEmpty() ? tr("drawn area") : areaName_));
   regionNote_->setVisible(!regionCatalog_.isEmpty());
   regionText_->setText(
       tr("Catalog: %1, the region's own events (%2). The catalog field "

@@ -382,9 +382,47 @@ FeaturesWidget::FeaturesWidget(AppContext ctx, QWidget *parent, bool split)
           ctx_.active ? ctx_.active : study::ActiveCase::of(ctx_.study))
     connect(a, &study::ActiveCase::changed, this,
             &FeaturesWidget::updateStudyActions);
+  if (ctx_.nav)
+    connect(ctx_.nav, &Navigator::requested, this,
+            [this](const QString &id, const QVariantMap &args) {
+              if ((id == QLatin1String("features") ||
+                   id == QLatin1String("features.preprocess")) &&
+                  args.contains(QStringLiteral("station")))
+                takeStation(args);
+            });
   applyStudyInputs();
   updateControls();
   updateColumns();
+}
+
+void FeaturesWidget::takeStation(const QVariantMap &args) {
+  const QString code =
+      args.value(QStringLiteral("station")).toString().trimmed().toUpper();
+  if (code.isEmpty())
+    return;
+  if (studyBar_->active()) {
+    // The bar follows the active case and refills the page from it.
+    if (study::ActiveCase *a = studyBar_->activeCase();
+        a && a->selectStation(code))
+      return;
+    if (held()) {
+      say(tr("%1 is in none of the study's cases, so this page, which works "
+             "on the active case, cannot take it. Tick it in a case on the "
+             "Cases step, or untick \"Use the inputs of the study\" to work "
+             "on it without the study.")
+              .arg(code));
+      return;
+    }
+  }
+  fx::Config cfg = config_->config();
+  cfg.station = code;
+  if (args.contains(QStringLiteral("lat")) &&
+      args.contains(QStringLiteral("lon"))) {
+    cfg.calibration.stationLat = args.value(QStringLiteral("lat")).toDouble();
+    cfg.calibration.stationLon = args.value(QStringLiteral("lon")).toDouble();
+  }
+  config_->setConfig(cfg);
+  updateControls();
 }
 
 void FeaturesWidget::chooseDir(QLineEdit *target) {

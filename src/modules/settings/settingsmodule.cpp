@@ -31,6 +31,7 @@
 
 #include "core/i18n.h"
 #include "study/scancache.h"
+#include "studyui/geomap.h"
 #include "study/waveindex.h"
 #include "tools/toolregistry.h"
 
@@ -324,6 +325,42 @@ public:
     jobsLayout->addWidget(keepAwake_);
     jobsLayout->addStretch(1);
 
+    // The Map page's fault layer: the user's own copy of the MTA map.
+    mapBox_ = new QGroupBox(this);
+    mtaLabel_ = new QLabel(mapBox_);
+    mta_ = new QLineEdit(mapBox_);
+    mta_->setObjectName(QStringLiteral("mtaFaultsFile"));
+    mta_->setClearButtonEnabled(true);
+    mta_->setText(settings_ ? settings_
+                                  ->value(QLatin1String(
+                                      appsettings::kMtaFaultsFileKey))
+                                  .toString()
+                            : QString());
+    mtaBrowse_ = new QPushButton(QStringLiteral("…"), mapBox_);
+    mtaBrowse_->setObjectName(QStringLiteral("mtaFaultsBrowse"));
+    mtaStatus_ = new QLabel(mapBox_);
+    mtaStatus_->setObjectName(QStringLiteral("mtaFaultsStatus"));
+    mtaStatus_->setWordWrap(true);
+    mtaStatus_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    connect(mta_, &QLineEdit::editingFinished, this,
+            [this] { setMtaFile(mta_->text()); });
+    connect(mtaBrowse_, &QPushButton::clicked, this, [this] {
+      const QString path = ui::pickFile(
+          this, settings_, QStringLiteral("settings/mtaFaults"),
+          tr("MTA Active Fault Map (GeoJSON)"),
+          tr("GeoJSON (*.geojson *.json);;All files (*)"));
+      if (!path.isEmpty())
+        setMtaFile(path);
+    });
+    auto *mapLayout = new QVBoxLayout(mapBox_);
+    auto *mtaRow = new QHBoxLayout;
+    mtaRow->addWidget(mtaLabel_);
+    mtaRow->addWidget(mta_, 1);
+    mtaRow->addWidget(mtaBrowse_);
+    mtaLabel_->setBuddy(mta_);
+    mapLayout->addLayout(mtaRow);
+    mapLayout->addWidget(mtaStatus_);
+
     // Where the original command-line tools are: nothing in the other pages
     // needs it, so it stays folded away.
     advancedToggle_ = new QToolButton(this);
@@ -349,6 +386,7 @@ public:
     layout->addWidget(runsBox_);
     layout->addWidget(jobsBox_);
     layout->addWidget(scanBox_);
+    layout->addWidget(mapBox_);
     layout->addWidget(advancedToggle_);
     layout->addWidget(advanced_);
     layout->addStretch(1);
@@ -364,6 +402,7 @@ protected:
   // The cache grows while scans run on other pages.
   void showEvent(QShowEvent *e) override {
     showCacheUsage();
+    showMtaStatus();
     QWidget::showEvent(e);
   }
 
@@ -398,6 +437,37 @@ private:
               "read the files again. This removes those results; the studies' "
               "own indexes are not touched, and nothing of your data is "
               "deleted. The files are simply read again when needed.");
+  }
+
+  // Keeps the path (empty: none) and says whether the file can be drawn.
+  void setMtaFile(const QString &path) {
+    const QString p = path.trimmed();
+    if (mta_->text() != p)
+      mta_->setText(p);
+    if (settings_)
+      settings_->setValue(QLatin1String(appsettings::kMtaFaultsFileKey), p);
+    showMtaStatus();
+  }
+
+  void showMtaStatus() {
+    const QString p = mta_->text().trimmed();
+    if (p.isEmpty()) {
+      mtaStatus_->setText(tr("No file chosen: the Map shows the EFSM20 fault "
+                             "sources shipped with the application."));
+      return;
+    }
+    QString error;
+    const auto set = loadMtaFaults(p, &error);
+    if (!set) {
+      mtaStatus_->setText(tr("⚠ This file cannot be used, so the Map shows "
+                             "the EFSM20 faults: %1")
+                              .arg(error));
+      return;
+    }
+    mtaStatus_->setText(
+        tr("%n fault piece(s) read; the Map draws them instead of the EFSM20 "
+           "faults.",
+           nullptr, int(set->faults.size())));
   }
 
   bool boolSetting(const char *key, bool fallback) const {
@@ -451,6 +521,22 @@ private:
         tr("Where the original Python tools are found, for running them "
            "beside the application. Nothing in the other pages needs "
            "them.")));
+    mapBox_->setTitle(tr("Map"));
+    mtaLabel_->setText(tr("MTA active faults file"));
+    ui::setHelp(
+        {mta_, mtaBrowse_},
+        tr("Your copy of the MTA Active Fault Map of Turkey (MTA Diri Fay "
+           "Haritası, 2013) as GeoJSON, in the format Analiz Merkezi's "
+           "tools write (fault lines with the properties ad, segment, sinif, "
+           "aktivite, kayma, …). The Map page then draws these faults by "
+           "activity and shows a fault's information on a click. The map is "
+           "not shipped with the application because the terms of its use "
+           "are not clear; it is read from this file and never copied. "
+           "Empty: the EFSM20 fault sources shipped with the application "
+           "are drawn."));
+    // Reading the file takes a moment: not before the page is seen.
+    if (isVisible())
+      showMtaStatus();
     scanBox_->setTitle(tr("Waveform scan"));
     workersLabel_->setText(tr("Files read at once"));
     workers_->setSpecialValueText(
@@ -505,6 +591,11 @@ private:
   QCheckBox *keepAwake_;
   QToolButton *advancedToggle_;
   QWidget *advanced_;
+  QGroupBox *mapBox_;
+  QLabel *mtaLabel_;
+  QLineEdit *mta_;
+  QPushButton *mtaBrowse_;
+  QLabel *mtaStatus_;
 };
 
 } // namespace

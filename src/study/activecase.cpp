@@ -75,6 +75,32 @@ void ActiveCase::setStation(const QString &station) {
     }
 }
 
+bool ActiveCase::selectStation(const QString &station) {
+  if (!store_->isOpen() || station.trimmed().isEmpty())
+    return false;
+  const auto codeIn = [&station](const Case &c) {
+    for (const StationRef &st : c.stations)
+      if (st.code.compare(station.trimmed(), Qt::CaseInsensitive) == 0)
+        return st.code;
+    return QString();
+  };
+  if (const Case *c = currentCase()) {
+    const QString code = codeIn(*c);
+    if (!code.isEmpty()) {
+      setStation(code);
+      return true;
+    }
+  }
+  for (const Case &c : store_->study().cases) {
+    const QString code = codeIn(c);
+    if (!code.isEmpty()) {
+      set(c.id, code);
+      return true;
+    }
+  }
+  return false;
+}
+
 void ActiveCase::follow() {
   following_ = true;
   QString caseId, code;

@@ -7,10 +7,13 @@
 // The step strip leads on: the kept events straight to the Indicators, or
 // to the Sub-regions step first. An area drawn on the Map page arrives as
 // Navigator::show("analysis.catalog", {{"area", {latMin, latMax, lonMin,
-// lonMax}}}) and becomes the step's event selection.
+// lonMax}}}) and becomes the step's event selection; so do {"circle":
+// [lat, lon, radiusKm]} and {"polygons": [[[lon, lat], ...], ...],
+// "areaName": "Elazığ + Malatya"} (the polygon area).
 #pragma once
 
 #include <QAbstractTableModel>
+#include <QPolygonF>
 #include <QVariantMap>
 #include <QWidget>
 
@@ -68,8 +71,23 @@ public:
   CatalogSource source() const;
   // Applies an area from the Map page as the event selection.
   void setArea(double latMin, double latMax, double lonMin, double lonMax);
+  // The same for a circle, and for polygons (x = longitude, y = latitude;
+  // provinces or a drawn polygon) with the name sentences use.
+  void setCircle(double lat, double lon, double radiusKm);
+  void setPolygons(const std::vector<QPolygonF> &rings, const QString &name);
   // What "Use directly → Indicators" sends to the Indicators step.
   QVariantMap indicatorsArgs() const;
+  // Adds a downloaded catalog file to the shelf of added catalogs
+  // (analysis/catalogshelf.h) and, once added, reads it from there. `wait`:
+  // in this thread (the tests), not as a job.
+  void addCatalog(const QString &file, bool wait = false);
+  // The catalog file the steps read: the shelf's when it is chosen.
+  QString chosenFile() const;
+  // What the Density maps step reads: indicatorsArgs() with the catalog
+  // file as chosen ("catalog", "offsetHours", or "builtIn"), and "end",
+  // "minMag", "maxDepthKm". Sent to it, without bringing it forward, when it
+  // asks with Navigator::show("analysis.catalog", {{"reply", "density"}}).
+  QVariantMap densityArgs() const;
 
 protected:
   void changeEvent(QEvent *e) override;
@@ -86,6 +104,8 @@ private:
   void showSelection();
   void showStatus();
   void exportCsv();
+  void fillShelf(const QString &select = QString());
+  void showCoverage();
 
   AppContext ctx_;
   AnalysisShared *shared_;
@@ -95,9 +115,16 @@ private:
   Card *settingsCard_, *resultsCard_;
   QLabel *follow_, *sourceHeading_, *status_;
   QWidget *sources_;
-  QFrame *optStudy_, *optBuiltIn_, *optFile_;
-  QRadioButton *srcStudy_, *srcBuiltIn_, *srcFile_;
-  QLabel *descStudy_, *descBuiltIn_, *descFile_;
+  QFrame *optStudy_, *optBuiltIn_, *optFile_, *optShelf_;
+  QRadioButton *srcStudy_, *srcBuiltIn_, *srcFile_, *srcShelf_;
+  QLabel *descStudy_, *descBuiltIn_, *descFile_, *descShelf_;
+  // The added catalogs (one per agency) and the button that adds a file.
+  QComboBox *shelf_;
+  QPushButton *shelfAdd_;
+  bool shelfBusy_ = false;
+  // Said when the chosen days reach past the catalog's events.
+  QFrame *coverage_;
+  QLabel *coverageText_;
   QLineEdit *file_, *zoneFile_, *strands_;
   QPushButton *fileBrowse_, *zoneBrowse_, *onMap_, *apply_, *showMap_,
       *saveCsv_;
@@ -106,7 +133,12 @@ private:
   QDateEdit *from_, *to_;
   QDoubleSpinBox *minMag_, *maxDepth_, *buffer_, *lat_, *lon_, *radius_;
   QDoubleSpinBox *latMin_, *latMax_, *lonMin_, *lonMax_;
-  QWidget *zoneFileRow_, *circleRow_, *areaRow_;
+  QWidget *zoneFileRow_, *circleRow_, *areaRow_, *polyRow_;
+  QLabel *polyText_;
+  QPushButton *polyMap_;
+  // Zone::Polygon: taken from the Map page (not typed here).
+  std::vector<QPolygonF> polygons_;
+  QString areaName_;
   QCheckBox *decluster_, *homogenize_;
   QLabel *tileCaption_[3], *tileValue_[3];
   QFrame *sparse_;

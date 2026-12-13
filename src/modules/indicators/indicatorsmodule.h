@@ -15,6 +15,9 @@
 // {"runRecipe": id[, "case": id]})).
 #pragma once
 
+#include <QPolygonF>
+#include <vector>
+
 #include <QWidget>
 
 #include <memory>
@@ -137,7 +140,11 @@ private:
       *magBinLabel_, *windowLabel_, *stepLabel_, *sigmaLabel_, *maLabel_,
       *bbLabel_, *labelLabel_, *outLabel_, *dpiLabel_, *status_;
   QWidget *circleRow_, *windowRow_, *stepRow_, *bbRow_, *labelRow_, *areaRow_;
-  QLabel *areaLabel_;
+  QLabel *areaLabel_, *polyLabel_, *polyText_;
+  // The polygon area (zone "polygon", from the Catalog step): rings with
+  // x = longitude, y = latitude, and its name.
+  std::vector<QPolygonF> polygons_;
+  QString areaName_;
   IndicatorsResultsPane *results_;
   QPlainTextEdit *log_;
   StepStrip *strip_;

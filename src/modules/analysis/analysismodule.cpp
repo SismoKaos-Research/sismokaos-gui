@@ -74,6 +74,11 @@ QString CatalogFilter::text() const {
                  .arg(selection.lonMin, 0, 'f', 2)
                  .arg(selection.lonMax, 0, 'f', 2);
     break;
+  case Zone::Polygon:
+    parts << (selection.areaName.isEmpty()
+                  ? Text::tr("inside the polygon")
+                  : Text::tr("inside %1").arg(selection.areaName));
+    break;
   }
   if (from)
     parts << Text::tr("from %1").arg(from->toString(Qt::ISODate));

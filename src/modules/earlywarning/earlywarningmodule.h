@@ -67,6 +67,14 @@ class EarlyWarningWidget : public QWidget {
   Q_OBJECT
 public:
   EarlyWarningWidget(AppContext ctx, QWidget *parent = nullptr);
+  // A station sent from the Map (Navigator "earlywarning" with "station"
+  // and "network"): a replay reads files, not a station, so the input
+  // becomes the live stream and NET.STA joins its streams. Without a
+  // network, or while a run goes on, nothing changes and the status says
+  // why. True when the station was taken.
+  bool takeStation(const QVariantMap &args);
+  QString streams() const;
+  bool live() const;
 
 protected:
   void changeEvent(QEvent *e) override;

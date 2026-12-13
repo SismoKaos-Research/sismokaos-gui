@@ -337,10 +337,16 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
   if (ctx_.nav)
     connect(ctx_.nav, &Navigator::requested, this,
             [this](const QString &id, const QVariantMap &args) {
-              if (id == QLatin1String("tdvms") &&
-                  args.contains(QStringLiteral("stations"))) {
+              if (id != QLatin1String("tdvms"))
+                return;
+              if (args.contains(QStringLiteral("stations"))) {
                 followPending_ = false; // what was asked for wins
                 setWanted(args);
+              } else if (args.contains(QStringLiteral("station"))) {
+                // One station from the Map: no case, no dates.
+                followPending_ = false;
+                setWanted(stationRequest(args));
+                tabs_->setCurrentWidget(stationMap_);
               }
             });
   // With a study open, the guided panel follows the active case of the
@@ -733,6 +739,15 @@ void TdvmsWidget::setWanted(const QVariantMap &args) {
   stationMap_->setSpan(wantedStart_, wantedEnd_.isValid()
                                          ? wantedEnd_.addDays(-1)
                                          : QDate());
+  // Where a station not in the portal's list stands (from the Map).
+  if (args.contains(QStringLiteral("stationLat")) &&
+      args.contains(QStringLiteral("stationLon")) &&
+      !wantedStations_.isEmpty())
+    stationMap_->setPlace(wantedStations_.first(),
+                          args.value(QStringLiteral("stationLat")).toDouble(),
+                          args.value(QStringLiteral("stationLon")).toDouble());
+  else
+    stationMap_->clearPlace();
   // Where the case is, when the sender said so.
   if (args.contains(QStringLiteral("lat")) &&
       args.contains(QStringLiteral("lon")))
@@ -742,6 +757,22 @@ void TdvmsWidget::setWanted(const QVariantMap &args) {
   else
     stationMap_->clearCase();
   updateStationMap();
+}
+
+QVariantMap TdvmsWidget::stationRequest(const QVariantMap &args) {
+  const QString code =
+      args.value(QStringLiteral("station")).toString().trimmed();
+  QVariantMap out{{QStringLiteral("stations"),
+                   code.isEmpty() ? QStringList() : QStringList{code}}};
+  const QString net = args.value(QStringLiteral("network")).toString();
+  if (!net.isEmpty())
+    out.insert(QStringLiteral("network"), net);
+  if (args.contains(QStringLiteral("lat")) &&
+      args.contains(QStringLiteral("lon"))) {
+    out.insert(QStringLiteral("stationLat"), args.value(QStringLiteral("lat")));
+    out.insert(QStringLiteral("stationLon"), args.value(QStringLiteral("lon")));
+  }
+  return out;
 }
 
 // What the map shows as chosen: the stations wanted, and the one typed in

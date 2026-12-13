@@ -114,6 +114,14 @@ public:
   // A study is open and its inputs are used (the hand-typed folders are
   // tucked away).
   bool usingStudy() const;
+  // A station sent from the Map (Navigator "classification" or one of its
+  // steps, with "station"): the data the steps read is the feature table of
+  // the active case's station, so with the study's inputs in use the
+  // station becomes the active one when a case of the study has it. False,
+  // with a message saying why, otherwise (without a study the dataset is
+  // the labelled windows chosen by hand and the Station field only names
+  // the results folder, so it is not changed).
+  bool takeStation(const QVariantMap &args);
   // The classification recipe the steps run and show: the one whose scores
   // are shown (Compare's choice), else the study's first; empty without.
   QString recipeId() const;

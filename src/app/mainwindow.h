@@ -190,6 +190,12 @@ private:
   QPushButton *next_;
   QHBoxLayout *headerExtras_;
   QList<QPushButton *> langButtons_;
+  // The light/dark switch beside the language: [0] light, [1] dark. The one
+  // of the scheme in effect is checked (also when the mode follows the
+  // system); a click sets that mode. "Follow the system" stays in View ->
+  // Theme and in the Settings.
+  QPushButton *themeButtons_[2] = {nullptr, nullptr};
+  void syncThemeButtons();
   QSplitter *split_;
   JobsPanel *jobsPanel_;
   QLabel *stripDot_;

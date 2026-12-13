@@ -8,6 +8,6 @@ qt_add_library(skg_studyui STATIC
   contextbar.cpp  contextbar.h
 )
 target_include_directories(skg_studyui PUBLIC ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(skg_studyui PUBLIC skg_core skg_study PRIVATE skg_warnings)
+target_link_libraries(skg_studyui PUBLIC skg_core skg_study skg_density PRIVATE skg_warnings)
 list(APPEND SKG_TRANSLATED_TARGETS skg_studyui)
 set(SKG_TRANSLATED_TARGETS ${SKG_TRANSLATED_TARGETS} PARENT_SCOPE)

@@ -50,12 +50,91 @@ void writeAfadCsv(const std::vector<Event> &events, const QString &path) {
         QStringLiteral("cannot write %1").arg(path).toStdString());
 }
 
+CatalogLayout catalogLayout(const QStringList &header) {
+  if (fx::column(header, {"tarih_saat"}) >= 0 &&
+      fx::column(header, {"deprem_kodu"}) >= 0 &&
+      fx::column(header, {"xM"}) >= 0)
+    return CatalogLayout::Koeri;
+  if (fx::column(header, {"Date"}) >= 0 &&
+      fx::column(header, {"Latitude"}) >= 0 &&
+      fx::column(header, {"Magnitude"}) >= 0)
+    return CatalogLayout::Afad;
+  return CatalogLayout::Other;
+}
+
+namespace {
+
+std::vector<Event> loadKoeri(const QStringList &rows, const QString &path,
+                             double offsetHours, int *blasts) {
+  const QStringList h = fx::splitCsv(rows.first());
+  const int t = fx::column(h, {"tarih_saat"}), id = fx::column(h, {"deprem_kodu"}),
+            lat = fx::column(h, {"enlem"}), lon = fx::column(h, {"boylam"}),
+            dep = fx::column(h, {"derinlik_km"}), xm = fx::column(h, {"xM"}),
+            tip = fx::column(h, {"tip"}), place = fx::column(h, {"yer"});
+  // The magnitude columns xM is the largest of, in the order a tie is named.
+  const std::pair<const char *, int> kinds[] = {
+      {"Mw", fx::column(h, {"Mw"})}, {"ML", fx::column(h, {"ML"})},
+      {"MD", fx::column(h, {"MD"})}, {"Ms", fx::column(h, {"Ms"})},
+      {"Mb", fx::column(h, {"Mb"})}};
+  if (lat < 0 || lon < 0)
+    throw std::runtime_error(
+        (path + " (KOERI) needs enlem and boylam columns").toStdString());
+  std::vector<Event> out;
+  out.reserve(size_t(rows.size()));
+  int left = 0;
+  for (int i = 1; i < rows.size(); ++i) {
+    if (rows[i].trimmed().isEmpty())
+      continue;
+    const QStringList r = fx::splitCsv(rows[i]);
+    if (t >= r.size())
+      continue;
+    if (tip >= 0 && tip < r.size() &&
+        r[tip].trimmed().compare(QLatin1String("Sm"), Qt::CaseInsensitive) == 0) {
+      ++left;
+      continue;
+    }
+    const std::optional<double> epoch = fx::parseIsoUtc(r[t]);
+    const auto m = fx::number(r, xm), la = fx::number(r, lat),
+               lo = fx::number(r, lon);
+    if (!epoch || !m || !la || !lo || *m <= 0)
+      continue;
+    Event e;
+    e.epoch = *epoch - offsetHours * 3600.0;
+    e.lat = *la;
+    e.lon = *lo;
+    e.mag = *m;
+    e.depthKm = fx::number(r, dep).value_or(0.0);
+    for (const auto &[name, col] : kinds)
+      if (const auto v = fx::number(r, col); v && std::abs(*v - *m) < 1e-9) {
+        e.type = QLatin1String(name);
+        break;
+      }
+    e.place = place >= 0 && place < r.size() ? r[place].trimmed() : QString();
+    e.id = id >= 0 && id < r.size() ? r[id].trimmed() : QString();
+    out.push_back(e);
+  }
+  if (blasts)
+    *blasts = left;
+  if (out.empty())
+    throw std::runtime_error(
+        (path + " holds no readable events").toStdString());
+  std::sort(out.begin(), out.end(),
+            [](const Event &a, const Event &b) { return a.epoch < b.epoch; });
+  return out;
+}
+
+} // namespace
+
 std::vector<Event> loadEvents(const QString &path,
-                              double catalogUtcOffsetHours) {
+                              double catalogUtcOffsetHours, int *blastsLeftOut) {
+  if (blastsLeftOut)
+    *blastsLeftOut = 0;
   const QStringList rows = fx::lines(fx::readMaybeGz(path));
   if (rows.isEmpty())
     throw std::runtime_error((path + " is empty").toStdString());
   const QStringList h = fx::splitCsv(rows.first());
+  if (catalogLayout(h) == CatalogLayout::Koeri)
+    return loadKoeri(rows, path, catalogUtcOffsetHours, blastsLeftOut);
   const int t = fx::column(h, {"Date", "DateTime", "Tarih", "Zaman", "time",
                                "origin_time"}),
             lat = fx::column(h, {"Latitude", "Enlem", "lat"}),

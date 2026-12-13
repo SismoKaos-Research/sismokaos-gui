@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "core/appsettings.h"
 #include "core/card.h"
 #include "core/defaults.h"
 #include "core/flowlayout.h"
@@ -32,7 +33,9 @@
 #include "core/ui.h"
 #include "jobs/jobmodel.h"
 #include "jobs/taskjob.h"
+#include "analysis/provinces.h"
 #include "modules/map/quakemap.h"
+#include "modules/map/stationinfo.h"
 #include "study/catalogs.h"
 #include "study/store.h"
 #include "studyui/geomap.h"
@@ -190,16 +193,31 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
   pick_->setObjectName(QStringLiteral("mapPick"));
   draw_ = new QPushButton(tools);
   draw_->setObjectName(QStringLiteral("mapDraw"));
-  for (QPushButton *b : {pick_, draw_}) {
+  circle_ = new QPushButton(tools);
+  circle_->setObjectName(QStringLiteral("mapCircle"));
+  polygon_ = new QPushButton(tools);
+  polygon_->setObjectName(QStringLiteral("mapPolygon"));
+  province_ = new QPushButton(tools);
+  province_->setObjectName(QStringLiteral("mapProvince"));
+  for (QPushButton *b : {pick_, draw_, circle_, polygon_, province_}) {
     b->setCheckable(true);
     b->setAutoExclusive(true);
     tl->addWidget(b);
   }
   pick_->setChecked(true);
+  // Takes the polygon's last vertex back (shown with the Polygon tool).
+  undo_ = new QPushButton(tools);
+  undo_->setObjectName(QStringLiteral("mapUndoVertex"));
+  undo_->setVisible(false);
+  undo_->setEnabled(false);
+  tl->addWidget(undo_);
   quakeChip_ = chip(mapCard_);
   stationChip_ = chip(mapCard_);
   faultChip_ = chip(mapCard_);
   countryChip_ = chip(mapCard_);
+  provinceChip_ = chip(mapCard_);
+  provinceChip_->setObjectName(QStringLiteral("mapProvinces"));
+  provinceChip_->setChecked(false);
   minMag_ = new QDoubleSpinBox(mapCard_);
   minMag_->setObjectName(QStringLiteral("mapMinMag"));
   minMag_->setRange(0.0, 9.0);
@@ -221,7 +239,8 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
   for (QWidget *w : {static_cast<QWidget *>(quakeChip_),
                      static_cast<QWidget *>(stationChip_),
                      static_cast<QWidget *>(faultChip_),
-                     static_cast<QWidget *>(countryChip_)})
+                     static_cast<QWidget *>(countryChip_),
+                     static_cast<QWidget *>(provinceChip_)})
     rl->addWidget(w);
   rl->addSpacing(8);
   rl->addWidget(minMagLabel_);
@@ -247,6 +266,13 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
   legend_ = new GeoLegend(theme, mapWrap);
   mwl->addWidget(legend_);
   mapCard_->body()->addWidget(mapWrap, 1);
+  // A station's box: over the map's top right corner, so that the page
+  // keeps its width.
+  stationInfo_ = new StationInfo(ctx_, map_);
+  stationInfo_->setObjectName(QStringLiteral("mapStationInfo"));
+  stationInfo_->setAutoFillBackground(true);
+  stationInfo_->hide();
+  map_->installEventFilter(this);
 
   // The time bar.
   hist_ = new YearHistogram(mapCard_);
@@ -340,6 +366,11 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
   areaBody_ = new QWidget(areaCard_);
   auto *abl = new QVBoxLayout(areaBody_);
   abl->setContentsMargins(0, 0, 0, 0);
+  areaWhat_ = new QLabel(areaBody_);
+  areaWhat_->setObjectName(QStringLiteral("areaWhat"));
+  areaWhat_->setWordWrap(true);
+  areaWhat_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  abl->addWidget(areaWhat_);
   auto *tiles = new QGridLayout;
   tiles->setSpacing(10);
   for (int i = 0; i < 4; ++i) {
@@ -412,20 +443,40 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
     stationChip_->setChecked(layers.contains(QLatin1Char('s')));
     faultChip_->setChecked(layers.contains(QLatin1Char('f')));
     countryChip_->setChecked(layers.contains(QLatin1Char('c')));
+    provinceChip_->setChecked(layers.contains(QLatin1Char('p')));
   }
   map_->setWindow(window());
   map_->setSpeed(speed());
   map_->setMinMagnitude(minMag_->value());
   map_->setLayers(quakeChip_->isChecked(), stationChip_->isChecked());
   map_->setBaseLayers(countryChip_->isChecked(), faultChip_->isChecked());
+  map_->setProvincesShown(provinceChip_->isChecked());
 
   // ---- behaviour ----
-  connect(pick_, &QPushButton::toggled, this, [this](bool on) {
-    map_->setTool(on ? QuakeMap::Tool::Pick : QuakeMap::Tool::Area);
+  for (auto [button, tool] :
+       {std::pair<QPushButton *, QuakeMap::Tool>{pick_, QuakeMap::Tool::Pick},
+        {draw_, QuakeMap::Tool::Area},
+        {circle_, QuakeMap::Tool::Circle},
+        {polygon_, QuakeMap::Tool::Polygon},
+        {province_, QuakeMap::Tool::Province}})
+    connect(button, &QPushButton::toggled, this, [this, t = tool](bool on) {
+      if (on)
+        setTool(t);
+    });
+  connect(undo_, &QPushButton::clicked, map_, &QuakeMap::undoVertex);
+  connect(map_, &QuakeMap::drawingChanged, this, [this] {
+    undo_->setEnabled(!map_->pendingPolygon().isEmpty());
   });
+  connect(map_, &QuakeMap::shapeDrawn, this,
+          [this](const MapArea &a) { setShape(a); });
+  connect(map_, &QuakeMap::provinceClicked, this, &MapPage::toggleProvince);
+  connect(map_, &QuakeMap::stationClicked, this, &MapPage::showStation);
+  connect(stationInfo_, &StationInfo::closeRequested, this,
+          [this] { showStation(-1); });
   const auto saveLayers = [this] {
     map_->setLayers(quakeChip_->isChecked(), stationChip_->isChecked());
     map_->setBaseLayers(countryChip_->isChecked(), faultChip_->isChecked());
+    map_->setProvincesShown(provinceChip_->isChecked());
     if (ctx_.settings) {
       QString l;
       if (quakeChip_->isChecked())
@@ -436,11 +487,14 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
         l += QLatin1Char('f');
       if (countryChip_->isChecked())
         l += QLatin1Char('c');
+      if (provinceChip_->isChecked())
+        l += QLatin1Char('p');
       ctx_.settings->setValue(kLayers, l);
     }
     refreshTime();
   };
-  for (QPushButton *b : {quakeChip_, stationChip_, faultChip_, countryChip_})
+  for (QPushButton *b :
+       {quakeChip_, stationChip_, faultChip_, countryChip_, provinceChip_})
     connect(b, &QPushButton::toggled, this, saveLayers);
   connect(minMag_, &QDoubleSpinBox::valueChanged, this, [this](double m) {
     if (ctx_.settings)
@@ -450,7 +504,8 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
   });
   connect(clear_, &QPushButton::clicked, this, [this] {
     selected_.clear();
-    setArea(std::nullopt);
+    map_->cancelDrawing();
+    setShape(std::nullopt);
     refreshSelection();
   });
   connect(fit_, &QPushButton::clicked, map_, &QuakeMap::fitData);
@@ -503,9 +558,8 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
             [this](const QString &id, const QVariantMap &args) {
               if (id != QLatin1String("map"))
                 return;
-              if (const auto box =
-                      GeoBox::fromArgs(args.value(QStringLiteral("area"))))
-                setArea(*box);
+              if (const auto a = MapArea::fromArgs(args))
+                setShape(*a);
             });
   if (theme)
     connect(theme, &Theme::changed, this, [this] { retranslate(); });
@@ -517,11 +571,38 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
 
 void MapPage::showEvent(QShowEvent *e) {
   QWidget::showEvent(e);
+  syncFaultSource(true); // the Settings may have changed it
   if (shownOnce_)
     return;
   shownOnce_ = true;
   // Read when first shown, not while the application starts.
   QTimer::singleShot(0, this, [this] { reload(); });
+}
+
+void MapPage::syncFaultSource(bool load) {
+  if (load)
+    map_->setFaultSource(
+        ctx_.settings ? ctx_.settings
+                            ->value(QLatin1String(
+                                appsettings::kMtaFaultsFileKey))
+                            .toString()
+                      : QString());
+  const bool mta = !map_->faultSource().isEmpty() &&
+                   map_->faultSourceError().isEmpty();
+  faultChip_->setText(mta ? tr("― Faults (MTA)") : tr("― Faults"));
+  QString help =
+      mta ? tr("Shows or hides the faults of the MTA Active Fault Map "
+               "(2013), read from the file chosen in the Settings: drawn by "
+               "activity, named under the pointer, described on a click.")
+          : tr("Shows or hides the fault layer shipped with the "
+               "application (EFSM20 seismogenic sources). Choose your copy "
+               "of the MTA Active Fault Map in the Settings to draw it "
+               "instead.");
+  if (!map_->faultSourceError().isEmpty())
+    help += QLatin1Char(' ') + tr("The MTA file chosen in the Settings "
+                                  "could not be read: %1")
+                                   .arg(map_->faultSourceError());
+  ui::setHelp(faultChip_, help);
 }
 
 QString MapPage::studyKey() const {
@@ -540,6 +621,7 @@ QString MapPage::studyKey() const {
 void MapPage::reload(bool wait) {
   const QString key = studyKey();
   loadedKey_ = key;
+  showStation(-1); // the station list is read again
   // The stations: quick to read.
   QList<study::ExtraStation> extra;
   if (ctx_.study && ctx_.study->isOpen())
@@ -751,10 +833,109 @@ void MapPage::toggleQuake(int index) {
   refreshSelection();
 }
 
+std::optional<GeoBox> MapPage::area() const {
+  if (!shape_)
+    return std::nullopt;
+  return shape_->bounds();
+}
+
 void MapPage::setArea(const std::optional<GeoBox> &box) {
-  area_ = box;
-  map_->setArea(box);
+  setShape(box ? std::optional<MapArea>(MapArea::rect(*box)) : std::nullopt);
+}
+
+void MapPage::setShape(const std::optional<MapArea> &area) {
+  shape_ = area && area->valid() ? area : std::nullopt;
+  // The picked provinces follow: those named by a provinces area (also one
+  // that comes back through the Navigator), else none.
+  provinces_.clear();
+  if (shape_ && shape_->kind == MapArea::Kind::Provinces) {
+    const auto &all = analysis::provinces();
+    for (const QString &name : std::as_const(shape_->provinces))
+      for (size_t i = 0; i < all.size(); ++i)
+        if (all[i].name == name) {
+          provinces_ << int(i);
+          break;
+        }
+  }
+  map_->setArea(shape_);
   refreshArea();
+}
+
+void MapPage::toggleProvince(int index) {
+  const auto &all = analysis::provinces();
+  if (index < 0 || index >= int(all.size()))
+    return;
+  QList<int> picked = provinces_;
+  if (picked.contains(index))
+    picked.removeAll(index);
+  else
+    picked << index;
+  if (picked.isEmpty()) {
+    setShape(std::nullopt);
+    return;
+  }
+  MapArea a;
+  a.kind = MapArea::Kind::Provinces;
+  for (int i : std::as_const(picked)) {
+    const analysis::Province &p = all[size_t(i)];
+    a.provinces << p.name;
+    a.rings.insert(a.rings.end(), p.rings.begin(), p.rings.end());
+  }
+  setShape(a);
+}
+
+void MapPage::setTool(QuakeMap::Tool tool) {
+  map_->setTool(tool);
+  undo_->setVisible(tool == QuakeMap::Tool::Polygon);
+  undo_->setEnabled(false);
+  // Provinces are picked where they can be seen.
+  map_->setProvincesShown(provinceChip_->isChecked() ||
+                          tool == QuakeMap::Tool::Province);
+  if (tool != QuakeMap::Tool::Pick)
+    showStation(-1);
+}
+
+void MapPage::showStation(int index) {
+  if (index < 0 || index >= int(stations_.size())) {
+    stationInfo_->setStation(nullptr, t_);
+    stationInfo_->hide();
+    return;
+  }
+  stationInfo_->setStation(&stations_[size_t(index)], t_);
+  stationInfo_->show();
+  stationInfo_->raise();
+  placeStationInfo();
+}
+
+void MapPage::placeStationInfo() {
+  if (!stationInfo_->isVisible())
+    return;
+  constexpr int kMargin = 12;
+  const int w = std::min(std::max(260, stationInfo_->sizeHint().width()),
+                         std::max(120, map_->width() - 2 * kMargin));
+  const int h = std::min(stationInfo_->heightForWidth(w) > 0
+                             ? stationInfo_->heightForWidth(w)
+                             : stationInfo_->sizeHint().height(),
+                         std::max(80, map_->height() - 2 * kMargin));
+  stationInfo_->setGeometry(map_->width() - w - kMargin, kMargin, w, h);
+}
+
+bool MapPage::eventFilter(QObject *o, QEvent *e) {
+  if (o == map_ && e->type() == QEvent::Resize)
+    placeStationInfo();
+  return QWidget::eventFilter(o, e);
+}
+
+std::vector<int> MapPage::quakesInArea() const {
+  if (!shape_)
+    return {};
+  std::vector<int> in =
+      quakesInBox(quakes_, shape_->bounds(), t_, window(), minMag_->value());
+  if (shape_->kind != MapArea::Kind::Rect)
+    std::erase_if(in, [this](int i) {
+      return !shape_->contains(quakes_.lat[size_t(i)], quakes_.lon[size_t(i)]);
+    });
+  return in;
 }
 
 void MapPage::refreshSelection() {
@@ -818,24 +999,48 @@ void MapPage::refreshSelection() {
 }
 
 void MapPage::refreshArea() {
-  areaEmpty_->setVisible(!area_);
-  areaBody_->setVisible(bool(area_));
-  useFilter_->setEnabled(bool(area_));
-  if (!area_) {
+  areaEmpty_->setVisible(!shape_);
+  areaBody_->setVisible(bool(shape_));
+  useFilter_->setEnabled(bool(shape_));
+  if (!shape_) {
     areaList_->clear();
     return;
   }
-  const GeoBox &b = *area_;
+  const GeoBox b = shape_->bounds();
+  switch (shape_->kind) {
+  case MapArea::Kind::Rect:
+    areaWhat_->setText(tr("Rectangle"));
+    break;
+  case MapArea::Kind::Circle:
+    areaWhat_->setText(tr("Circle: %1 km around %2° N, %3° E")
+                           .arg(shape_->radiusKm, 0, 'f',
+                                shape_->radiusKm < 10 ? 1 : 0)
+                           .arg(shape_->lat, 0, 'f', 2)
+                           .arg(shape_->lon, 0, 'f', 2));
+    break;
+  case MapArea::Kind::Polygon:
+    areaWhat_->setText(
+        tr("Polygon of %n vertices", nullptr,
+           int(shape_->rings.empty() ? 0 : shape_->rings.front().size())));
+    break;
+  case MapArea::Kind::Provinces:
+    areaWhat_->setText(tr("Provinces (%1): %2")
+                           .arg(shape_->provinces.size())
+                           .arg(shape_->name()));
+    break;
+  }
   tileValue_[0]->setText(tr("%1–%2° N")
                              .arg(b.latMin, 0, 'f', 2)
                              .arg(b.latMax, 0, 'f', 2));
   tileValue_[1]->setText(tr("%1–%2° E")
                              .arg(b.lonMin, 0, 'f', 2)
                              .arg(b.lonMax, 0, 'f', 2));
-  const std::vector<int> in =
-      quakesInBox(quakes_, b, t_, window(), minMag_->value());
+  const std::vector<int> in = quakesInArea();
   tileValue_[2]->setText(QString::number(in.size()));
-  tileValue_[3]->setText(QString::number(stationsInBox(stations_, b)));
+  int nStations = 0;
+  for (const MapStation &st : stations_)
+    nStations += shape_->contains(st.lat, st.lon) ? 1 : 0;
+  tileValue_[3]->setText(QString::number(nStations));
   const QSignalBlocker block(areaList_);
   areaList_->clear();
   const int shown = std::min<int>(kAreaRows, int(in.size()));
@@ -889,10 +1094,9 @@ void MapPage::addAsCases() {
 }
 
 void MapPage::useAsCatalogFilter() {
-  if (!area_ || !ctx_.nav)
+  if (!shape_ || !ctx_.nav)
     return;
-  ctx_.nav->show(QStringLiteral("analysis.catalog"),
-                 {{QStringLiteral("area"), area_->toArgs()}});
+  ctx_.nav->show(QStringLiteral("analysis.catalog"), shape_->navArgs());
 }
 
 void MapPage::changeEvent(QEvent *e) {
@@ -906,11 +1110,15 @@ void MapPage::retranslate() {
   mapCard_->setHint(loading_ ? tr("Reading the study's catalog…")
                              : tr("Catalog: %1").arg(sourceText_));
   pick_->setText(tr("Pick one by one"));
-  draw_->setText(tr("Draw an area"));
+  draw_->setText(tr("Rectangle"));
+  circle_->setText(tr("Circle"));
+  polygon_->setText(tr("Polygon"));
+  province_->setText(tr("Province"));
+  undo_->setText(tr("Undo vertex"));
   quakeChip_->setText(tr("● Earthquakes"));
   stationChip_->setText(tr("▲ Stations"));
-  faultChip_->setText(tr("― Faults"));
   countryChip_->setText(tr("Countries"));
+  provinceChip_->setText(tr("Provinces"));
   minMagLabel_->setText(tr("M ≥"));
   clear_->setText(tr("Clear the selection"));
   fit_->setText(tr("Show all"));
@@ -936,11 +1144,13 @@ void MapPage::retranslate() {
          "of the study on the Cases page, where the stations near it that "
          "were operating that day are offered."));
   areaCard_->setTitle(tr("Selected area"));
+  refreshArea(); // the area's description
   useFilter_->setText(tr("Use as catalog filter →"));
   areaEmpty_->setText(
-      tr("No area drawn. Choose \"Draw an area\" and drag on the map. The "
-         "area becomes a bound on the catalog in the Catalog step and in "
-         "the Indicators."));
+      tr("No area yet. Choose a tool above the map: drag a rectangle, drag a "
+         "circle from its centre, click the corners of a polygon, or click "
+         "provinces. The area becomes a bound on the catalog in the Catalog "
+         "step, the Indicators and the Density maps."));
   const char *captions[4] = {QT_TR_NOOP("Latitude"), QT_TR_NOOP("Longitude"),
                              QT_TR_NOOP("Earthquakes"), QT_TR_NOOP("Stations")};
   for (int i = 0; i < 4; ++i)
@@ -978,25 +1188,44 @@ void MapPage::retranslate() {
   legend_->setEntries(entries);
 
   ui::setHelp(pick_, tr("A click on an earthquake adds it to the selection "
-                        "below, or takes it out again. Drag to move the "
+                        "below, or takes it out again; a click on a station "
+                        "shows what is known about it. Drag to move the "
                         "map, turn the wheel to zoom."));
   ui::setHelp(draw_, tr("Drag a rectangle on the map: its earthquakes are "
                         "listed below and it can bound the catalog. The "
                         "right button moves the map meanwhile."));
+  ui::setHelp(circle_,
+              tr("Press at the centre and drag out the radius (shown in km "
+                 "while you drag). The right button moves the map "
+                 "meanwhile."));
+  ui::setHelp(polygon_,
+              tr("Click to add corners; a double click, or a click on the "
+                 "first corner, closes the polygon. Backspace or \"Undo "
+                 "vertex\" takes the last corner back, Esc drops the "
+                 "polygon. Drag to move the map."));
+  ui::setHelp(province_,
+              tr("Click a province to add it to the area, click it again to "
+                 "take it out; several can be picked and the area is their "
+                 "union. Drag to move the map."));
+  undo_->setToolTip(
+      ui::helpText(tr("Takes the polygon's last corner back (Backspace).")));
   ui::setHelp(quakeChip_, tr("Shows or hides the earthquakes."));
   ui::setHelp(stationChip_,
               tr("Shows or hides the stations: those operating at the time "
                  "bar's date, filled; those whose dates are not known, "
                  "hollow."));
-  ui::setHelp(faultChip_,
-              tr("Shows or hides the fault layer shipped with the "
-                 "application (EFSM20 seismogenic sources)."));
+  syncFaultSource(false);
   ui::setHelp(countryChip_, tr("Shows or hides the country outlines."));
+  ui::setHelp(provinceChip_,
+              tr("Shows or hides the outlines of Turkey's 81 provinces "
+                 "(Natural Earth); their names appear once the map is "
+                 "zoomed in to about %1 km across.")
+                  .arg(GeoMap::kProvinceNamesBelowKm, 0, 'f', 0));
   ui::setHelp(minMag_, tr("Only earthquakes of at least this magnitude are "
                           "drawn, counted and listed."));
   clear_->setToolTip(
       ui::helpText(tr("Takes every earthquake out of the selection and "
-                      "removes the drawn area.")));
+                      "removes the area.")));
   fit_->setToolTip(ui::helpText(
       tr("Shows every earthquake of the catalog (a double click on the map "
          "does the same).")));
@@ -1010,8 +1239,9 @@ void MapPage::retranslate() {
       tr("Opens the Cases page with the selected earthquakes, to add them "
          "as cases after you confirm their names, spans and stations.")));
   useFilter_->setToolTip(ui::helpText(
-      tr("Opens the Catalog step with this rectangle as its area: only the "
-         "catalog's earthquakes inside it are kept.")));
+      tr("Opens the Catalog step with this area (rectangle, circle, "
+         "polygon or provinces): only the catalog's earthquakes inside it "
+         "are kept.")));
 }
 
 } // namespace skg

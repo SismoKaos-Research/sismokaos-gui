@@ -1,5 +1,6 @@
 #include "modules/analysis/catalogstep.h"
 
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateEdit>
@@ -11,9 +12,12 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPointer>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
@@ -25,7 +29,9 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <iterator>
 
+#include "analysis/catalogshelf.h"
 #include "cbi/magnitudes.h"
 #include "core/card.h"
 #include "core/defaults.h"
@@ -35,6 +41,8 @@
 #include "study/store.h"
 #include "studyui/contextbar.h"
 #include "studyui/studyinputs.h"
+#include "jobs/jobmodel.h"
+#include "jobs/taskjob.h"
 
 namespace skg {
 
@@ -46,8 +54,10 @@ const QDate kAnyDate(1900, 1, 1);
 
 using Zone = cbi::CatalogSelection::Zone;
 // The order of the "Events" choice.
-const Zone kZones[] = {Zone::None, Zone::Eafz, Zone::GeoJson, Zone::Circle,
-                       Zone::Rect};
+const Zone kZones[] = {Zone::None, Zone::Eafz,   Zone::GeoJson,
+                       Zone::Circle, Zone::Rect, Zone::Polygon};
+constexpr int kLastZone = int(std::size(kZones)) - 1;
+constexpr int kPolygonZone = 5;
 
 QFrame *optionFrame(QWidget *parent) {
   auto *f = new QFrame(parent);
@@ -226,6 +236,21 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
   fileBrowse_ = new QPushButton(QStringLiteral("…"), optFile_);
   ui::setCompact(fileBrowse_);
   fileLayout->addWidget(row(optFile_, {file_, fileBrowse_}));
+  QVBoxLayout *shelfLayout = option(optShelf_, srcShelf_, descShelf_);
+  srcShelf_->setObjectName(QStringLiteral("sourceShelf"));
+  shelf_ = new QComboBox(optShelf_);
+  shelf_->setObjectName(QStringLiteral("catalogShelf"));
+  shelf_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+  shelf_->setMinimumContentsLength(12);
+  shelfAdd_ = new QPushButton(optShelf_);
+  shelfAdd_->setObjectName(QStringLiteral("addCatalog"));
+  shelfLayout->addWidget(shelf_);
+  shelfLayout->addWidget(shelfAdd_, 0, Qt::AlignLeft);
+  // The options sit in frames of their own, so one group keeps one chosen.
+  auto *sourceGroup = new QButtonGroup(this);
+  for (QRadioButton *r : {srcStudy_, srcBuiltIn_, srcFile_, srcShelf_})
+    sourceGroup->addButton(r);
+  fillShelf();
 
   tz_ = new QComboBox(settingsCard_);
   tz_->addItem(QString(), 0.0);
@@ -241,7 +266,7 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
   maxDepth_ = dspin(settingsCard_, 0, 1000, 5, 0);
   zone_ = new QComboBox(settingsCard_);
   zone_->setObjectName(QStringLiteral("catalogZone"));
-  for (int i = 0; i < 5; ++i)
+  for (int i = 0; i <= kLastZone; ++i)
     zone_->addItem(QString());
   zoneFile_ = new QLineEdit(settingsCard_);
   zoneBrowse_ = new QPushButton(QStringLiteral("…"), settingsCard_);
@@ -271,6 +296,18 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
     g->addWidget(lonMax_, 1, 1);
     g->addWidget(onMap_, 2, 0, 1, 2, Qt::AlignLeft);
   }
+  polyText_ = new QLabel(settingsCard_);
+  polyText_->setObjectName(QStringLiteral("cardText"));
+  polyText_->setWordWrap(true);
+  polyMap_ = new QPushButton(settingsCard_);
+  polyMap_->setObjectName(QStringLiteral("polygonOnMap"));
+  polyRow_ = new QWidget(settingsCard_);
+  {
+    auto *l = new QVBoxLayout(polyRow_);
+    l->setContentsMargins(0, 0, 0, 0);
+    l->addWidget(polyText_);
+    l->addWidget(polyMap_, 0, Qt::AlignLeft);
+  }
   decluster_ = new QCheckBox(settingsCard_);
   homogenize_ = new QCheckBox(settingsCard_);
   apply_ = new QPushButton(settingsCard_);
@@ -293,6 +330,7 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
   form_->addRow(new QLabel(this), buffer_);
   form_->addRow(new QLabel(this), circleRow_);
   form_->addRow(new QLabel(this), areaRow_);
+  form_->addRow(new QLabel(this), polyRow_);
   QVBoxLayout *b = settingsCard_->body();
   b->addWidget(studyBar_);
   b->addWidget(follow_);
@@ -344,6 +382,18 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
     tiles->addWidget(tile, 1);
   }
   tileValue_[0]->setObjectName(QStringLiteral("summaryCount"));
+  coverage_ = new QFrame(resultsCard_);
+  coverage_->setObjectName(QStringLiteral("warnNote"));
+  coverage_->setAttribute(Qt::WA_StyledBackground, true);
+  {
+    auto *l = new QVBoxLayout(coverage_);
+    l->setContentsMargins(12, 10, 12, 10);
+    coverageText_ = new QLabel(coverage_);
+    coverageText_->setObjectName(QStringLiteral("coverageWarning"));
+    coverageText_->setWordWrap(true);
+    l->addWidget(coverageText_);
+  }
+  coverage_->hide();
   sparse_ = new QFrame(resultsCard_);
   sparse_->setObjectName(QStringLiteral("warnNote"));
   sparse_->setAttribute(Qt::WA_StyledBackground, true);
@@ -390,6 +440,7 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
   note_->setWordWrap(true);
   QVBoxLayout *rb = resultsCard_->body();
   rb->addLayout(tiles);
+  rb->addWidget(coverage_);
   rb->addWidget(sparse_);
   rb->addWidget(table_, 1);
   rb->addWidget(note_);
@@ -405,7 +456,7 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
   layout->addLayout(cards, 1);
 
   // ---- behaviour ----
-  for (QRadioButton *r : {srcStudy_, srcBuiltIn_, srcFile_})
+  for (QRadioButton *r : {srcStudy_, srcBuiltIn_, srcFile_, srcShelf_})
     connect(r, &QRadioButton::toggled, this, [this](bool on) {
       if (!on)
         return;
@@ -425,6 +476,18 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
     pushCatalog();
   });
   connect(file_, &QLineEdit::editingFinished, this, &CatalogStep::pushCatalog);
+  connect(shelf_, &QComboBox::currentIndexChanged, this, [this] {
+    if (srcShelf_->isChecked())
+      pushCatalog();
+  });
+  connect(shelfAdd_, &QPushButton::clicked, this, [this] {
+    const QString p = ui::pickFile(
+        this, ctx_.settings, QStringLiteral("analysis/addCatalog"),
+        tr("Add a downloaded catalog"),
+        tr("Catalogs (*.csv *.csv.gz *.txt);;All files (*)"));
+    if (!p.isEmpty())
+      addCatalog(p);
+  });
   connect(tz_, &QComboBox::currentIndexChanged, this,
           &CatalogStep::pushCatalog);
   connect(zone_, &QComboBox::currentIndexChanged, this,
@@ -445,8 +508,19 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
       args.insert(QStringLiteral("area"),
                   QVariantList{f.selection.latMin, f.selection.latMax,
                                f.selection.lonMin, f.selection.lonMax});
+    else if (f.selection.zone == Zone::Circle)
+      args.insert(QStringLiteral("circle"),
+                  QVariantList{f.selection.centerLat, f.selection.centerLon,
+                               f.selection.radiusKm});
+    else if (f.selection.zone == Zone::Polygon &&
+             !f.selection.polygons.empty()) {
+      args.insert(QStringLiteral("polygons"),
+                  cbi::polygonsToArgs(f.selection.polygons));
+      args.insert(QStringLiteral("areaName"), f.selection.areaName);
+    }
     ctx_.nav->show(QStringLiteral("map"), args);
   });
+  connect(polyMap_, &QPushButton::clicked, onMap_, &QPushButton::click);
   connect(showMap_, &QPushButton::clicked, onMap_, &QPushButton::click);
   connect(apply_, &QPushButton::clicked, this, &CatalogStep::apply);
   connect(saveCsv_, &QPushButton::clicked, this, &CatalogStep::exportCsv);
@@ -480,10 +554,27 @@ CatalogStep::CatalogStep(AppContext ctx, AnalysisShared *shared,
               if (id != QLatin1String("analysis.catalog") &&
                   id != QLatin1String("analysis"))
                 return;
+              // The Density maps step asks for the selection when shown.
+              if (args.value(QStringLiteral("reply")).toString() ==
+                  QLatin1String("density")) {
+                QVariantMap a = densityArgs();
+                a.insert(kNavShow, false);
+                ctx_.nav->show(QStringLiteral("density"), a);
+                return;
+              }
               const QVariantList a = args.value(QStringLiteral("area")).toList();
+              const QVariantList c =
+                  args.value(QStringLiteral("circle")).toList();
+              const std::vector<QPolygonF> rings =
+                  cbi::polygonsFromArgs(args.value(QStringLiteral("polygons")));
               if (a.size() == 4)
                 setArea(a[0].toDouble(), a[1].toDouble(), a[2].toDouble(),
                         a[3].toDouble());
+              else if (c.size() == 3)
+                setCircle(c[0].toDouble(), c[1].toDouble(), c[2].toDouble());
+              else if (!rings.empty())
+                setPolygons(rings,
+                            args.value(QStringLiteral("areaName")).toString());
             });
 
   loadSettings();
@@ -498,7 +589,7 @@ void CatalogStep::loadSettings() {
   if (!s)
     return;
   const QSignalBlocker b1(srcFile_), b2(srcBuiltIn_), b3(srcStudy_),
-      b4(tz_), b5(zone_);
+      b4(tz_), b5(zone_), b6(srcShelf_), b7(shelf_);
   const auto src = CatalogSource(std::clamp(
       s->value(key("catalogSource"), int(CatalogSource::File)).toInt(), 0, 2));
   (src == CatalogSource::BuiltIn ? srcBuiltIn_
@@ -506,14 +597,27 @@ void CatalogStep::loadSettings() {
                                  : srcFile_)
       ->setChecked(true);
   file_->setText(s->value(key("catalog")).toString());
+  const int shelfAt = shelf_->findData(s->value(key("shelfCatalog")).toString());
+  if (shelfAt >= 0)
+    shelf_->setCurrentIndex(shelfAt);
+  if (src == CatalogSource::File && s->value(key("catalogFromShelf")).toBool() &&
+      shelf_->count() > 0)
+    srcShelf_->setChecked(true);
   tz_->setCurrentIndex(
       std::max(0, tz_->findData(s->value(key("catalogTz"), 0.0).toDouble())));
   from_->setDate(s->value(key("filter/from"), kAnyDate).toDate());
   to_->setDate(s->value(key("filter/to"), kAnyDate).toDate());
   minMag_->setValue(s->value(key("filter/minMag"), 0.0).toDouble());
   maxDepth_->setValue(s->value(key("filter/maxDepth"), 0.0).toDouble());
-  zone_->setCurrentIndex(
-      std::clamp(s->value(key("filter/zone"), 0).toInt(), 0, 4));
+  polygons_ = cbi::polygonsFromArgs(s->value(key("filter/polygons")));
+  areaName_ = s->value(key("filter/areaName")).toString();
+  {
+    // A polygon zone without its rings (an older or edited file): the
+    // whole catalog rather than a selection that keeps nothing.
+    const int z = std::clamp(s->value(key("filter/zone"), 0).toInt(), 0,
+                             kLastZone);
+    zone_->setCurrentIndex(z == kPolygonZone && polygons_.empty() ? 0 : z);
+  }
   zoneFile_->setText(s->value(key("filter/zoneFile")).toString());
   strands_->setText(s->value(key("filter/strands")).toString());
   buffer_->setValue(
@@ -538,6 +642,8 @@ void CatalogStep::saveSettings() {
   if (!studyBar_->active()) {
     s->setValue(key("catalogSource"), int(source()));
     s->setValue(key("catalog"), file_->text().trimmed());
+    s->setValue(key("catalogFromShelf"), srcShelf_->isChecked());
+    s->setValue(key("shelfCatalog"), shelf_->currentData().toString());
     s->setValue(key("catalogTz"), tz_->currentData().toDouble());
   }
   s->setValue(key("filter/from"), from_->date());
@@ -555,6 +661,12 @@ void CatalogStep::saveSettings() {
   s->setValue(key("filter/latMax"), latMax_->value());
   s->setValue(key("filter/lonMin"), lonMin_->value());
   s->setValue(key("filter/lonMax"), lonMax_->value());
+  s->setValue(key("filter/polygons"),
+              QString::fromUtf8(
+                  QJsonDocument(QJsonArray::fromVariantList(
+                                    cbi::polygonsToArgs(polygons_)))
+                      .toJson(QJsonDocument::Compact)));
+  s->setValue(key("filter/areaName"), areaName_);
   s->setValue(key("filter/decluster"), decluster_->isChecked());
   s->setValue(key("filter/homogenize"), homogenize_->isChecked());
 }
@@ -573,10 +685,155 @@ CatalogSource CatalogStep::source() const {
   return CatalogSource::File;
 }
 
+QString CatalogStep::chosenFile() const {
+  if (srcShelf_->isChecked()) {
+    const analysis::CatalogShelf shelf;
+    if (const auto e = shelf.entry(shelf_->currentData().toString()))
+      return e->path;
+    return QString();
+  }
+  return file_->text().trimmed();
+}
+
+void CatalogStep::fillShelf(const QString &select) {
+  const QString keep = select.isEmpty() ? shelf_->currentData().toString()
+                                        : select;
+  const QSignalBlocker block(shelf_);
+  shelf_->clear();
+  for (const analysis::ShelfEntry &e : analysis::CatalogShelf().entries())
+    shelf_->addItem(tr("%1 · %n event(s) · %2 – %3", nullptr, e.count)
+                        .arg(e.name, utc(e.first, "yyyy-MM-dd"),
+                             utc(e.last, "yyyy-MM-dd")),
+                    e.id);
+  const int at = shelf_->findData(keep);
+  if (at >= 0)
+    shelf_->setCurrentIndex(at);
+}
+
+void CatalogStep::addCatalog(const QString &file, bool wait) {
+  if (shelfBusy_)
+    return;
+  struct Out {
+    analysis::ShelfAdded added;
+    QString error;
+  };
+  const auto work = [file](const std::function<bool()> &stop) {
+    Out o;
+    try {
+      o.added = analysis::CatalogShelf().add(file, stop);
+    } catch (const std::exception &e) {
+      o.error = QString::fromUtf8(e.what());
+    }
+    return o;
+  };
+  const QString name = QFileInfo(file).fileName();
+  QPointer<CatalogStep> self(this);
+  const auto take = [self, name](const Out &o) {
+    if (!self)
+      return;
+    self->shelfBusy_ = false;
+    if (!o.error.isEmpty()) {
+      self->status_->setText(
+          tr("%1 could not be added: %2").arg(name, o.error));
+      self->updateControls();
+      return;
+    }
+    const analysis::ShelfAdded &a = o.added;
+    QString text =
+        tr("%1 → %2: %3 new, %4 already there (%5 – %6). The catalog now "
+           "holds %n event(s), %7 – %8.",
+           nullptr, a.entry.count)
+            .arg(name, a.entry.name)
+            .arg(a.added)
+            .arg(a.already)
+            .arg(utc(a.fileFirst, "yyyy-MM-dd"), utc(a.fileLast, "yyyy-MM-dd"),
+                 utc(a.entry.first, "yyyy-MM-dd"),
+                 utc(a.entry.last, "yyyy-MM-dd"));
+    if (a.blasts > 0)
+      text += QLatin1Char(' ') +
+              tr("%n row(s) marked Sm (suspected quarry blasts) were left "
+                 "out.",
+                 nullptr, a.blasts);
+    if (!a.backup.isEmpty())
+      text += QLatin1Char(' ') +
+              tr("The catalog before it is kept as %1.")
+                  .arg(QFileInfo(a.backup).fileName());
+    self->status_->setText(text);
+    self->fillShelf(a.entry.id);
+    self->updateControls();
+    if (!self->srcShelf_->isChecked()) {
+      self->srcShelf_->setChecked(true); // reads it
+    } else {
+      // The same file, other contents: read again.
+      self->saveSettings();
+      self->shared_->state->filter = self->filter();
+      self->shared_->setCatalog(CatalogSource::File, self->chosenFile(), 0.0,
+                                false, true);
+    }
+  };
+  shelfBusy_ = true;
+  updateControls();
+  status_->setText(tr("Adding %1…").arg(name));
+  if (wait || !ctx_.jobs) {
+    take(work({}));
+    return;
+  }
+  auto result = std::make_shared<Out>();
+  Job *job = ctx_.jobs->add(new TaskJob(
+      tr("Add a catalog"), QStringLiteral("analysis"), name,
+      [work, result](TaskContext &c) -> int {
+        c.progress(tr("reading and comparing"));
+        *result = work([&c] { return c.cancelled(); });
+        c.log(result->error.isEmpty()
+                  ? QStringLiteral("%1 new, %2 already there")
+                        .arg(result->added.added)
+                        .arg(result->added.already)
+                  : result->error);
+        return result->error.isEmpty() ? 0 : 1;
+      }));
+  connect(job, &Job::stateChanged, this, [self, job, result, take] {
+    if (!self || job->state() == Job::State::Running ||
+        job->state() == Job::State::Queued)
+      return;
+    if (job->state() == Job::State::Cancelled && result->error.isEmpty())
+      result->error = tr("stopped");
+    take(*result);
+  });
+}
+
+void CatalogStep::showCoverage() {
+  const AnalysisState &s = *shared_->state;
+  const CatalogFilter f = s.filter;
+  QString text;
+  if (!s.events.empty() && !shared_->catalogLoading() && (f.from || f.to)) {
+    const QDate first = QDateTime::fromSecsSinceEpoch(
+                            qint64(s.events.front().epoch), QTimeZone::UTC)
+                            .date();
+    const QDate last = QDateTime::fromSecsSinceEpoch(
+                           qint64(s.events.back().epoch), QTimeZone::UTC)
+                           .date();
+    const bool early = f.from && *f.from < first;
+    const bool late = f.to && *f.to > last;
+    if (early || late)
+      text = tr("<b>Outside the catalog:</b> the chosen days reach %1, but "
+                "%2 holds events from %3 to %4 only. Add a catalog you "
+                "downloaded for those days with \"Add a downloaded "
+                "catalog…\" (Source, on the left), or choose another "
+                "source.")
+                 .arg(early && late ? tr("before and after it")
+                      : early       ? tr("before it")
+                                    : tr("after it"),
+                      s.catalogName.toHtmlEscaped(),
+                      first.toString(Qt::ISODate), last.toString(Qt::ISODate));
+  }
+  coverageText_->setText(text);
+  coverage_->setVisible(!text.isEmpty());
+}
+
 CatalogFilter CatalogStep::filter() const {
   CatalogFilter f;
   cbi::CatalogSelection &s = f.selection;
-  s.zone = kZones[std::clamp(zone_->currentIndex(), 0, 4)];
+  s.zone = kZones[std::clamp(zone_->currentIndex(), 0, kLastZone)];
   s.zoneFile = zoneFile_->text().trimmed();
   for (const QString &x : strands_->text().split(QLatin1Char(',')))
     if (!x.trimmed().isEmpty())
@@ -589,6 +846,8 @@ CatalogFilter CatalogStep::filter() const {
   s.latMax = std::max(latMin_->value(), latMax_->value());
   s.lonMin = std::min(lonMin_->value(), lonMax_->value());
   s.lonMax = std::max(lonMin_->value(), lonMax_->value());
+  s.polygons = polygons_;
+  s.areaName = areaName_;
   s.decluster = decluster_->isChecked();
   s.homogenize = homogenize_->isChecked();
   if (from_->date() > kAnyDate)
@@ -614,15 +873,44 @@ void CatalogStep::setArea(double latMin, double latMax, double lonMin,
   apply();
 }
 
+void CatalogStep::setCircle(double lat, double lon, double radiusKm) {
+  {
+    const QSignalBlocker b(zone_);
+    zone_->setCurrentIndex(3);
+  }
+  lat_->setValue(lat);
+  lon_->setValue(lon);
+  radius_->setValue(radiusKm);
+  updateControls();
+  apply();
+}
+
+void CatalogStep::setPolygons(const std::vector<QPolygonF> &rings,
+                              const QString &name) {
+  if (rings.empty())
+    return;
+  polygons_ = rings;
+  areaName_ = name;
+  {
+    const QSignalBlocker b(zone_);
+    zone_->setCurrentIndex(kPolygonZone);
+  }
+  retranslate(); // the polygon's description
+  updateControls();
+  apply();
+}
+
 QVariantMap CatalogStep::indicatorsArgs() const {
   const CatalogFilter f = filter();
   const cbi::CatalogSelection &s = f.selection;
   QVariantMap a;
   if (source() != CatalogSource::BuiltIn && !shared_->state->catalogFile.isEmpty())
     a.insert(QStringLiteral("catalog"), shared_->state->catalogFile);
-  static const char *names[] = {"none", "eafz", "geojson", "circle", "rect"};
+  static const char *names[] = {"none", "eafz",  "geojson",
+                                "circle", "rect", "polygon"};
+  static_assert(std::size(names) == std::size(kZones));
   a.insert(QStringLiteral("zone"),
-           QLatin1String(names[std::clamp(zone_->currentIndex(), 0, 4)]));
+           QLatin1String(names[std::clamp(zone_->currentIndex(), 0, kLastZone)]));
   switch (s.zone) {
   case Zone::Eafz:
   case Zone::GeoJson:
@@ -639,6 +927,10 @@ QVariantMap CatalogStep::indicatorsArgs() const {
     a.insert(QStringLiteral("area"),
              QVariantList{s.latMin, s.latMax, s.lonMin, s.lonMax});
     break;
+  case Zone::Polygon:
+    a.insert(QStringLiteral("polygons"), cbi::polygonsToArgs(s.polygons));
+    a.insert(QStringLiteral("areaName"), s.areaName);
+    break;
   case Zone::None:
     break;
   }
@@ -646,6 +938,37 @@ QVariantMap CatalogStep::indicatorsArgs() const {
     a.insert(QStringLiteral("start"), *f.from);
   a.insert(QStringLiteral("homogenize"), s.homogenize);
   a.insert(QStringLiteral("decluster"), s.decluster);
+  return a;
+}
+
+QVariantMap CatalogStep::densityArgs() const {
+  // The Indicators' arguments, the catalog named whatever has been read,
+  // and the limits of the step's own.
+  QVariantMap a = indicatorsArgs();
+  a.remove(QStringLiteral("catalog"));
+  const CatalogFilter f = filter();
+  switch (source()) {
+  case CatalogSource::BuiltIn:
+    a.insert(QStringLiteral("builtIn"), true);
+    break;
+  case CatalogSource::Study:
+    if (ctx_.study && ctx_.study->isOpen()) {
+      a.insert(QStringLiteral("catalog"), ctx_.study->study().catalogPath());
+      a.insert(QStringLiteral("offsetHours"),
+               ctx_.study->study().catalogUtcOffsetHours);
+      break;
+    }
+    [[fallthrough]];
+  case CatalogSource::File:
+    a.insert(QStringLiteral("catalog"), chosenFile());
+    a.insert(QStringLiteral("offsetHours"),
+             srcShelf_->isChecked() ? 0.0 : tz_->currentData().toDouble());
+    break;
+  }
+  if (f.to)
+    a.insert(QStringLiteral("end"), *f.to);
+  a.insert(QStringLiteral("minMag"), f.minMag);
+  a.insert(QStringLiteral("maxDepthKm"), f.maxDepthKm);
   return a;
 }
 
@@ -689,7 +1012,9 @@ void CatalogStep::pushCatalog() {
     file = ctx_.study->study().catalogPath();
     tz = ctx_.study->study().catalogUtcOffsetHours;
   } else if (src == CatalogSource::File) {
-    file = file_->text().trimmed();
+    file = chosenFile();
+    if (srcShelf_->isChecked())
+      tz = 0; // the shelf's catalogs are written in UTC
   }
   saveSettings();
   // Read when a step is in use, not while the application starts.
@@ -706,6 +1031,12 @@ void CatalogStep::apply() {
     status_->setText(tr("Choose the fault GeoJSON file."));
     return;
   }
+  if (filter().selection.zone == Zone::Polygon && polygons_.empty()) {
+    status_->setText(tr("No polygon yet: draw one on the Map page, or pick "
+                        "provinces there, and use it as the catalog "
+                        "filter."));
+    return;
+  }
   shared_->applyFilter(filter());
 }
 
@@ -717,16 +1048,23 @@ void CatalogStep::updateControls() {
   const CatalogSource src = source();
   setOn(optStudy_, src == CatalogSource::Study);
   setOn(optBuiltIn_, src == CatalogSource::BuiltIn);
-  setOn(optFile_, src == CatalogSource::File);
+  setOn(optFile_, src == CatalogSource::File && !srcShelf_->isChecked());
+  setOn(optShelf_, src == CatalogSource::File && srcShelf_->isChecked());
   file_->setEnabled(srcFile_->isChecked());
   fileBrowse_->setEnabled(srcFile_->isChecked());
-  form_->setRowVisible(tz_, !held && src != CatalogSource::BuiltIn);
+  srcShelf_->setEnabled(shelf_->count() > 0);
+  shelf_->setVisible(shelf_->count() > 0);
+  shelf_->setEnabled(srcShelf_->isChecked());
+  shelfAdd_->setEnabled(!shelfBusy_);
+  form_->setRowVisible(tz_, !held && src != CatalogSource::BuiltIn &&
+                                !srcShelf_->isChecked());
   const int z = zone_->currentIndex();
   form_->setRowVisible(zoneFileRow_, z == 2);
   form_->setRowVisible(strands_, z == 1 || z == 2);
   form_->setRowVisible(buffer_, z == 1 || z == 2);
   form_->setRowVisible(circleRow_, z == 3);
   form_->setRowVisible(areaRow_, z == 4);
+  form_->setRowVisible(polyRow_, z == kPolygonZone);
   const bool file = src != CatalogSource::BuiltIn &&
                     !shared_->state->catalogFile.isEmpty();
   toIndicators_->setEnabled(file);
@@ -774,6 +1112,7 @@ void CatalogStep::showSelection() {
     sparse_->setVisible(false);
   }
   saveCsv_->setEnabled(n > 0);
+  showCoverage();
   if (s.events.empty())
     note_->setText(s.catalogName.isEmpty()
                        ? tr("No catalog yet: choose one on the left.")
@@ -851,7 +1190,16 @@ void CatalogStep::retranslate() {
   sourceHeading_->setText(tr("Source"));
   srcStudy_->setText(tr("The study's catalog"));
   srcBuiltIn_->setText(tr("Built-in list"));
-  srcFile_->setText(tr("A catalog file (AFAD export)"));
+  srcFile_->setText(tr("A catalog file (AFAD or KOERI)"));
+  srcShelf_->setText(tr("Added catalogs"));
+  descShelf_->setText(
+      shelf_->count() > 0
+          ? tr("Downloaded catalogs added here, one per agency; a later "
+               "download adds only the events that are new.")
+          : tr("None yet. Add a catalog you downloaded (AFAD, Boğaziçi "
+               "KOERI); it is kept here for every later analysis."));
+  shelfAdd_->setText(tr("Add a downloaded catalog…"));
+  fillShelf();
   if (ctx_.study && ctx_.study->isOpen() &&
       !ctx_.study->study().catalog.isEmpty())
     descStudy_->setText(
@@ -862,9 +1210,10 @@ void CatalogStep::retranslate() {
          "indicators.")
           .arg(builtIn.minMagnitude, 0, 'f', 1)
           .arg(builtIn.first.year()));
-  descFile_->setText(tr("CSV or .csv.gz with Date, Latitude, Longitude, "
-                        "Depth and Magnitude."));
-  file_->setPlaceholderText(tr("AFAD catalog export, CSV or .gz"));
+  descFile_->setText(tr("Read as it is: an AFAD export (Date, Latitude, "
+                        "Longitude, Magnitude) or a KOERI file, CSV or "
+                        ".csv.gz."));
+  file_->setPlaceholderText(tr("AFAD or KOERI catalog, CSV or .gz"));
   const auto label = [this](QWidget *field, const QString &text) {
     if (auto *l = qobject_cast<QLabel *>(form_->labelForField(field)))
       l->setText(text);
@@ -880,6 +1229,7 @@ void CatalogStep::retranslate() {
   label(buffer_, tr("Buffer (km)"));
   label(circleRow_, tr("Centre lat, lon, radius (km)"));
   label(areaRow_, tr("Area (lat, lon)"));
+  label(polyRow_, tr("Polygon"));
   tz_->setItemText(0, tr("times in UTC"));
   tz_->setItemText(1, tr("times in Turkey time (UTC+3)"));
   from_->setSpecialValueText(tr("from the first event"));
@@ -890,7 +1240,8 @@ void CatalogStep::retranslate() {
                           tr("Near the East Anatolian Fault Zone"),
                           tr("Near a fault trace (GeoJSON file)"),
                           tr("Within a circle"),
-                          tr("Within an area drawn on the map")};
+                          tr("Within an area drawn on the map"),
+                          tr("Within a polygon")};
   for (int i = 0; i < zones.size(); ++i)
     zone_->setItemText(i, zones[i]);
   zoneFile_->setPlaceholderText(tr("LineString features; \"strand\" optional"));
@@ -900,6 +1251,26 @@ void CatalogStep::retranslate() {
   lonMin_->setPrefix(tr("E ≥ "));
   lonMax_->setPrefix(tr("E ≤ "));
   onMap_->setText(tr("Change on the map →"));
+  polyMap_->setText(tr("Change on the map →"));
+  if (polygons_.empty()) {
+    polyText_->setText(tr("None yet. On the Map page, pick provinces or draw "
+                          "a polygon, then press \"Use as catalog filter\"."));
+  } else {
+    int points = 0;
+    for (const QPolygonF &r : polygons_)
+      points += int(r.size());
+    const QRectF b = cbi::polygonsBounds(polygons_);
+    polyText_->setText(
+        tr("%1: %n ring(s)", nullptr, int(polygons_.size()))
+            .arg(areaName_.isEmpty() ? tr("Polygon") : areaName_) +
+        QStringLiteral(" · ") + tr("%n point(s)", nullptr, points) +
+        QStringLiteral(" · ") +
+        tr("%1–%2° N · %3–%4° E")
+            .arg(b.top(), 0, 'f', 2)
+            .arg(b.bottom(), 0, 'f', 2)
+            .arg(b.left(), 0, 'f', 2)
+            .arg(b.right(), 0, 'f', 2));
+  }
   decluster_->setText(tr("Drop the aftershocks (Gardner-Knopoff mainshocks "
                          "only)"));
   homogenize_->setText(tr("Homogenise the magnitudes"));
@@ -920,8 +1291,24 @@ void CatalogStep::retranslate() {
                  "since 1990 that comes with the application. Enough to "
                  "choose cases; far too sparse for the indicators."));
   ui::setHelp({srcFile_, file_, fileBrowse_},
-              tr("Your own catalog: an AFAD export (CSV or .gz) with Date, "
-                 "Latitude, Longitude, Depth and Magnitude columns."));
+              tr("Your own catalog, read as it is: an AFAD export (CSV or "
+                 ".gz) with Date, Latitude, Longitude, Depth and Magnitude "
+                 "columns, or a Boğaziçi KOERI file (tarih_saat, enlem, "
+                 "boylam, xM, …; its Sm rows, suspected quarry blasts, are "
+                 "left out)."));
+  ui::setHelp({srcShelf_, shelf_},
+              tr("The catalogs added with \"Add a downloaded catalog…\", "
+                 "kept in the application's data folder: one for AFAD, one "
+                 "for Boğaziçi KOERI, one for each other kind of file. "
+                 "Their times are UTC."));
+  ui::setHelp(shelfAdd_,
+              tr("Adds a catalog file you downloaded (AFAD, Boğaziçi KOERI, "
+                 "or another CSV with time, latitude, longitude and "
+                 "magnitude) to the catalog of its agency: only the events "
+                 "it does not hold yet are added (the same event id nearby, "
+                 "or the same second and place), the catalog before it is "
+                 "kept as a backup, and a line says how many were new. Then "
+                 "the added catalog is read here."));
   ui::setHelp(tz_, tr("Whether the times in the catalog file are UTC or "
                       "Turkey time (UTC+3). AFAD exports are UTC."));
   ui::setHelp(from_, tr("Drops the events before this day. At the first "
@@ -935,8 +1322,10 @@ void CatalogStep::retranslate() {
   ui::setHelp(zone_,
               tr("Which events of the catalog are kept by place: all, those "
                  "near the East Anatolian Fault Zone, those near your own "
-                 "fault traces, those within a circle, or those inside a "
-                 "rectangle (drawn on the Map page or typed here)."));
+                 "fault traces, those within a circle, those inside a "
+                 "rectangle (drawn on the Map page or typed here), or those "
+                 "inside a polygon: provinces picked or a shape drawn on "
+                 "the Map page, a point on its edge included."));
   ui::setHelp({zoneFile_, zoneBrowse_},
               tr("Your own fault traces: a GeoJSON FeatureCollection of "
                  "LineString features."));
@@ -951,6 +1340,9 @@ void CatalogStep::retranslate() {
                  "western and eastern longitude, in degrees."));
   onMap_->setToolTip(ui::helpText(
       tr("Opens the Map page with this rectangle, to draw another one.")));
+  polyMap_->setToolTip(ui::helpText(
+      tr("Opens the Map page with this polygon, to pick other provinces or "
+         "draw another shape.")));
   ui::setHelp(decluster_,
               tr("Keeps only the Gardner-Knopoff mainshocks and single "
                  "events, i.e. removes aftershock and foreshock sequences."));

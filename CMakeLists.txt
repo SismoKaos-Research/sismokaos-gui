@@ -33,6 +33,7 @@ target_compile_options(skg_warnings INTERFACE
 #   sfc     the classification port (XGBoost, libsvm, own MLP)
 #   ayzek   the launcher logic for the bundled ayzek (not a port; third_party/)
 #   cbi     the catalog-based indicators port
+#   density the SYAS density maps port (Haritalandirma)
 #   study   studies: cases, recipes, the layout of runs, the comparison
 #   core    the Module interface, AppContext, registry, language switching
 #   modules/<name>  one GUI module (a tab) per directory
@@ -47,6 +48,7 @@ add_subdirectory(src/analysis)
 add_subdirectory(src/sfc)
 add_subdirectory(src/ayzek)
 add_subdirectory(src/cbi)
+add_subdirectory(src/density)
 add_subdirectory(src/study)
 add_subdirectory(src/core)
 add_subdirectory(src/studyui)

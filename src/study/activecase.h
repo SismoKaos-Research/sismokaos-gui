@@ -49,6 +49,11 @@ public:
   // Another station of the active case; ignored when the case has no such
   // station.
   void setStation(const QString &station);
+  // A station chosen elsewhere (the Map): it becomes the active station, in
+  // the active case when that case has it, otherwise in the first case of
+  // the study that has it (letter case ignored). False, and nothing
+  // changed, when no case has it.
+  bool selectStation(const QString &station);
   // True while it is catching up with a change of the study (inside
   // StudyStore::changed). A widget that also listens to the store refreshes
   // from there and can let this changed() pass.

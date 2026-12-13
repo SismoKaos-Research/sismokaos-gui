@@ -122,6 +122,41 @@ ClassificationController::ClassificationController(const AppContext &ctx,
       if (job && job->tool() == study::kToolClassification)
         emit cellsChanged();
     });
+  if (ctx_.nav)
+    connect(ctx_.nav, &Navigator::requested, this,
+            [this](const QString &id, const QVariantMap &args) {
+              if ((id == QLatin1String("classification") ||
+                   id.startsWith(QLatin1String("classification."))) &&
+                  args.contains(QStringLiteral("station")))
+                takeStation(args);
+            });
+}
+
+bool ClassificationController::takeStation(const QVariantMap &args) {
+  const QString code =
+      args.value(QStringLiteral("station")).toString().trimmed().toUpper();
+  if (code.isEmpty())
+    return false;
+  if (!usingStudy()) {
+    say(tr("%1 was not chosen: the steps read the labelled windows chosen "
+           "here, not a station. Open a study whose cases tick %1 (and use "
+           "its inputs) to work on its feature table.")
+            .arg(code),
+        true);
+    return false;
+  }
+  study::ActiveCase *a =
+      ctx_.active ? ctx_.active : study::ActiveCase::of(ctx_.study);
+  if (!a && studyBar_)
+    a = studyBar_->activeCase();
+  if (a && a->selectStation(code))
+    return true;
+  say(tr("%1 is in none of the study's cases, so it has no feature table "
+         "here. Tick it in a case on the Cases step and run the features "
+         "recipe first.")
+          .arg(code),
+      true);
+  return false;
 }
 
 void ClassificationController::addPart(

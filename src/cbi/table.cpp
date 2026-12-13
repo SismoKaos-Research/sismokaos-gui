@@ -1,7 +1,10 @@
 #include "cbi/table.h"
 
+#include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QTimeZone>
 
 #include <algorithm>
@@ -48,6 +51,111 @@ void IndicatorTable::addColumn(const QString &name, std::vector<double> v) {
   values.push_back(std::move(v));
 }
 
+bool insidePolygons(const std::vector<QPolygonF> &rings, double lat,
+                    double lon) {
+  constexpr double kEdge = 1e-9;
+  for (const QPolygonF &ring : rings) {
+    const qsizetype n = ring.size();
+    if (n < 3)
+      continue;
+    bool in = false;
+    for (qsizetype i = 0, j = n - 1; i < n; j = i++) {
+      const double xi = ring[i].x(), yi = ring[i].y();
+      const double xj = ring[j].x(), yj = ring[j].y();
+      // On the edge (i, j): collinear within the tolerance and inside the
+      // segment's box.
+      const double cross = (xj - xi) * (lat - yi) - (yj - yi) * (lon - xi);
+      const double len = std::hypot(xj - xi, yj - yi);
+      if (std::abs(cross) <= kEdge * std::max(len, 1.0) &&
+          lon >= std::min(xi, xj) - kEdge && lon <= std::max(xi, xj) + kEdge &&
+          lat >= std::min(yi, yj) - kEdge && lat <= std::max(yi, yj) + kEdge)
+        return true;
+      if ((yi > lat) != (yj > lat) &&
+          lon < (xj - xi) * (lat - yi) / (yj - yi) + xi)
+        in = !in;
+    }
+    if (in)
+      return true;
+  }
+  return false;
+}
+
+QRectF polygonsBounds(const std::vector<QPolygonF> &rings) {
+  QRectF r;
+  for (const QPolygonF &ring : rings) {
+    if (ring.isEmpty())
+      continue;
+    const QRectF b = ring.boundingRect();
+    r = r.isNull() ? b : r.united(b);
+  }
+  return r;
+}
+
+QVariantList polygonsToArgs(const std::vector<QPolygonF> &rings) {
+  QVariantList out;
+  for (const QPolygonF &ring : rings) {
+    QVariantList points;
+    for (const QPointF &p : ring)
+      points << QVariant(QVariantList{p.x(), p.y()});
+    out << QVariant(points);
+  }
+  return out;
+}
+
+std::vector<QPolygonF> polygonsFromArgs(const QVariant &v) {
+  QVariantList list;
+  if (v.typeId() == QMetaType::QString || v.typeId() == QMetaType::QByteArray)
+    list = QJsonDocument::fromJson(v.toByteArray()).array().toVariantList();
+  else
+    list = v.toList();
+  std::vector<QPolygonF> rings;
+  for (const QVariant &r : list) {
+    QPolygonF ring;
+    for (const QVariant &p : r.toList()) {
+      const QVariantList xy = p.toList();
+      bool okX = false, okY = false;
+      const double x = xy.value(0).toDouble(&okX),
+                   y = xy.value(1).toDouble(&okY);
+      if (xy.size() >= 2 && okX && okY && std::isfinite(x) &&
+          std::isfinite(y))
+        ring << QPointF(x, y);
+    }
+    // A closing point equal to the first is not a vertex of its own.
+    if (ring.size() > 1 && ring.first() == ring.last())
+      ring.removeLast();
+    if (ring.size() >= 3)
+      rings.push_back(ring);
+  }
+  return rings;
+}
+
+namespace {
+// A short file-safe word from a name: Turkish letters to ASCII, anything
+// else but letters and digits to "-", at most 32 characters.
+QString fileWord(const QString &name) {
+  static const QString from = QStringLiteral("çğıöşüÇĞİÖŞÜâîûÂÎÛ");
+  static const QString to = QStringLiteral("cgiosuCGIOSUaiuAIU");
+  QString out;
+  for (QChar c : name) {
+    const qsizetype k = from.indexOf(c);
+    if (k >= 0)
+      c = to[k];
+    if (c.unicode() < 128 && c.isLetterOrNumber())
+      out += c.toLower();
+    else if (!out.isEmpty() && !out.endsWith(QLatin1Char('-')))
+      out += QLatin1Char('-');
+  }
+  while (out.endsWith(QLatin1Char('-')))
+    out.chop(1);
+  if (out.size() > 32) {
+    out.truncate(32);
+    while (out.endsWith(QLatin1Char('-')))
+      out.chop(1);
+  }
+  return out;
+}
+} // namespace
+
 QString CatalogSelection::tag() const {
   QString t;
   switch (zone) {
@@ -71,6 +179,25 @@ QString CatalogSelection::tag() const {
             .arg(lonMin, 0, 'f', 2)
             .arg(lonMax, 0, 'f', 2);
     break;
+  case Zone::Polygon: {
+    // The name, and six hex digits of the shape so that two areas of the
+    // same name ("drawn area") do not share files.
+    QByteArray shape;
+    for (const QPolygonF &ring : polygons) {
+      for (const QPointF &p : ring)
+        shape += QByteArray::number(p.x(), 'f', 5) + ',' +
+                 QByteArray::number(p.y(), 'f', 5) + ';';
+      shape += '|';
+    }
+    const QString word = fileWord(areaName);
+    t = QStringLiteral("poly_") +
+        (word.isEmpty() ? QString() : word + QLatin1Char('_')) +
+        QString::fromLatin1(
+            QCryptographicHash::hash(shape, QCryptographicHash::Sha1)
+                .toHex()
+                .left(6));
+    break;
+  }
   }
   if (homogenize)
     t += QStringLiteral("_hom");
@@ -98,6 +225,13 @@ Catalog withinRect(const Catalog &c, double latMin, double latMax,
   for (const analysis::Event &e : c.events)
     keep.push_back(e.lat >= latMin - dLat && e.lat <= latMax + dLat &&
                    e.lon >= lonMin - dLon && e.lon <= lonMax + dLon);
+  return c.filtered(keep);
+}
+Catalog withinPolygons(const Catalog &c, const std::vector<QPolygonF> &rings) {
+  std::vector<bool> keep;
+  keep.reserve(c.size());
+  for (const analysis::Event &e : c.events)
+    keep.push_back(insidePolygons(rings, e.lat, e.lon));
   return c.filtered(keep);
 }
 } // namespace
@@ -130,6 +264,11 @@ Catalog CatalogSelection::apply(const Catalog &input, QStringList *log) const {
     else if (zone == Zone::Rect)
       catalog = withinRect(catalog, latMin, latMax, lonMin, lonMax,
                            kDeclusterPadKm);
+    else if (zone == Zone::Polygon) {
+      const QRectF b = polygonsBounds(polygons);
+      catalog = withinRect(catalog, b.top(), b.bottom(), b.left(), b.right(),
+                           kDeclusterPadKm);
+    }
     const size_t before = catalog.size();
     catalog = catalog.filtered(gardnerKnopoff(catalog));
     say(QStringLiteral("Declustered: %1 of %2 events independent")
@@ -156,6 +295,15 @@ Catalog CatalogSelection::apply(const Catalog &input, QStringList *log) const {
                  QString::number(latMax, 'f', 2),
                  QString::number(lonMin, 'f', 2),
                  QString::number(lonMax, 'f', 2))
+            .arg(catalog.size()));
+  } else if (zone == Zone::Polygon) {
+    if (polygons.empty())
+      throw std::runtime_error("the polygon area has no ring of three or "
+                               "more points");
+    catalog = withinPolygons(catalog, polygons);
+    say(QStringLiteral("Within %1 (%2 ring(s)): %3 events")
+            .arg(areaName.isEmpty() ? QStringLiteral("the polygon") : areaName)
+            .arg(polygons.size())
             .arg(catalog.size()));
   }
   if (start) {
