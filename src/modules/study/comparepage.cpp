@@ -1070,6 +1070,8 @@ CompareSeries::CompareSeries(AppContext &ctx, QWidget *parent)
   whereCard_->addAction(whereToggle_);
   whereHint_ = new QLabel(whereCard_);
   whereHint_->setObjectName(QStringLiteral("fieldLabel"));
+  // A sentence: it wraps rather than widen the step.
+  whereHint_->setWordWrap(true);
   whereMap_ = new GeoMap(ctx_.theme, whereCard_);
   whereMap_->setObjectName(QStringLiteral("whereMap"));
   whereMap_->setMinimumSize(200, 150);

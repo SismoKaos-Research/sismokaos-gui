@@ -318,6 +318,16 @@ void TstAppSteps::aRequestNotToShowLeavesTheUserWhereTheyWere() {
 // 1280 × 800 in English and in Turkish (whose words are longer); each step
 // that would hold it bigger is named.
 void TstAppSteps::theWindowFitsTheSmallestScreen() {
+  // Without a font to measure with (the offscreen platform on the Windows
+  // runner draws every letter as a box about 12 px wide, "i" as wide as
+  // "W"), widths say nothing about a real screen: every page would be over.
+  const QFontMetrics fm(QApplication::font());
+  if (fm.horizontalAdvance(QLatin1Char('i')) ==
+      fm.horizontalAdvance(QLatin1Char('W')))
+    QSKIP(qPrintable(QStringLiteral(
+        "The platform has no proportional font (every letter %1 px wide): "
+        "widths here are not those of a real screen")
+                         .arg(fm.horizontalAdvance(QLatin1Char('W')))));
   const QSize screen(1280, 800);
   for (const QString &language : {QStringLiteral("en"), QStringLiteral("tr")}) {
     i18n_->setLanguage(language);
