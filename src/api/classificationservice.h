@@ -218,7 +218,7 @@ public:
 
   // ---- a run of the hand-made project
   bool canRun() const;
-  bool running() const { return running_ != nullptr; }
+  bool running() const { return !running_.isNull(); }
   quint64 runJob() const;
   // Starts the ticked steps as a job; its id, 0 with `error` set when it
   // cannot start.

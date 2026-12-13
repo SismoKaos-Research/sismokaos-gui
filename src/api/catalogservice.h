@@ -316,7 +316,7 @@ public:
   // catalogue file) as a job. Refused while one runs (catalog.busy) or when
   // the settings cannot be used.
   quint64 runRegions(const RegionsSettings &s, Error *error);
-  bool regionsRunning() const { return regionsJob_ != nullptr; }
+  bool regionsRunning() const { return !regionsJob_.isNull(); }
   quint64 regionsJobId() const;
   void stopRegions();
   // Whether a run can start: a catalogue file, or kept events.

@@ -109,7 +109,7 @@ public:
   quint64 run(Error *error);
   void stop();
   // A run or a calibration is running.
-  bool running() const { return running_ != nullptr; }
+  bool running() const { return !running_.isNull(); }
   quint64 runningJobId() const;
   // The last message for the page's status line.
   QString message() const { return message_; }
