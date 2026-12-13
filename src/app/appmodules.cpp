@@ -3,6 +3,7 @@
 #include "core/moduleregistry.h"
 #include "modules/analysis/analysismodule.h"
 #include "modules/classification/classificationmodule.h"
+#include "modules/density/densitymodule.h"
 #include "modules/earlywarning/earlywarningmodule.h"
 #include "modules/features/featuresmodule.h"
 #include "modules/home/homemodule.h"
@@ -23,9 +24,10 @@ void registerModules(ModuleRegistry &modules, I18n *i18n, Theme *theme,
   modules.emplace<RunsModule>();
   // The map: a page of its own under Home.
   modules.emplace<MapModule>();
-  // 1. Catalog: catalog and area, sub-regions, indicators.
+  // 1. Catalog: catalog and area, sub-regions, indicators, density maps.
   modules.emplace<AnalysisModule>();
   modules.emplace<IndicatorsModule>();
+  modules.emplace<DensityModule>();
   // 2. Waveforms: cases, data, filter and window, chaos features, figures
   // (from AnalysisModule), comparison.
   modules.emplace<CasesModule>();

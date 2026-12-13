@@ -7,8 +7,10 @@
 #pragma once
 
 #include <QDateTime>
+#include <QPolygonF>
 #include <QString>
 #include <QStringList>
+#include <QVariant>
 
 #include <optional>
 #include <vector>
@@ -47,14 +49,20 @@ struct IndicatorTable {
 
 struct CatalogSelection {
   // Rect: a rectangle of latitude and longitude (e.g. drawn on the Map
-  // page), both bounds included.
-  enum class Zone { None, Eafz, GeoJson, Circle, Rect };
+  // page), both bounds included. Polygon: inside one of `polygons` (drawn
+  // on the Map page, or provinces), a point on the edge included.
+  enum class Zone { None, Eafz, GeoJson, Circle, Rect, Polygon };
   Zone zone = Zone::Eafz;
   QString zoneFile;    // Zone::GeoJson
   QStringList strands; // Eafz/GeoJson; empty = every strand
   double bufferKm = 30.0;
   double centerLat = 38.0, centerLon = 38.0, radiusKm = 100.0; // Circle
   double latMin = 36.0, latMax = 40.0, lonMin = 36.0, lonMax = 41.0; // Rect
+  // Zone::Polygon: rings with x = longitude, y = latitude, and a name for
+  // sentences and file names ("Elazığ", "Elazığ + Malatya", "drawn area").
+  // The rings are a union (no holes): see insidePolygons().
+  std::vector<QPolygonF> polygons;
+  QString areaName;
   std::optional<QDateTime> start; // drop earlier events
   bool homogenize = false;        // pre-2014 AFAD magnitudes -> ML/Mw
   QString conversionFile;         // empty = the shipped AFAD map
@@ -66,6 +74,22 @@ struct CatalogSelection {
   // std::runtime_error (zone file, conversion file).
   Catalog apply(const Catalog &catalog, QStringList *log = nullptr) const;
 };
+
+// Whether (lat, lon) is inside one of `rings` (x = longitude, y =
+// latitude). Each ring is closed implicitly and tested on its own with the
+// even-odd rule (so a self-crossing ring leaves out where it overlaps
+// itself); a point on an edge or a vertex (within 1e-9 degrees) is inside.
+// The rings are a union: a ring inside another is not a hole. Rings of
+// fewer than three points hold nothing.
+bool insidePolygons(const std::vector<QPolygonF> &rings, double lat,
+                    double lon);
+// The rings' bounding box (x = longitude, y = latitude); null when empty.
+QRectF polygonsBounds(const std::vector<QPolygonF> &rings);
+// The navigation form of rings: [[[lon, lat], ...], ...].
+QVariantList polygonsToArgs(const std::vector<QPolygonF> &rings);
+// Back from that form (also from the JSON text of it); rings of fewer than
+// three points and points that are not numbers are dropped.
+std::vector<QPolygonF> polygonsFromArgs(const QVariant &v);
 
 struct IndicatorConfig {
   double mc = 1.3;

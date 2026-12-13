@@ -97,6 +97,11 @@ public:
   // recipe…"); null until that step is made. Its choice is the service's.
   void setStudyBar(StudyInputsBar *bar);
   StudyInputsBar *studyBar() const { return studyBar_; }
+  // A station sent from the Map (Navigator "classification" or one of its
+  // steps, with "station"): the service makes it the active station when
+  // the study's inputs are in use and a case has it. False, with a message
+  // saying why, otherwise.
+  bool takeStation(const QVariantMap &args);
   // Contract with the Runs page: queues the recipe's missing and stale
   // cells (every row, or with `oneCell` the active case's station), and
   // leaves the user where they are.

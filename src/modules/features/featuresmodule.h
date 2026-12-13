@@ -92,6 +92,12 @@ public:
   // The study's features recipe the strips run (the first of the tool), or
   // null.
   const study::Recipe *recipe() const;
+  // A station sent from the Map (Navigator "features" or
+  // "features.preprocess" with "station", optional "lat", "lon"): with the
+  // study's inputs in use it becomes the active station when a case of the
+  // study has it; otherwise it fills the station field (and its position).
+  // Held to a case that lacks it, the page says why and changes nothing.
+  void takeStation(const QVariantMap &args);
 
 protected:
   void changeEvent(QEvent *e) override;

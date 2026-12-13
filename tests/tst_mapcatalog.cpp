@@ -34,6 +34,7 @@
 #include <random>
 
 #include "analysis/events.h"
+#include "analysis/provinces.h"
 #include "cbi/catalog.h"
 #include "cbi/table.h"
 #include "core/module.h"
@@ -192,6 +193,7 @@ private slots:
   void selectedQuakesBecomeCases();
   void withoutAStudyCasesAskForOne();
   void areaBecomesACatalogFilter();
+  void provincesComeBackFromTheCatalog();
   void mapOptionsHaveHelp();
   // The catalog steps.
   void rectangleZoneOfTheIndicators();
@@ -888,6 +890,38 @@ void TstMapCatalog::catalogStepDownloads() {
     QVERIFY(!QFileInfo::exists(dir_->filePath("ignored")));
     QCOMPARE(store_->study().catalogUtcOffsetHours, 0.0);
   }
+}
+
+void TstMapCatalog::provincesComeBackFromTheCatalog() {
+  // Two provinces picked on the Map, as the Map sends them.
+  const auto &all = analysis::provinces();
+  QVERIFY(all.size() >= 2);
+  MapArea picked;
+  picked.kind = MapArea::Kind::Provinces;
+  for (size_t i = 0; i < 2; ++i) {
+    picked.provinces << all[i].name;
+    for (const QPolygonF &ring : all[i].rings)
+      picked.rings.push_back(ring);
+  }
+  const QVariantMap sent = picked.navArgs();
+  QVERIFY(sent.contains("provinces"));
+
+  // The catalog's filter keeps the polygons and the name; "Change on the
+  // map" sends those two back, and the Map has its provinces again (a
+  // third one then joins them and the name, hence the file names, stay).
+  QVariantMap back{{"polygons", sent.value("polygons")},
+                   {"areaName", sent.value("areaName")}};
+  const auto area = MapArea::fromArgs(back);
+  QVERIFY(area);
+  QCOMPARE(area->kind, MapArea::Kind::Provinces);
+  QCOMPARE(area->provinces, picked.provinces);
+  QCOMPARE(area->name(), picked.name());
+
+  // A drawn polygon stays one, whatever it is called.
+  back["areaName"] = QStringLiteral("drawn area");
+  QCOMPARE(MapArea::fromArgs(back)->kind, MapArea::Kind::Polygon);
+  back["areaName"] = all[0].name + QStringLiteral(" + Atlantis");
+  QCOMPARE(MapArea::fromArgs(back)->kind, MapArea::Kind::Polygon);
 }
 
 void TstMapCatalog::catalogStepTakesAnArea() {

@@ -4,18 +4,25 @@
 // study's extra stations; the shipped fault layer and country outlines
 // under them. Each layer can be turned off, and a magnitude filter applies.
 //
-// Two tools: pick earthquakes one by one, or draw an area. A time bar under
+// Tools: pick earthquakes one by one (a click on a station opens its
+// StationInfo box over the map), or make an area: a rectangle, a circle, a
+// polygon, or provinces (a click picks or drops one; the area is their
+// union). A time bar under
 // the map plays the catalog: a histogram of the filtered earthquakes per
 // year, play and pause, the date, which stretch of time behind it is shown
 // and how fast it moves. Only stations operating at that date are drawn.
 //
 // Below the map, the selected earthquakes become cases ("Add as cases",
-// which the Cases page takes as {"addEvents": [...]}) and the drawn area a
-// catalog filter (the Catalog step takes {"area": [latMin, latMax, lonMin,
-// lonMax]}).
+// which the Cases page takes as {"addEvents": [...]}) and the area a
+// catalog filter (the Catalog step takes MapArea::navArgs(): {"area":
+// [latMin, latMax, lonMin, lonMax]}, {"circle": [lat, lon, radiusKm]} or
+// {"polygons": [[[lon, lat], ...], ...], "areaName": ...}).
 //
-// The data, the picks, the area and the remembered view are MapService's
-// (api/mapservice.h); the page draws them and plays the time bar.
+// The data, the picks, the area's bounding box and the remembered view are
+// MapService's (api/mapservice.h); the page draws them and plays the time
+// bar. The area's shape (circle, polygon, provinces) is the page's: the
+// service holds its bounding box, and an area set there (the API, "Clear
+// the selection") comes back as a rectangle.
 #pragma once
 
 #include <QElapsedTimer>
@@ -29,6 +36,7 @@
 
 #include "api/mapservice.h"
 #include "core/module.h"
+#include "modules/map/quakemap.h"
 
 class QComboBox;
 class QDoubleSpinBox;
@@ -42,7 +50,7 @@ namespace skg {
 
 class Card;
 class GeoLegend;
-class QuakeMap;
+class StationInfo;
 
 class MapModule : public Module {
   Q_OBJECT
@@ -101,9 +109,24 @@ public:
   QString source() const;
   QuakeMap *map() const { return map_; }
   QList<int> selection() const;
+  // The area's bounding box (the rectangle itself for a rectangle).
   std::optional<mapdata::GeoBox> area() const;
+  // The area as drawn.
+  std::optional<MapArea> shape() const { return shape_; }
   void toggleQuake(int index);
   void setArea(const std::optional<mapdata::GeoBox> &box);
+  void setShape(const std::optional<MapArea> &area);
+  // Picks the province of index `index` in analysis::provinces(), or drops
+  // it when picked; the area becomes the union of those picked.
+  void toggleProvince(int index);
+  QList<int> pickedProvinces() const { return provinces_; }
+  // The earthquakes of the area the card counts (inside the shape; those
+  // the time bar shows that pass the magnitude filter), largest first.
+  std::vector<int> quakesInArea() const;
+  // The station box over the map (hidden until a station is clicked).
+  StationInfo *stationInfo() const { return stationInfo_; }
+  // Opens the box for station `index` of stations(); -1 hides it.
+  void showStation(int index);
   // The slider's date, UTC seconds.
   double time() const { return t_; }
   void setTime(double epoch);
@@ -120,6 +143,7 @@ public:
 protected:
   void changeEvent(QEvent *e) override;
   void showEvent(QShowEvent *e) override;
+  bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
   // The service read its data again.
@@ -130,6 +154,10 @@ private:
   void refreshTime();   // the slider's date changed
   void refreshSelection();
   void refreshArea();
+  void placeStationInfo();
+  void setTool(QuakeMap::Tool tool);
+  // The service's area changed: a box that is not the shape's replaces it.
+  void takeArea();
   void step(); // one frame of play
   mapdata::Window window() const;
   double speed() const;
@@ -141,14 +169,24 @@ private:
   std::shared_ptr<const std::vector<mapdata::MapStation>> stations_;
   bool shownOnce_ = false;
   double t_ = 0;
+  // The area as drawn; the service holds its bounding box.
+  std::optional<MapArea> shape_;
+  QList<int> provinces_; // picked, in order (indices of provinces())
   QTimer timer_;
   QElapsedTimer clock_;
 
   Card *mapCard_, *selCard_, *areaCard_;
   QuakeMap *map_;
   GeoLegend *legend_;
+  QPushButton *province_, *polygon_, *circle_, *undo_;
+  QLabel *areaWhat_;
+  StationInfo *stationInfo_;
   QPushButton *pick_, *draw_, *quakeChip_, *stationChip_, *faultChip_,
       *countryChip_, *clear_, *fit_;
+  QPushButton *provinceChip_;
+  // The fault chip follows the fault layer chosen in the Settings (the
+  // user's MTA file, else EFSM20); `load` also hands the file to the map.
+  void syncFaultSource(bool load);
   QLabel *minMagLabel_;
   QDoubleSpinBox *minMag_;
   YearHistogram *hist_;

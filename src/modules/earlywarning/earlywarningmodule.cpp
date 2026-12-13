@@ -360,6 +360,13 @@ EarlyWarningWidget::EarlyWarningWidget(AppContext ctx, QWidget *parent)
           &QTableView::scrollToBottom);
   connect(mode_, &QComboBox::currentIndexChanged, this,
           &EarlyWarningWidget::modeChanged);
+  if (ctx_.nav)
+    connect(ctx_.nav, &Navigator::requested, this,
+            [this](const QString &id, const QVariantMap &args) {
+              if (id == QLatin1String("earlywarning") &&
+                  args.contains(QStringLiteral("station")))
+                takeStation(args);
+            });
   connect(addFiles_, &QPushButton::clicked, this,
           &EarlyWarningWidget::addFiles);
   connect(removeFiles_, &QPushButton::clicked, this,
@@ -740,6 +747,35 @@ void EarlyWarningWidget::openOutputDir() {
   const QString dir = output_->text().trimmed();
   QDesktopServices::openUrl(
       QUrl::fromLocalFile(dir.isEmpty() ? QDir::homePath() : dir));
+}
+
+bool EarlyWarningWidget::takeStation(const QVariantMap &args) {
+  const QString code =
+      args.value(QStringLiteral("station")).toString().trimmed().toUpper();
+  const QString net =
+      args.value(QStringLiteral("network")).toString().trimmed().toUpper();
+  if (code.isEmpty())
+    return false;
+  // The rule (live stream, NET.STA once, not during a run) is the
+  // service's; only the two fields it changes are put back.
+  api::EarlyWarningForm f = form();
+  QString message;
+  const bool taken = ew().takeStation(&f, code, net, &message);
+  if (taken) {
+    streams_->setText(f.streams);
+    mode_->setCurrentIndex(mode_->findData(int(f.mode)));
+    tabs_->setCurrentIndex(0);
+  }
+  say(message, !taken);
+  return taken;
+}
+
+QString EarlyWarningWidget::streams() const {
+  return streams_->text().trimmed();
+}
+
+bool EarlyWarningWidget::live() const {
+  return mode_->currentData().toInt() == int(ayzek::Mode::Live);
 }
 
 void EarlyWarningWidget::say(const QString &message, bool warning) {

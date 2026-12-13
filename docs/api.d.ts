@@ -177,11 +177,11 @@ export interface RecipeLine { key: string; value: string; fitted: boolean }
 /** Which catalogue: the open study's, the built-in list of large earthquakes, or a file of one's own. */
 export type CatalogSourceName = "study" | "builtIn" | "file";
 
-/** Which events are kept by place: all, near the East Anatolian Fault Zone, near the traces of a GeoJSON file, within a circle, inside a rectangle. */
-export type CatalogZone = "none" | "eafz" | "geojson" | "circle" | "rect";
+/** Which events are kept by place: all, near the East Anatolian Fault Zone, near the traces of a GeoJSON file, within a circle, inside a rectangle, inside polygons (provinces or a drawn shape). */
+export type CatalogZone = "none" | "eafz" | "geojson" | "circle" | "rect" | "polygon";
 
-/** Which events of the catalogue are kept. from and to are UTC days (YYYY-MM-DD, both included) or null; minMag and maxDepthKm 0 keep all. */
-export interface CatalogFilter { zone: CatalogZone; zoneFile: string; strands: string[]; bufferKm: number; centerLat: number; centerLon: number; radiusKm: number; latMin: number; latMax: number; lonMin: number; lonMax: number; from: string | null; to: string | null; minMag: number; maxDepthKm: number; homogenize: boolean; decluster: boolean }
+/** Which events of the catalogue are kept. from and to are UTC days (YYYY-MM-DD, both included) or null; minMag and maxDepthKm 0 keep all. polygons: rings of [lon, lat] points (a union, a point on an edge included), named areaName in sentences and file names. */
+export interface CatalogFilter { zone: CatalogZone; zoneFile: string; strands: string[]; bufferKm: number; centerLat: number; centerLon: number; radiusKm: number; latMin: number; latMax: number; lonMin: number; lonMax: number; polygons: number[][][]; areaName: string; from: string | null; to: string | null; minMag: number; maxDepthKm: number; homogenize: boolean; decluster: boolean }
 
 /** The catalogue read and what its filter keeps. path: the file that gave events; file: the file chosen (also one with coordinates only); canHandOn: the kept events can go on to the indicators. */
 export interface CatalogState { source: CatalogSourceName; chosen: CatalogSourceName; path: string; file: string; name: string; utcOffsetHours: number; wanted: boolean; loading: boolean; filtering: boolean; eventCount: number; keptCount: number; selectionReady: boolean; filter: CatalogFilter; filterText: string; message: string; messageIsWarning: boolean; canHandOn: boolean; faultsPath: string; faultSegments: number }
@@ -234,7 +234,7 @@ export interface CatalogRegions { running: boolean; jobId: number | null; done: 
 /** Which earthquakes the time bar shows behind its date. */
 export type MapWindow = "lastYear" | "lastFiveYears" | "all";
 
-/** The page's view, remembered: the magnitude filter, the time bar's window, the speed of play in years per second, the layers shown (q quakes, s stations, f faults, c countries). */
+/** The page's view, remembered: the magnitude filter, the time bar's window, the speed of play in years per second, the layers shown (q quakes, s stations, f faults, c countries, p provinces). */
 export interface MapView { minMag: number; window: MapWindow; speed: number; layers: string }
 
 /** What the map holds: where its earthquakes come from, how many, over which years; the picked earthquakes (indices into map.quakes) and the drawn area [latMin, latMax, lonMin, lonMax]. */
@@ -262,11 +262,11 @@ export interface MapArea { quakes: number[]; total: number; stations: number }
 
 export type IndicatorsUnit = "days" | "weeks" | "months" | "years";
 
-/** The Indicators' settings: which events (strands and ma are comma-separated; start is a day, YYYY-MM-DD, used with useStart) and how the indicators are computed and drawn. */
-export interface IndicatorsSettings { catalog: string; zone: CatalogZone; zoneFile: string; strands: string; bufferKm: number; lat: number; lon: number; radiusKm: number; latMin: number; latMax: number; lonMin: number; lonMax: number; useStart: boolean; start: string; homogenize: boolean; conversion: string; decluster: boolean; mc: number; magBin: number; window: number; windowUnit: IndicatorsUnit; step: number; stepUnit: IndicatorsUnit; sigma: number; ma: string; maCombined: boolean; bollinger: boolean; bbWindow: number; bbK: number; labelMag: number; labelDays: number; outRoot: string; plots: boolean; dpi: number }
+/** The Indicators' settings: which events (strands and ma are comma-separated; polygons are rings of [lon, lat] points, named areaName, for the zone polygon; start is a day, YYYY-MM-DD, used with useStart) and how the indicators are computed and drawn. */
+export interface IndicatorsSettings { catalog: string; zone: CatalogZone; zoneFile: string; strands: string; bufferKm: number; lat: number; lon: number; radiusKm: number; latMin: number; latMax: number; lonMin: number; lonMax: number; polygons: number[][][]; areaName: string; useStart: boolean; start: string; homogenize: boolean; conversion: string; decluster: boolean; mc: number; magBin: number; window: number; windowUnit: IndicatorsUnit; step: number; stepUnit: IndicatorsUnit; sigma: number; ma: string; maCombined: boolean; bollinger: boolean; bbWindow: number; bbK: number; labelMag: number; labelDays: number; outRoot: string; plots: boolean; dpi: number }
 
 /** What another step hands on to the Indicators: the Catalog step's catalogue and selection, the Map page's area [latMin, latMax, lonMin, lonMax], or a region's own catalogue. */
-export interface IndicatorsInput { catalog?: string; zone?: CatalogZone; zoneFile?: string; strands?: string[]; bufferKm?: number; lat?: number; lon?: number; radiusKm?: number; area?: number[]; start?: string | null; homogenize?: boolean; decluster?: boolean; regionCatalog?: string; regionName?: string }
+export interface IndicatorsInput { catalog?: string; zone?: CatalogZone; zoneFile?: string; strands?: string[]; bufferKm?: number; lat?: number; lon?: number; radiusKm?: number; area?: number[]; polygons?: number[][][]; areaName?: string; start?: string | null; homogenize?: boolean; decluster?: boolean; regionCatalog?: string; regionName?: string }
 
 /** Whether a run (or a calibration) runs, the folder shown, the last message, the region's catalogue read instead of the setting, and whether the study holds the catalogue. */
 export interface IndicatorsState { running: boolean; jobId: number | null; hasResult: boolean; shown: string; message: string; messageIsWarning: boolean; regionCatalog: string; regionName: string; catalogHeld: boolean }
@@ -332,8 +332,8 @@ export interface TdvmsGuideRow { code: string; network: string; source: TdvmsSou
 /** The guide: what a case needs and what the study has, the cost, why the button is off (blocked), how the last transfers ended, and the words of the panel. */
 export interface TdvmsGuide { mode: TdvmsGuideMode; caseName: string; stations: string[]; first: string | null; end: string | null; rows: TdvmsGuideRow[]; portalBytes: number; fdsnBytes: number; freeBytes: number | null; diskNote: string; running: boolean; portalRunning: boolean; holdsStudy: boolean; mailboxReady: boolean; newRequests: number; openRequests: number; newDays: number; openDays: number; failed: number; portalStations: number; download: string; title: string; hint: string; cardTitle: string; cardHint: string; summary: string; summaryTip: string; mailNote: string; mailButton: string; goText: string; blocked: string; finished: string; why: string; sourceHelp: string }
 
-/** What was asked for: the stations, the whole days, and where the case is when known. */
-export interface TdvmsWanted { stations: string[]; first: string | null; dayAfterLast: string | null; network: string; caseName: string; lat?: number; lon?: number; zoneKm?: number }
+/** What was asked for: the stations, the whole days, where the case is when known, and where the first station stands when the sender said so. */
+export interface TdvmsWanted { stations: string[]; first: string | null; dayAfterLast: string | null; network: string; caseName: string; lat?: number; lon?: number; zoneKm?: number; stationLat?: number; stationLon?: number }
 
 /** The settings of a feature extraction in the layout of config.json (snake_case keys, as the Rust and Python tools read it), without the folders. */
 export type FeaturesConfig = Record<string, unknown>;
@@ -458,11 +458,14 @@ export interface SettingsScan { workers: number; automaticWorkers: number; maxWo
 /** Whether the window looks for a newer release when it starts. */
 export interface SettingsUpdates { checkOnStart: boolean }
 
+/** The map's fault layer: the user's own copy of the MTA Active Fault Map as GeoJSON, drawn instead of the shipped EFSM20 faults (empty: none; the file is read, never copied). */
+export interface SettingsMap { mtaFaultsFile: string }
+
 /** The application's settings, by group. */
-export interface Settings { interface: SettingsInterface; runs: SettingsRuns; jobs: SettingsJobs; scan: SettingsScan; updates: SettingsUpdates }
+export interface Settings { interface: SettingsInterface; runs: SettingsRuns; jobs: SettingsJobs; scan: SettingsScan; updates: SettingsUpdates; map: SettingsMap }
 
 /** What settings.set changes; what is left out stays. */
-export interface SettingsPatch { interface?: { look?: SettingsLook }; runs?: { atOnce?: number }; jobs?: { notify?: boolean; notifyAfter?: number; keepAwake?: boolean }; scan?: { workers?: number }; updates?: { checkOnStart?: boolean } }
+export interface SettingsPatch { interface?: { look?: SettingsLook }; runs?: { atOnce?: number }; jobs?: { notify?: boolean; notifyAfter?: number; keepAwake?: boolean }; scan?: { workers?: number }; updates?: { checkOnStart?: boolean }; map?: { mtaFaultsFile?: string } }
 
 /** Where a tool was found: nowhere, the configured path, shipped with the application, on the PATH, in the project's .venv, run through uv. */
 export type SettingsToolSource = "none" | "explicit" | "bundled" | "path" | "venv" | "uv";
@@ -662,7 +665,7 @@ export interface Methods {
   "catalog.saved": { params: {}; result: { source: CatalogSourceName; path: string; utcOffsetHours: number } };
   /** Reads a catalogue (a job for a file, answering its id; null when done at once), then applies the filter. remember keeps it as the user's own choice; force reads an unchanged choice again. */
   "catalog.open": { params: { source: CatalogSourceName; path?: string; utcOffsetHours?: number; remember?: boolean; force?: boolean }; result: { jobId: number | null } };
-  /** Sets the filter (the fields given; the others stay) and, unless apply is false, keeps its events (a job for a large catalogue). A GeoJSON zone without its file is catalog.zoneFileMissing. */
+  /** Sets the filter (the fields given; the others stay) and, unless apply is false, keeps its events (a job for a large catalogue). A GeoJSON zone without its file is catalog.zoneFileMissing, a polygon zone without rings catalog.polygonMissing. */
   "catalog.setFilter": { params: { filter: Partial<CatalogFilter>; apply?: boolean }; result: { jobId: number | null } };
   /** Keeps the events inside a rectangle (the Map page's area: [latMin, latMax, lonMin, lonMax]), the rest of the filter unchanged. */
   "catalog.applyArea": { params: { area: number[] }; result: { jobId: number | null } };
@@ -910,6 +913,8 @@ export interface Methods {
   "classification.saveProject": { params: {}; result: { path: string } };
   /** Whether the study's inputs are used, and with which case and station (its feature table, its event and station). */
   "classification.useStudy": { params: { use: boolean; caseId?: string; station?: string }; result: ClassificationState };
+  /** A station chosen elsewhere (the map) becomes the active one when the study's inputs are used and a case has it; otherwise classification.messageChanged says why not. */
+  "classification.takeStation": { params: { station: string }; result: { taken: boolean } };
   /** The study's classification recipe on the active case's station. */
   "classification.cell": { params: {}; result: ClassificationCell };
   /** Where the study's feature tables come from, and the bands. */
@@ -1026,6 +1031,8 @@ export interface Methods {
   "earlyWarning.stop": { params: {}; result: null };
   /** The run going on or the last one, with its events. */
   "earlyWarning.state": { params: {}; result: EarlyWarningState };
+  /** Puts a station chosen elsewhere (the map) into these settings (on the last run's, for what is not given): the input becomes the live stream and NET.STA joins its streams. Nothing is remembered or started; the message says what was done or why not (no network, a run going on). */
+  "earlyWarning.takeStation": { params: { station: string; network?: string; form?: Partial<EarlyWarningForm> }; result: { taken: boolean; message: string; form: EarlyWarningForm } };
 }
 
 export interface Events {

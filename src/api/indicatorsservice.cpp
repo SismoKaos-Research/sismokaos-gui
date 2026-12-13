@@ -3,6 +3,8 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QSettings>
 #include <QTimeZone>
 
@@ -64,9 +66,14 @@ IndicatorsService::IndicatorsService(Backend &backend) : Service(backend) {
   const QSettings *st = backend.qsettings();
   Settings &x = settings_;
   x.catalog = st->value(key("catalog")).toString();
-  const Zone zones[5] = {Zone::None, Zone::Eafz, Zone::GeoJson, Zone::Circle,
-                         Zone::Rect};
-  x.zone = zones[std::clamp(st->value(key("zone"), 1).toInt(), 0, 4)];
+  const Zone zones[6] = {Zone::None,   Zone::Eafz, Zone::GeoJson,
+                         Zone::Circle, Zone::Rect, Zone::Polygon};
+  x.zone = zones[std::clamp(st->value(key("zone"), 1).toInt(), 0, 5)];
+  x.polygons = cbi::polygonsFromArgs(st->value(key("polygons")));
+  x.areaName = st->value(key("areaName")).toString();
+  // A polygon zone without rings: never a selection of nothing.
+  if (x.zone == Zone::Polygon && x.polygons.empty())
+    x.zone = Zone::None;
   x.latMin = st->value(key("latMin"), 36.0).toDouble();
   x.latMax = st->value(key("latMax"), 40.0).toDouble();
   x.lonMin = st->value(key("lonMin"), 36.0).toDouble();
@@ -108,6 +115,12 @@ void IndicatorsService::save() const {
   const Settings &x = settings_;
   st->setValue(key("catalog"), x.catalog);
   st->setValue(key("zone"), int(x.zone));
+  st->setValue(key("polygons"),
+               QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(
+                                                   cbi::polygonsToArgs(
+                                                       x.polygons)))
+                                     .toJson(QJsonDocument::Compact)));
+  st->setValue(key("areaName"), x.areaName);
   st->setValue(key("latMin"), x.latMin);
   st->setValue(key("latMax"), x.latMax);
   st->setValue(key("lonMin"), x.lonMin);
@@ -176,6 +189,13 @@ void IndicatorsService::take(const QVariantMap &args) {
   if (const auto z =
           zoneFromName(args.value(QStringLiteral("zone")).toString()))
     x.zone = *z;
+  if (args.contains(QStringLiteral("polygons"))) {
+    x.polygons = cbi::polygonsFromArgs(args.value(QStringLiteral("polygons")));
+    x.areaName = args.value(QStringLiteral("areaName")).toString();
+  }
+  // A polygon zone without rings: never a selection of nothing.
+  if (x.zone == Zone::Polygon && x.polygons.empty())
+    x.zone = Zone::None;
   if (args.contains(QStringLiteral("zoneFile")))
     x.zoneFile = args.value(QStringLiteral("zoneFile")).toString();
   if (args.contains(QStringLiteral("strands")))
@@ -291,6 +311,13 @@ bool IndicatorsService::options(cbi::RunOptions *o, QString *err) const {
     return false;
   }
   o->selection.zone = x.zone;
+  o->selection.polygons = x.polygons;
+  o->selection.areaName = x.areaName;
+  if (o->selection.zone == Zone::Polygon && x.polygons.empty()) {
+    *err = PageText::tr("No polygon area: send one from the Map page through "
+                        "the Catalog step.");
+    return false;
+  }
   o->selection.zoneFile = x.zoneFile.trimmed();
   if (o->selection.zone == Zone::GeoJson && o->selection.zoneFile.isEmpty()) {
     *err = PageText::tr("Choose the fault GeoJSON file.");
@@ -794,6 +821,9 @@ QJsonObject IndicatorsService::settingsJson() const {
           {s("latMax"), x.latMax},
           {s("lonMin"), x.lonMin},
           {s("lonMax"), x.lonMax},
+          {s("polygons"),
+           QJsonArray::fromVariantList(cbi::polygonsToArgs(x.polygons))},
+          {s("areaName"), x.areaName},
           {s("useStart"), x.useStart},
           {s("start"), x.start.toString(Qt::ISODate)},
           {s("homogenize"), x.homogenize},
@@ -835,6 +865,14 @@ bool settingsFromJson(const QJsonObject &o, IndicatorsService::Settings *x,
   x->latMax = p.number("latMax", x->latMax);
   x->lonMin = p.number("lonMin", x->lonMin);
   x->lonMax = p.number("lonMax", x->lonMax);
+  if (o.contains(QLatin1String("polygons"))) {
+    const QJsonArray rings = p.array("polygons");
+    x->polygons = cbi::polygonsFromArgs(rings.toVariantList());
+    if (p.ok() && !rings.isEmpty() && x->polygons.empty())
+      p.invalid("polygons",
+                QStringLiteral("rings of at least three [lon, lat] points"));
+  }
+  x->areaName = p.string("areaName", x->areaName);
   x->useStart = p.boolean("useStart", x->useStart);
   const QString start = p.string("start", x->start.toString(Qt::ISODate));
   x->homogenize = p.boolean("homogenize", x->homogenize);
@@ -860,7 +898,10 @@ bool settingsFromJson(const QJsonObject &o, IndicatorsService::Settings *x,
   if (const auto z = zoneFromName(zone))
     x->zone = *z;
   else if (p.ok())
-    p.invalid("zone", QStringLiteral("none, eafz, geojson, circle or rect"));
+    p.invalid("zone",
+              QStringLiteral("none, eafz, geojson, circle, rect or polygon"));
+  if (p.ok() && x->zone == Zone::Polygon && x->polygons.empty())
+    p.invalid("polygons", QStringLiteral("the zone polygon needs rings"));
   const QDate d = QDate::fromString(start, Qt::ISODate);
   if (d.isValid())
     x->start = d;
@@ -921,7 +962,8 @@ void IndicatorsService::install(Dispatcher &d) {
              s("{ catalog: string; zone: CatalogZone; zoneFile: string; "
                "strands: string; bufferKm: number; lat: number; lon: number; "
                "radiusKm: number; latMin: number; latMax: number; lonMin: "
-               "number; lonMax: number; useStart: boolean; start: string; "
+               "number; lonMax: number; polygons: number[][][]; areaName: "
+               "string; useStart: boolean; start: string; "
                "homogenize: boolean; conversion: string; decluster: boolean; "
                "mc: number; magBin: number; window: number; windowUnit: "
                "IndicatorsUnit; step: number; stepUnit: IndicatorsUnit; "
@@ -930,12 +972,15 @@ void IndicatorsService::install(Dispatcher &d) {
                "labelDays: number; outRoot: string; plots: boolean; dpi: "
                "number }"),
              s("The Indicators' settings: which events (strands and ma are "
-               "comma-separated; start is a day, YYYY-MM-DD, used with "
-               "useStart) and how the indicators are computed and drawn.")});
+               "comma-separated; polygons are rings of [lon, lat] points, "
+               "named areaName, for the zone polygon; start is a day, "
+               "YYYY-MM-DD, used with useStart) and how the indicators are "
+               "computed and drawn.")});
   d.addType({s("IndicatorsInput"),
              s("{ catalog?: string; zone?: CatalogZone; zoneFile?: string; "
                "strands?: string[]; bufferKm?: number; lat?: number; lon?: "
-               "number; radiusKm?: number; area?: number[]; start?: string | "
+               "number; radiusKm?: number; area?: number[]; polygons?: "
+               "number[][][]; areaName?: string; start?: string | "
                "null; homogenize?: boolean; decluster?: boolean; "
                "regionCatalog?: string; regionName?: string }"),
              s("What another step hands on to the Indicators: the Catalog "

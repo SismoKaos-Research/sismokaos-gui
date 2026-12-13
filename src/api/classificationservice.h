@@ -164,6 +164,13 @@ public:
   // event and the station of the settings become the case's.
   void useStudy(bool use, const QString &caseId, const QString &station);
   bool usingStudy() const;
+  // A station chosen elsewhere (the Map): the data the steps read is the
+  // feature table of the active case's station, so with the study's inputs
+  // in use the station becomes the active one when a case of the study has
+  // it. False, with a message saying why, otherwise (without a study the
+  // dataset is the labelled windows chosen by hand and the Station field
+  // only names the results folder, so it is not changed).
+  bool takeStation(const QString &station);
   QString studyCaseId() const { return caseId_; }
   QString studyStation() const { return station_; }
   // The classification recipe the steps run and show: the one whose scores

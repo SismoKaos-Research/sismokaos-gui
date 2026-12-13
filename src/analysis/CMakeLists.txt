@@ -15,6 +15,8 @@ qt_add_library(skg_analysis STATIC
   regions.cpp    regions.h
   regionmap.cpp  regionmap.h
   regionrun.cpp  regionrun.h
+  provinces.cpp  provinces.h
+  catalogshelf.cpp catalogshelf.h
   data/analysis.qrc
 )
 target_include_directories(skg_analysis PUBLIC ${CMAKE_SOURCE_DIR}/src)

@@ -54,7 +54,7 @@ class Job;
 enum class CatalogSource { Study, BuiltIn, File };
 
 // Which events of the catalogue the Catalog step keeps: the Indicators'
-// selection (a fault zone, a circle or a rectangle, homogenised
+// selection (a fault zone, a circle, a rectangle or polygons, homogenised
 // magnitudes, declustering) and limits of its own.
 struct CatalogFilter {
   cbi::CatalogSelection selection; // its `start` is not used: see `from`
@@ -79,7 +79,7 @@ namespace api {
 using CatalogEvents = std::shared_ptr<const std::vector<analysis::Event>>;
 
 // Zones as the API (and the navigation contracts) name them: "none",
-// "eafz", "geojson", "circle", "rect".
+// "eafz", "geojson", "circle", "rect", "polygon".
 QString zoneName(cbi::CatalogSelection::Zone z);
 std::optional<cbi::CatalogSelection::Zone> zoneFromName(const QString &name);
 
@@ -155,7 +155,8 @@ public:
   CatalogFilter filter() const { return filter_; }
   // Sets the filter and, with `apply`, keeps its events (as a job for a
   // large catalogue unless `wait`); jobId gets the job's id or 0. A fault
-  // zone without its file is catalog.zoneFileMissing.
+  // zone without its file is catalog.zoneFileMissing, a polygon zone
+  // without rings catalog.polygonMissing.
   bool setFilter(const CatalogFilter &f, bool apply, Error *error,
                  quint64 *jobId = nullptr, bool wait = false);
   // The Map page's area as the filter's zone, applied (the navigation

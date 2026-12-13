@@ -17,10 +17,12 @@
 #include <QJsonObject>
 #include <QList>
 #include <QPointer>
+#include <QPolygonF>
 #include <QStringList>
 #include <QVariantMap>
 
 #include <optional>
+#include <vector>
 
 #include "api/service.h"
 #include "cbi/run.h"
@@ -46,6 +48,10 @@ public:
     QString zoneFile, strands; // strands: comma-separated
     double bufferKm = 30, lat = 38, lon = 39, radiusKm = 100;
     double latMin = 36, latMax = 40, lonMin = 36, lonMax = 41;
+    // The polygon area (zone "polygon", from the Catalog step): rings with
+    // x = longitude, y = latitude, and its name.
+    std::vector<QPolygonF> polygons;
+    QString areaName;
     bool useStart = false;
     QDate start{2014, 1, 1};
     bool homogenize = false;
@@ -78,7 +84,9 @@ public:
   // What another step hands on (Navigator::show("indicators", args)):
   //   {"area": [latMin, latMax, lonMin, lonMax]}   the Map page's rectangle;
   //   {"catalog", "zone", "zoneFile", "strands", "bufferKm", "lat", "lon",
-  //    "radiusKm", "start", "homogenize", "decluster"}  the Catalog step's;
+  //    "radiusKm", "polygons", "areaName", "start", "homogenize",
+  //    "decluster"}  the Catalog step's ("polygons": rings of [lon, lat]
+  //    points for the zone "polygon"; that zone without rings is "none");
   //   {"regionCatalog": path, "regionName": text}  a region's catalogue.
   void take(const QVariantMap &args);
   // The study's inputs: its own catalogue, and the case's zone (its circle

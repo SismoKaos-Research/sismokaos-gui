@@ -341,10 +341,16 @@ TdvmsWidget::TdvmsWidget(AppContext ctx, QWidget *parent)
   if (ctx_.nav)
     connect(ctx_.nav, &Navigator::requested, this,
             [this](const QString &id, const QVariantMap &args) {
-              if (id == QLatin1String("tdvms") &&
-                  args.contains(QStringLiteral("stations"))) {
+              if (id != QLatin1String("tdvms"))
+                return;
+              if (args.contains(QStringLiteral("stations"))) {
                 followPending_ = false; // what was asked for wins
                 setWanted(args);
+              } else if (args.contains(QStringLiteral("station"))) {
+                // One station from the Map: no case, no dates.
+                followPending_ = false;
+                setWanted(stationRequest(args));
+                tabs_->setCurrentWidget(stationMap_);
               }
             });
   // With a study open, the guided panel follows the active case of the
@@ -620,12 +626,22 @@ void TdvmsWidget::showWanted(int current) {
   retranslate();
   applyWanted();
   updateMapStations();
+  // Where a station not in the portal's list stands (from the Map).
+  if (w.hasStationPlace && !w.stations.isEmpty())
+    stationMap_->setPlace(w.stations.first(), w.stationLat, w.stationLon);
+  else
+    stationMap_->clearPlace();
   // Where the case is, when the sender said so.
   if (w.hasPlace)
     stationMap_->setCase(w.caseName, w.lat, w.lon, w.zoneKm);
   else
     stationMap_->clearCase();
   updateStationMap();
+}
+
+QVariantMap TdvmsWidget::stationRequest(const QVariantMap &args) {
+  return api::TdvmsService::stationRequest(QJsonObject::fromVariantMap(args))
+      .toVariantMap();
 }
 
 // What the map shows as chosen: the stations wanted, and the one typed in

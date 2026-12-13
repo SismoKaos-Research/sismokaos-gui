@@ -70,6 +70,20 @@ void StationPickMap::clearCase() {
   rebuild(false);
 }
 
+void StationPickMap::setPlace(const QString &code, double lat, double lon) {
+  placeCode_ = code;
+  placeLat_ = lat;
+  placeLon_ = lon;
+  rebuild(true);
+}
+
+void StationPickMap::clearPlace() {
+  if (placeCode_.isEmpty())
+    return;
+  placeCode_.clear();
+  rebuild(false);
+}
+
 QStringList StationPickMap::unknown() const {
   QStringList out;
   for (const QString &code : selected_)
@@ -120,6 +134,21 @@ void StationPickMap::rebuild(bool refit) {
     }
     c.markers << m;
   }
+  const QStringList lostCodes = unknown();
+  if (!placeCode_.isEmpty() &&
+      lostCodes.contains(placeCode_, Qt::CaseInsensitive)) {
+    GeoMarker m;
+    m.id = QStringLiteral("station:") + placeCode_;
+    m.kind = GeoMarker::Kind::Station;
+    m.state = GeoMarker::State::Used;
+    m.lat = placeLat_;
+    m.lon = placeLon_;
+    m.label = placeCode_;
+    m.strong = true;
+    m.tip = tr("%1 · not in the portal's list; chosen, click to take it out")
+                .arg(placeCode_);
+    c.markers << m;
+  }
   if (hasCase_) {
     const QList<QColor> palette = theme_->seriesColors();
     const QColor color = palette.isEmpty() ? QColor() : palette.first();
@@ -150,7 +179,9 @@ void StationPickMap::rebuild(bool refit) {
       map_->fit(true);
   }
 
-  const QStringList lost = unknown();
+  QStringList lost = lostCodes;
+  if (!placeCode_.isEmpty())
+    lost.removeAll(placeCode_);
   QString text =
       selected_.isEmpty()
           ? tr("No station is chosen. Click a station to choose it; %1 are "

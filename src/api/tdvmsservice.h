@@ -236,6 +236,10 @@ struct TdvmsWanted {
   QString network, caseName;
   bool hasPlace = false;
   double lat = 0, lon = 0, zoneKm = 0;
+  // Where the first station stands, when the sender said so (a station
+  // sent from the Map that the portal's list may not hold).
+  bool hasStationPlace = false;
+  double stationLat = 0, stationLon = 0;
   QJsonObject toJson() const;
 };
 
@@ -361,8 +365,14 @@ public:
   const TdvmsWanted &wanted() const { return wanted_; }
   // The arguments of Navigator::show("tdvms", …) (cases.waveformRequest):
   // the wanted stations and days, and with a study open the guide's case
-  // and, for several cases, each station's own spans.
+  // and, for several cases, each station's own spans. "stationLat" and
+  // "stationLon" say where the first station stands (stationRequest()).
   void setWanted(const QJsonObject &args);
+  // A single station from the Map ("station", "network", "lat", "lon"; no
+  // case, no dates) as setWanted()'s arguments: the station alone, its
+  // place as "stationLat"/"stationLon" (drawn when the portal's list lacks
+  // it), the period left to the form.
+  static QJsonObject stationRequest(const QJsonObject &args);
   // The active case of the study, as the Cases page would send it; does
   // nothing while the guide downloads, or the case ticks no station.
   bool followActive();

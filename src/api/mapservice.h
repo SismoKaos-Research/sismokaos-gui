@@ -160,8 +160,9 @@ public:
   void install(Dispatcher &d) override;
 
   // What the page remembers between sessions: the magnitude filter, the
-  // slider's window, the speed of play and the layers shown ("qsfc":
-  // quakes, stations, faults, countries).
+  // slider's window, the speed of play and the layers shown ("qsfcp":
+  // quakes, stations, faults, countries, provinces; provinces are off
+  // unless chosen).
   struct View {
     double minMag = 4.0;
     mapdata::Window window = mapdata::Window::LastFiveYears;

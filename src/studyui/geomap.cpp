@@ -1,20 +1,36 @@
 #include "studyui/geomap.h"
 
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QFontMetricsF>
 #include <QHelpEvent>
 #include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonParseError>
+#include <QJsonValue>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QLineF>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPen>
 #include <QToolTip>
+#include <QTransform>
 #include <QWheelEvent>
 
 #include <algorithm>
 #include <cmath>
 #include <exception>
 #include <numbers>
+#include <utility>
 
 #include "analysis/mapview.h"
+#include "analysis/provinces.h"
 #include "analysis/regionmap.h"
 #include "core/theme.h"
 #include "core/ui.h"
@@ -62,7 +78,282 @@ QPolygonF triangle(const QPointF &q, double r) {
                     q + QPointF(-r, r * 0.77)});
 }
 
+// ---- the MTA fault file ----
+
+QString propText(const QJsonObject &o, const char *key) {
+  const QJsonValue v = o.value(QLatin1String(key));
+  if (v.isString())
+    return v.toString().trimmed();
+  if (v.isDouble())
+    return QString::number(v.toDouble(), 'g', 10);
+  return {};
+}
+
+QPolygonF lineFrom(const QJsonArray &coords) {
+  QPolygonF line;
+  line.reserve(coords.size());
+  for (const QJsonValue &v : coords) {
+    const QJsonArray c = v.toArray();
+    if (c.size() >= 2 && c.at(0).isDouble() && c.at(1).isDouble())
+      line << QPointF(c.at(0).toDouble(), c.at(1).toDouble());
+  }
+  return line;
+}
+
+double segmentDistance(const QPointF &p, const QPointF &a, const QPointF &b) {
+  const QPointF d = b - a;
+  const double len2 = d.x() * d.x() + d.y() * d.y();
+  double t = 0;
+  if (len2 > 0)
+    t = std::clamp(((p.x() - a.x()) * d.x() + (p.y() - a.y()) * d.y()) / len2,
+                   0.0, 1.0);
+  return QLineF(p, a + d * t).length();
+}
+
+// Douglas-Peucker, iterative; the ends are always kept.
+QPolygonF simplified(const QPolygonF &in, double tol) {
+  const qsizetype n = in.size();
+  if (tol <= 0 || n <= 2)
+    return in;
+  std::vector<char> keep(static_cast<size_t>(n), 0);
+  keep.front() = keep.back() = 1;
+  std::vector<std::pair<qsizetype, qsizetype>> stack{{0, n - 1}};
+  while (!stack.empty()) {
+    const auto [a, b] = stack.back();
+    stack.pop_back();
+    double worst = 0;
+    qsizetype at = -1;
+    for (qsizetype i = a + 1; i < b; ++i) {
+      const double d = segmentDistance(in[i], in[a], in[b]);
+      if (d > worst) {
+        worst = d;
+        at = i;
+      }
+    }
+    if (at >= 0 && worst > tol) {
+      keep[static_cast<size_t>(at)] = 1;
+      stack.push_back({a, at});
+      stack.push_back({at, b});
+    }
+  }
+  QPolygonF out;
+  for (qsizetype i = 0; i < n; ++i)
+    if (keep[static_cast<size_t>(i)])
+      out << in[i];
+  return out;
+}
+
+MtaFault::Activity activityOf(const QString &cls, const QString &text) {
+  const QString c = cls.toLower();
+  if (c == QLatin1String("dyk"))
+    return MtaFault::Activity::Rupture;
+  if (c == QLatin1String("holosen"))
+    return MtaFault::Activity::Holocene;
+  if (c == QLatin1String("kuvaterner"))
+    return MtaFault::Activity::Quaternary;
+  if (!c.isEmpty())
+    return MtaFault::Activity::Other;
+  // No class: from the activity text, as veri_hazirla.py would have put it.
+  const QString t = text.toLower();
+  if (t.contains(QStringLiteral("kırığı")))
+    return MtaFault::Activity::Rupture;
+  if (t.startsWith(QStringLiteral("holosen")))
+    return MtaFault::Activity::Holocene;
+  if (t == QStringLiteral("kuvaterner"))
+    return MtaFault::Activity::Quaternary;
+  return MtaFault::Activity::Other;
+}
+
+// Each class its own line, not only its own colour: surface ruptures thick,
+// Holocene faults solid, Quaternary dashed, the rest dotted.
+QPen mtaPen(MtaFault::Activity a) {
+  QPen pen;
+  pen.setCosmetic(true);
+  pen.setCapStyle(Qt::RoundCap);
+  pen.setJoinStyle(Qt::RoundJoin);
+  switch (a) {
+  case MtaFault::Activity::Rupture:
+    pen.setColor(QColor(0xB2, 0x18, 0x2B));
+    pen.setWidthF(2.4);
+    break;
+  case MtaFault::Activity::Holocene:
+    pen.setColor(QColor(0xD6, 0x4F, 0x3A));
+    pen.setWidthF(1.5);
+    break;
+  case MtaFault::Activity::Quaternary:
+    pen.setColor(QColor(0xC9, 0x7A, 0x28));
+    pen.setWidthF(1.3);
+    pen.setCapStyle(Qt::FlatCap);
+    pen.setDashPattern({4.0, 2.5});
+    break;
+  case MtaFault::Activity::Other:
+    pen.setColor(QColor(0x9A, 0x7B, 0x5C));
+    pen.setWidthF(1.2);
+    pen.setDashPattern({0.5, 2.5});
+    break;
+  }
+  return pen;
+}
+
+// toPx() as a transform of (lon, lat): the projection is linear in both.
+QTransform lonLatTransform(double lat0, double lon0, double pxPerKm, int w,
+                           int h) {
+  const double sx = kKmPerDegLon * cosDeg(lat0) * pxPerKm;
+  const double sy = kKmPerDegLat * pxPerKm;
+  return QTransform(sx, 0, 0, -sy, w / 2.0 - lon0 * sx, h / 2.0 + lat0 * sy);
+}
+
+bool overlaps(const QRectF &b, const QRectF &view) {
+  // Not QRectF::intersects(): a north-south or east-west line has an empty
+  // box.
+  return b.right() >= view.left() && b.left() <= view.right() &&
+         b.bottom() >= view.top() && b.top() <= view.bottom();
+}
+
 } // namespace
+
+std::shared_ptr<const MtaFaultSet> loadMtaFaults(const QString &path,
+                                                 QString *error) {
+  struct Cached {
+    QString path;
+    qint64 size = -1;
+    QDateTime modified;
+    std::shared_ptr<const MtaFaultSet> set;
+  };
+  static Cached cache;
+  const auto fail = [error](const QString &why) {
+    if (error)
+      *error = why;
+    return std::shared_ptr<const MtaFaultSet>();
+  };
+  if (error)
+    error->clear();
+  if (path.trimmed().isEmpty())
+    return fail(GeoMap::tr("No file is chosen."));
+  const QFileInfo info(path.trimmed());
+  const QString shown = QDir::toNativeSeparators(info.filePath());
+  if (!info.exists())
+    return fail(GeoMap::tr("%1 does not exist.").arg(shown));
+  if (!info.isFile())
+    return fail(GeoMap::tr("%1 is not a file.").arg(shown));
+  if (cache.set && cache.path == info.absoluteFilePath() &&
+      cache.size == info.size() && cache.modified == info.lastModified())
+    return cache.set;
+  constexpr qint64 kMaxBytes = qint64(400) * 1024 * 1024;
+  if (info.size() > kMaxBytes)
+    return fail(GeoMap::tr("%1 is too large (%2 MB) to be the MTA fault map.")
+                    .arg(shown)
+                    .arg(info.size() / (1024 * 1024)));
+  QFile f(info.absoluteFilePath());
+  if (!f.open(QIODevice::ReadOnly))
+    return fail(GeoMap::tr("%1 could not be opened: %2")
+                    .arg(shown, f.errorString()));
+  QJsonParseError pe;
+  const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &pe);
+  if (pe.error != QJsonParseError::NoError)
+    return fail(GeoMap::tr("%1 is not a GeoJSON file: %2 (at byte %3).")
+                    .arg(shown, pe.errorString())
+                    .arg(pe.offset));
+  const QJsonObject root = doc.object();
+  const QJsonValue features = root.value(QLatin1String("features"));
+  if (root.value(QLatin1String("type")).toString() !=
+          QLatin1String("FeatureCollection") ||
+      !features.isArray())
+    return fail(GeoMap::tr("%1 is not a GeoJSON collection of features.")
+                    .arg(shown));
+  auto set = std::make_shared<MtaFaultSet>();
+  set->path = info.absoluteFilePath();
+  // The references, which a feature names by its 1-based number.
+  QStringList references;
+  for (const QJsonValue &r : root.value(QLatin1String("kaynakca")).toArray())
+    references << r.toString();
+  for (const QJsonValue &fv : features.toArray()) {
+    const QJsonObject feature = fv.toObject();
+    const QJsonObject props =
+        feature.value(QLatin1String("properties")).toObject();
+    const QString cls = propText(props, "sinif");
+    const QString activity = propText(props, "aktivite");
+    if (cls.isEmpty() && activity.isEmpty())
+      continue; // not a feature of the MTA map
+    const QJsonObject geom = feature.value(QLatin1String("geometry")).toObject();
+    const QString type = geom.value(QLatin1String("type")).toString();
+    const QJsonArray coords = geom.value(QLatin1String("coordinates")).toArray();
+    MtaFault fault;
+    if (type == QLatin1String("LineString")) {
+      QPolygonF line = lineFrom(coords);
+      if (line.size() >= 2)
+        fault.lines.push_back(std::move(line));
+    } else if (type == QLatin1String("MultiLineString")) {
+      for (const QJsonValue &part : coords) {
+        QPolygonF line = lineFrom(part.toArray());
+        if (line.size() >= 2)
+          fault.lines.push_back(std::move(line));
+      }
+    }
+    if (fault.lines.empty())
+      continue;
+    fault.activity = activityOf(cls, activity);
+    fault.name = propText(props, "ad");
+    fault.segment = propText(props, "segment");
+    fault.activityText = activity;
+    fault.slip = propText(props, "kayma");
+    fault.quakeDate = propText(props, "deprem_tarihi");
+    fault.quakeMagnitude = propText(props, "deprem_mag");
+    fault.plane = propText(props, "duzlem");
+    fault.strike = propText(props, "dogrultu");
+    fault.description = propText(props, "aciklama");
+    {
+      const QJsonValue p = props.value(QLatin1String("paleosismoloji"));
+      fault.trench = p.isBool() ? p.toBool()
+                                : (p.isDouble() ? p.toDouble() != 0
+                                                : !propText(props, "paleosismoloji").isEmpty());
+      const int k = props.value(QLatin1String("kaynakca")).toInt();
+      if (k >= 1 && k <= references.size())
+        fault.reference = references[k - 1];
+    }
+    bool ok = false;
+    const double km = propText(props, "uzunluk_km").toDouble(&ok);
+    fault.lengthKm = ok && km > 0 ? km : 0;
+    // QRectF::operator| drops an empty box (a straight north-south piece).
+    double fw = 1e9, fe = -1e9, fs = 1e9, fn = -1e9;
+    for (const QPolygonF &l : fault.lines)
+      for (const QPointF &q : l) {
+        fw = std::min(fw, q.x());
+        fe = std::max(fe, q.x());
+        fs = std::min(fs, q.y());
+        fn = std::max(fn, q.y());
+      }
+    fault.bounds = QRectF(QPointF(fw, fs), QPointF(fe, fn));
+    set->faults.push_back(std::move(fault));
+  }
+  if (set->faults.empty())
+    return fail(GeoMap::tr("%1 has no fault lines with the properties of the "
+                           "MTA Active Fault Map (sinif, aktivite): it is "
+                           "another map, or not in the format Analiz "
+                           "Merkezi's tools write.")
+                    .arg(shown));
+  double w = 1e9, e = -1e9, s = 1e9, n = -1e9;
+  for (const MtaFault &fault : set->faults) {
+    w = std::min(w, fault.bounds.left());
+    e = std::max(e, fault.bounds.right());
+    s = std::min(s, fault.bounds.top());
+    n = std::max(n, fault.bounds.bottom());
+  }
+  set->bounds = QRectF(QPointF(w, s), QPointF(e, n));
+  for (size_t l = 1; l < MtaFaultSet::kMtaTolerance.size(); ++l) {
+    auto &level = set->levels[l];
+    level.reserve(set->faults.size());
+    for (const MtaFault &fault : set->faults) {
+      std::vector<QPolygonF> lines;
+      lines.reserve(fault.lines.size());
+      for (const QPolygonF &line : fault.lines)
+        lines.push_back(simplified(line, MtaFaultSet::kMtaTolerance[l]));
+      level.push_back(std::move(lines));
+    }
+  }
+  cache = {info.absoluteFilePath(), info.size(), info.lastModified(), set};
+  return set;
+}
 
 double GeoMap::quakeRadius(double magnitude) {
   if (!(magnitude > 0)) // also NaN
@@ -201,8 +492,332 @@ void GeoMap::setBaseLayers(bool countries, bool faults) {
     return;
   showCountries_ = countries;
   showFaults_ = faults;
+  if (!faults)
+    hideFaultPopup();
   invalidate();
   update();
+}
+
+void GeoMap::setProvincesShown(bool on) {
+  if (on == showProvinces_)
+    return;
+  showProvinces_ = on;
+  invalidate();
+  update();
+}
+
+void GeoMap::setFaultSource(const QString &mtaPath) {
+  const QString path = mtaPath.trimmed();
+  QString error;
+  std::shared_ptr<const MtaFaultSet> set;
+  if (!path.isEmpty())
+    set = loadMtaFaults(path, &error);
+  if (path == mtaPath_ && set == mta_ && error == mtaError_)
+    return;
+  hideFaultPopup();
+  mtaPath_ = path;
+  mta_ = std::move(set);
+  mtaCacheValid_ = false;
+  mtaCache_ = QImage();
+  mtaError_ = error;
+  invalidate();
+  update();
+}
+
+QString GeoMap::faultCredit() const {
+  if (!showFaults_)
+    return {};
+  if (mta_)
+    return tr("Faults: %1").arg(QStringLiteral("MTA Diri Fay Haritası 2013"));
+  if (!faultNote_.isEmpty())
+    return tr("The fault layer is missing; hover for details");
+  const QString efsm = tr("Fault sources: EFSM20 (hazard model), CC BY 4.0");
+  if (!mtaError_.isEmpty())
+    return efsm + QStringLiteral(" · ") +
+           tr("the MTA fault file could not be read, hover for details");
+  return efsm;
+}
+
+const MtaFault *GeoMap::faultAt(const QPointF &px) const {
+  if (!mtaFaultsShown())
+    return nullptr;
+  constexpr double kReach = 6.0; // pixels
+  const QPointF ll = toLatLon(px);
+  const double dLat = kReach / (kKmPerDegLat * pxPerKm_);
+  const double dLon =
+      kReach / (kKmPerDegLon * std::max(0.05, cosDeg(lat0_)) * pxPerKm_);
+  const QRectF near(QPointF(ll.y() - dLon, ll.x() - dLat),
+                    QPointF(ll.y() + dLon, ll.x() + dLat));
+  const MtaFault *best = nullptr;
+  double bestD = kReach;
+  for (const MtaFault &f : mta_->faults) {
+    if (!overlaps(f.bounds, near))
+      continue;
+    for (const QPolygonF &line : f.lines)
+      for (qsizetype i = 0; i + 1 < line.size(); ++i) {
+        const double d =
+            segmentDistance(px, toPx(line[i].y(), line[i].x()),
+                            toPx(line[i + 1].y(), line[i + 1].x()));
+        if (d <= bestD) {
+          bestD = d;
+          best = &f;
+        }
+      }
+  }
+  return best;
+}
+
+QString GeoMap::faultInfo(const MtaFault &f) {
+  const auto esc = [](const QString &t) { return t.toHtmlEscaped(); };
+  QString html = QStringLiteral("<b>%1</b>").arg(
+      esc(f.name.isEmpty() ? tr("Unnamed fault") : f.name));
+  if (!f.segment.isEmpty())
+    html += QStringLiteral("<br>%1").arg(esc(f.segment));
+  QString rows;
+  const auto row = [&](const QString &label, const QString &value) {
+    if (!value.isEmpty())
+      rows += QStringLiteral("<tr><td style=\"padding-right:8px\"><i>%1</i>"
+                             "</td><td>%2</td></tr>")
+                  .arg(esc(label), esc(value));
+  };
+  row(tr("Activity"), f.activityText.isEmpty() ? QStringLiteral("—")
+                                               : f.activityText);
+  row(tr("Slip"), f.slip);
+  row(tr("Fault plane"), f.plane);
+  row(tr("Strike"), f.strike);
+  if (f.lengthKm > 0)
+    row(tr("Length"),
+        tr("%1 km").arg(f.lengthKm, 0, 'f', std::fmod(f.lengthKm, 1.0) ? 1 : 0));
+  QString quake = f.quakeDate;
+  if (!f.quakeMagnitude.isEmpty())
+    quake += (quake.isEmpty() ? QString() : QStringLiteral(" · ")) +
+             QStringLiteral("M ") + f.quakeMagnitude;
+  row(tr("Surface rupture"), quake);
+  if (f.trench)
+    row(tr("Palaeoseismology"), tr("A trench study was made"));
+  row(tr("Note"), f.description);
+  html += QStringLiteral("<table cellspacing=\"0\" style=\"margin-top:4px\">%1"
+                         "</table>").arg(rows);
+  if (!f.reference.isEmpty())
+    html += QStringLiteral("<br><small>%1: %2</small>")
+                .arg(esc(tr("Reference")), esc(f.reference));
+  html += QStringLiteral("<br><small>%1</small>")
+              .arg(esc(QStringLiteral("MTA Diri Fay Haritası (2013)")));
+  return html;
+}
+
+QString GeoMap::faultTip(const MtaFault &f) {
+  const auto esc = [](const QString &t) { return t.toHtmlEscaped(); };
+  QString html = QStringLiteral("<b>%1</b>").arg(
+      esc(f.name.isEmpty() ? tr("Unnamed fault") : f.name));
+  if (f.name.isEmpty())
+    html += QStringLiteral(" <span style=\"color:gray\">%1</span>")
+                .arg(esc(tr("(no name on the MTA map)")));
+  if (!f.segment.isEmpty())
+    html += QStringLiteral(" · ") + esc(f.segment);
+  QStringList line;
+  if (!f.activityText.isEmpty())
+    line << f.activityText;
+  if (!f.slip.isEmpty())
+    line << f.slip;
+  if (f.lengthKm > 0)
+    line << tr("%1 km").arg(f.lengthKm, 0, 'f', 0);
+  if (!line.isEmpty())
+    html += QStringLiteral("<br>") + esc(line.join(QStringLiteral(" · ")));
+  if (!f.quakeMagnitude.isEmpty())
+    html += QStringLiteral("<br>") +
+            esc(tr("Last surface rupture: %1 · M %2")
+                    .arg(f.quakeDate, f.quakeMagnitude));
+  html += QStringLiteral("<br><span style=\"color:gray\">%1</span>")
+              .arg(esc(tr("Click for the details.")));
+  return html;
+}
+
+QString GeoMap::faultPopupText() const {
+  return faultPopup_ && faultPopup_->isVisible() ? faultPopup_->text()
+                                                  : QString();
+}
+
+void GeoMap::hideFaultPopup() {
+  if (faultPopup_)
+    faultPopup_->hide();
+}
+
+void GeoMap::showFaultPopup(const MtaFault &f, const QPointF &at) {
+  if (!faultPopup_) {
+    faultPopup_ = new QLabel(this);
+    faultPopup_->setObjectName(QStringLiteral("faultInfo"));
+    faultPopup_->setTextFormat(Qt::RichText);
+    faultPopup_->setWordWrap(true);
+    faultPopup_->setMargin(8);
+    faultPopup_->setFrameShape(QFrame::Box);
+    faultPopup_->setAutoFillBackground(true);
+    faultPopup_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  }
+  QPalette pal = faultPopup_->palette();
+  pal.setColor(QPalette::Window, theme_->color(QStringLiteral("surface")));
+  pal.setColor(QPalette::WindowText, theme_->color(QStringLiteral("text")));
+  pal.setColor(QPalette::Text, theme_->color(QStringLiteral("text")));
+  faultPopup_->setPalette(pal);
+  faultPopup_->setText(faultInfo(f));
+  faultPopup_->setFixedWidth(std::min(300, std::max(160, width() - 16)));
+  faultPopup_->adjustSize();
+  const QSize sz = faultPopup_->size();
+  // Beside the click, on the side with room, inside the map.
+  double x = at.x() + 14, y = at.y() + 14;
+  if (x + sz.width() > width() - 6)
+    x = at.x() - 14 - sz.width();
+  if (y + sz.height() > height() - 6)
+    y = at.y() - 14 - sz.height();
+  x = std::clamp(x, 6.0, std::max(6.0, width() - 6.0 - sz.width()));
+  y = std::clamp(y, 6.0, std::max(6.0, height() - 6.0 - sz.height()));
+  faultPopup_->move(int(x), int(y));
+  faultPopup_->show();
+  faultPopup_->raise();
+}
+
+// The provinces' outlines (and names): over the land, under the faults.
+void GeoMap::paintProvinces(QPainter &p, const QRectF &view, bool names) {
+  const auto &all = analysis::provinces();
+  if (all.empty())
+    return;
+  const auto col = [this](const char *t) {
+    return theme_->color(QLatin1String(t));
+  };
+  if (!names) {
+    p.save();
+    p.setTransform(lonLatTransform(lat0_, lon0_, pxPerKm_, width(), height()),
+                   true);
+    QColor c = mix(col("border"), col("text"), 0.35);
+    c.setAlphaF(0.75f);
+    QPen pen(c, 0.8);
+    pen.setCosmetic(true);
+    pen.setDashPattern({5.0, 2.5});
+    p.setPen(pen);
+    p.setBrush(Qt::NoBrush);
+    for (const analysis::Province &pr : all) {
+      if (!overlaps(pr.bounds, view))
+        continue;
+      for (const QPolygonF &ring : pr.rings)
+        p.drawPolygon(ring);
+    }
+    p.restore();
+    return;
+  }
+  if (widthKm() > kProvinceNamesBelowKm)
+    return;
+  // The largest first, so that a crowded view names the large ones.
+  static const std::vector<size_t> order = [&all] {
+    std::vector<size_t> o(all.size());
+    for (size_t i = 0; i < o.size(); ++i)
+      o[i] = i;
+    std::stable_sort(o.begin(), o.end(), [&all](size_t a, size_t b) {
+      return all[a].bounds.width() * all[a].bounds.height() >
+             all[b].bounds.width() * all[b].bounds.height();
+    });
+    return o;
+  }();
+  QFont f = font();
+  f.setPointSizeF(f.pointSizeF() * 0.82);
+  f.setLetterSpacing(QFont::PercentageSpacing, 104);
+  const QFontMetricsF fm(f);
+  const QRectF inside = QRectF(rect()).adjusted(4, 26, -4, -30);
+  std::vector<QRectF> taken;
+  QColor halo = col("surface2");
+  halo.setAlphaF(0.85f);
+  const QColor ink = mix(col("muted"), col("text"), 0.35);
+  p.save();
+  p.setFont(f);
+  for (size_t i : order) {
+    const analysis::Province &pr = all[i];
+    const QPointF at = toPx(pr.labelAt.y(), pr.labelAt.x());
+    const double w = fm.horizontalAdvance(pr.name);
+    const QRectF box(at.x() - w / 2, at.y() - fm.height() / 2, w, fm.height());
+    if (!inside.contains(box))
+      continue;
+    const QRectF pad = box.adjusted(-4, -2, 4, 2);
+    if (std::any_of(taken.begin(), taken.end(),
+                    [&pad](const QRectF &o) { return o.intersects(pad); }))
+      continue;
+    taken.push_back(pad);
+    QPainterPath text;
+    text.addText(box.left(), box.top() + fm.ascent(), f, pr.name);
+    p.setPen(QPen(halo, 3.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(Qt::NoBrush);
+    p.drawPath(text);
+    p.setPen(Qt::NoPen);
+    p.setBrush(ink);
+    p.drawPath(text);
+    provinceNames_ << pr.name;
+  }
+  p.restore();
+}
+
+// The MTA faults, by activity class, from the copy simplified to about a
+// pixel at this zoom. Drawn into a picture of the view and a margin around
+// it, at this scale; a pan within the margin draws that picture again.
+void GeoMap::paintMtaFaults(QPainter &p, const QRectF &view) {
+  if (!mta_)
+    return;
+  const qreal dpr = devicePixelRatioF();
+  const double kx = kKmPerDegLon * std::max(0.05, cosDeg(lat0_)) * pxPerKm_;
+  const double ky = kKmPerDegLat * pxPerKm_;
+  // A pan north or south changes the east-west scale a little (cos lat):
+  // the picture is kept while that moves its far edge by under half a pixel.
+  const bool reuse =
+      mtaCacheValid_ && mtaCachePxPerKm_ == pxPerKm_ && mtaCacheDpr_ == dpr &&
+      mtaCacheView_.contains(view) &&
+      std::abs(kx / mtaCacheKx_ - 1.0) * mtaCacheView_.width() * kx < 0.5;
+  if (!reuse) {
+    mtaCacheValid_ = true;
+    mtaCachePxPerKm_ = pxPerKm_;
+    mtaCacheKx_ = kx;
+    mtaCacheDpr_ = dpr;
+    const double mx = view.width() * 0.3, my = view.height() * 0.3;
+    mtaCacheView_ = view.adjusted(-mx, -my, mx, my);
+    const QRectF data = mta_->bounds.adjusted(-0.01, -0.01, 0.01, 0.01);
+    const QRectF region(
+        QPointF(std::max(mtaCacheView_.left(), data.left()),
+                std::max(mtaCacheView_.top(), data.top())),
+        QPointF(std::min(mtaCacheView_.right(), data.right()),
+                std::min(mtaCacheView_.bottom(), data.bottom())));
+    mtaCache_ = QImage();
+    if (region.width() > 0 && region.height() > 0) {
+      mtaCacheOrigin_ = QPointF(region.left(), region.bottom());
+      const QSize dev(std::max(1, int(std::ceil(region.width() * kx * dpr))),
+                      std::max(1, int(std::ceil(region.height() * ky * dpr))));
+      mtaCache_ = QImage(dev, QImage::Format_ARGB32_Premultiplied);
+      mtaCache_.setDevicePixelRatio(dpr);
+      mtaCache_.fill(Qt::transparent);
+      const double degPerPx = 1.0 / kx;
+      size_t level = 0;
+      for (size_t l = 1; l < MtaFaultSet::kMtaTolerance.size(); ++l)
+        if (MtaFaultSet::kMtaTolerance[l] <= 0.8 * degPerPx)
+          level = l;
+      const auto &faults = mta_->faults;
+      QPainter q(&mtaCache_);
+      q.setRenderHint(QPainter::Antialiasing);
+      q.setTransform(QTransform(kx, 0, 0, -ky, -region.left() * kx,
+                                region.bottom() * ky));
+      q.setBrush(Qt::NoBrush);
+      // The least certain first, the surface ruptures on top.
+      for (MtaFault::Activity a :
+           {MtaFault::Activity::Other, MtaFault::Activity::Quaternary,
+            MtaFault::Activity::Holocene, MtaFault::Activity::Rupture}) {
+        q.setPen(mtaPen(a));
+        for (size_t i = 0; i < faults.size(); ++i) {
+          const MtaFault &f = faults[i];
+          if (f.activity != a || !overlaps(f.bounds, region))
+            continue;
+          const auto &lines = level == 0 ? f.lines : mta_->levels[level][i];
+          for (const QPolygonF &line : lines)
+            q.drawPolyline(line);
+        }
+      }
+    }
+  }
+  if (!mtaCache_.isNull())
+    p.drawImage(toPx(mtaCacheOrigin_.y(), mtaCacheOrigin_.x()), mtaCache_);
 }
 
 void GeoMap::fit(bool strongOnly) {
@@ -251,6 +866,11 @@ void GeoMap::applyFit() {
       grow(z.lat, z.lon, z.radiusKm);
   for (const GeoZone &z : content_.coverage)
     grow(z.lat, z.lon, z.radiusKm);
+  if (rasterShown() && !strong) {
+    const GeoRaster &g = content_.raster;
+    grow(g.latMin, g.lonMin, 0);
+    grow(g.latMax, g.lonMax, 0);
+  }
   if (minLat > maxLat) {
     // Nothing to show yet: Turkey and its neighbours.
     lat0_ = 39.0;
@@ -476,6 +1096,56 @@ int GeoMap::hit(const QPointF &px) const {
   return best;
 }
 
+bool GeoMap::rasterShown() const {
+  const GeoRaster &g = content_.raster;
+  return !g.isNull() && g.latMax > g.latMin && g.lonMax > g.lonMin;
+}
+
+// The raster over its box. toPx() is linear in latitude and longitude (plate
+// carree around the view's centre), as the image is, so the box is a
+// rectangle on screen and the image needs no resampling by latitude, only
+// scaling.
+void GeoMap::paintRaster(QPainter &p) {
+  if (!rasterShown())
+    return;
+  const GeoRaster &g = content_.raster;
+  const QRectF box =
+      QRectF(toPx(g.latMax, g.lonMin), toPx(g.latMin, g.lonMax)).normalized();
+  const QRectF seen = box & QRectF(rect());
+  if (seen.isEmpty())
+    return;
+  if (g.image.cacheKey() != rasterSrcKey_) {
+    rasterSrcKey_ = g.image.cacheKey();
+    rasterSrc_ = g.image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    rasterScaled_ = QImage();
+  }
+  const qreal dpr = devicePixelRatioF();
+  const QSize dev(std::max(1, qRound(box.width() * dpr)),
+                  std::max(1, qRound(box.height() * dpr)));
+  const double screen = double(width()) * height() * dpr * dpr;
+  if (double(dev.width()) * dev.height() <= 3.0 * std::max(1.0, screen)) {
+    // Scaled once per zoom level and size; a pan draws it unscaled.
+    if (rasterScaled_.isNull() || rasterScaled_.size() != dev ||
+        rasterScaled_.devicePixelRatio() != dpr) {
+      rasterScaled_ = rasterSrc_.scaled(dev, Qt::IgnoreAspectRatio,
+                                        Qt::SmoothTransformation);
+      rasterScaled_.setDevicePixelRatio(dpr);
+    }
+    p.drawImage(box.topLeft(), rasterScaled_);
+    return;
+  }
+  // Zoomed in far: only the part in view, scaled as it is drawn.
+  rasterScaled_ = QImage();
+  const double sx = rasterSrc_.width() / box.width();
+  const double sy = rasterSrc_.height() / box.height();
+  const QRectF src((seen.left() - box.left()) * sx, (seen.top() - box.top()) * sy,
+                   seen.width() * sx, seen.height() * sy);
+  p.save();
+  p.setRenderHint(QPainter::SmoothPixmapTransform);
+  p.drawImage(seen, rasterSrc_, src);
+  p.restore();
+}
+
 QString GeoMap::markerAt(const QPointF &px) const {
   const int i = hit(px);
   return i < 0 ? QString() : content_.markers[i].id;
@@ -524,6 +1194,10 @@ void GeoMap::renderBase() {
   } catch (const std::exception &) {
     // No outline: the graticule still places the content.
   }
+  provinceNames_.clear();
+  const QRectF viewLonLat(QPointF(west, south), QPointF(east, north));
+  if (showProvinces_)
+    paintProvinces(p, viewLonLat, false);
 
   // Graticule.
   const double across = east - west;
@@ -573,7 +1247,9 @@ void GeoMap::renderBase() {
 
   // The shipped fault layer: a muted backdrop.
   faultNote_.clear();
-  if (showFaults_) try {
+  if (showFaults_ && mta_)
+    paintMtaFaults(p, viewLonLat);
+  else if (showFaults_) try {
     const cbi::FaultZone &faults = cbi::shippedFaults();
     // Recessive: a thin, pale line that the markers read over.
     QColor fc = mix(col("muted"), QColor(QStringLiteral("#A07A55")), 0.6);
@@ -588,6 +1264,11 @@ void GeoMap::renderBase() {
   } catch (const std::exception &e) {
     faultNote_ = QString::fromUtf8(e.what());
   }
+  if (showProvinces_)
+    paintProvinces(p, viewLonLat, true);
+
+  // A density layer: over the basemap, under coverage, zones and markers.
+  paintRaster(p);
 
   // What a set of discs covers, as one area.
   if (!content_.coverage.isEmpty()) {
@@ -624,8 +1305,10 @@ void GeoMap::renderBase() {
       for (const GeoZone &z : content_.coverage)
         ellipse(q, z);
     }
-    p.setOpacity(0.13);
-    p.drawImage(QPointF(0, 0), area);
+    if (!fading()) { // over a raster: the outline only
+      p.setOpacity(0.13);
+      p.drawImage(QPointF(0, 0), area);
+    }
     p.setOpacity(0.9);
     p.drawImage(QPointF(0, 0), edge);
     p.setOpacity(1.0);
@@ -665,7 +1348,7 @@ void GeoMap::paintEvent(QPaintEvent *) {
     const double ry = z.radiusKm * pxPerKm_;
     const double rx = ry * cosDeg(lat0_) / std::max(0.2, cosDeg(z.lat));
     QColor fill = c;
-    fill.setAlphaF(z.filled && !z.dotted ? 0.09f : 0.0f);
+    fill.setAlphaF(z.filled && !z.dotted && !fading() ? 0.09f : 0.0f);
     p.setBrush(fill);
     p.setPen(z.dotted ? QPen(c, 1.0, Qt::DotLine) : QPen(c, 1.5, Qt::DashLine));
     p.drawEllipse(toPx(z.lat, z.lon), rx, ry);
@@ -674,6 +1357,7 @@ void GeoMap::paintEvent(QPaintEvent *) {
   // Markers: faint dots, context, the rest, then the strong ones.
   const auto &pl = placed();
   const QRectF seen = QRectF(rect()).adjusted(-20, -20, 20, 20);
+  const bool faint = fading(); // stations step back behind a raster
   for (int pass = 0; pass < 4; ++pass)
     for (int i = 0; i < int(pl.size()); ++i) {
       const GeoMarker &m = content_.markers[i];
@@ -690,7 +1374,12 @@ void GeoMap::paintEvent(QPaintEvent *) {
         p.setBrush(ink(m));
         p.drawEllipse(q.truth, 1.6, 1.6);
       }
+      const bool fade = faint && m.kind == GeoMarker::Kind::Station;
+      if (fade)
+        p.setOpacity(0.35);
       drawGlyph(p, m, q.at, q.r, *theme_);
+      if (fade)
+        p.setOpacity(1.0);
     }
   // Labels, over a halo so that they read on any background.
   QFont plain = font();
@@ -747,10 +1436,8 @@ void GeoMap::paintEvent(QPaintEvent *) {
   // The attribution the fault layer's licence asks for, or that it is
   // missing.
   {
-    const bool bad = !faultNote_.isEmpty();
-    const QString text =
-        bad ? tr("The fault layer is missing; hover for details")
-            : tr("Fault sources: EFSM20 (hazard model), CC BY 4.0");
+    const bool bad = !faultNote_.isEmpty() && !mta_;
+    const QString text = faultCredit();
     const double room = r.width() - 150;
     if (room > 80 && showFaults_) {
       const QString shown = fm.elidedText(text, Qt::ElideRight, room);
@@ -764,7 +1451,8 @@ void GeoMap::paintEvent(QPaintEvent *) {
     }
   }
   if (content_.markers.isEmpty() && content_.zones.isEmpty() &&
-      content_.coverage.isEmpty() && !placeholder_.isEmpty()) {
+      content_.coverage.isEmpty() && !rasterShown() &&
+      !placeholder_.isEmpty()) {
     p.setFont(font());
     const QFontMetricsF f2(font());
     const QRectF box = f2.boundingRect(r.adjusted(24, 24, -24, -24),
@@ -786,6 +1474,7 @@ void GeoMap::paintEvent(QPaintEvent *) {
 
 void GeoMap::resizeEvent(QResizeEvent *e) {
   QWidget::resizeEvent(e);
+  hideFaultPopup();
   if (!moved_)
     applyFit();
   else if (e->oldSize().width() > 0)
@@ -795,6 +1484,7 @@ void GeoMap::resizeEvent(QResizeEvent *e) {
 }
 
 void GeoMap::mousePressEvent(QMouseEvent *e) {
+  hideFaultPopup();
   if (e->button() != Qt::LeftButton)
     return;
   pressed_ = true;
@@ -821,8 +1511,10 @@ void GeoMap::mouseMoveEvent(QMouseEvent *e) {
     return;
   }
   const int i = hit(e->position());
-  setCursor(i >= 0 && !content_.markers[i].id.isEmpty() ? Qt::PointingHandCursor
-                                                        : Qt::ArrowCursor);
+  setCursor((i >= 0 && !content_.markers[i].id.isEmpty()) ||
+                    (i < 0 && faultAt(e->position()))
+                ? Qt::PointingHandCursor
+                : Qt::ArrowCursor);
 }
 
 void GeoMap::mouseReleaseEvent(QMouseEvent *e) {
@@ -835,8 +1527,15 @@ void GeoMap::mouseReleaseEvent(QMouseEvent *e) {
     return;
   }
   const QString id = markerAt(e->position());
-  if (!id.isEmpty())
+  if (!id.isEmpty()) {
     emit markerClicked(id);
+    return;
+  }
+  if (!claimsClick(e->position()))
+    if (const MtaFault *f = faultAt(e->position())) {
+      showFaultPopup(*f, e->position());
+      emit faultClicked(f->name);
+    }
 }
 
 void GeoMap::mouseDoubleClickEvent(QMouseEvent *e) {
@@ -845,6 +1544,7 @@ void GeoMap::mouseDoubleClickEvent(QMouseEvent *e) {
 }
 
 void GeoMap::wheelEvent(QWheelEvent *e) {
+  hideFaultPopup();
   const double steps = e->angleDelta().y() / 120.0;
   if (steps == 0) {
     e->ignore();
@@ -868,6 +1568,12 @@ void GeoMap::wheelEvent(QWheelEvent *e) {
 void GeoMap::leaveEvent(QEvent *) { setCursor(Qt::ArrowCursor); }
 
 bool GeoMap::event(QEvent *e) {
+  if (e->type() == QEvent::KeyPress &&
+      static_cast<QKeyEvent *>(e)->key() == Qt::Key_Escape && faultPopup_ &&
+      faultPopup_->isVisible()) {
+    hideFaultPopup();
+    return true;
+  }
   if (e->type() == QEvent::ToolTip) {
     auto *he = static_cast<QHelpEvent *>(e);
     const int i = hit(QPointF(he->pos()));
@@ -881,16 +1587,36 @@ bool GeoMap::event(QEvent *e) {
         return true;
       }
     }
-    QToolTip::showText(
-        he->globalPos(),
-        ui::helpText(
-            faultNote_.isEmpty()
-                ? tr("Drag to move the map, turn the wheel to zoom, double-"
-                     "click to show everything. The fault lines are "
-                     "seismogenic fault sources of EFSM20, a hazard model: "
-                     "simplified traces, not an active fault map.")
-                : tr("The fault layer could not be read: %1").arg(faultNote_)),
-        this);
+    if (i < 0)
+      if (const MtaFault *f = faultAt(QPointF(he->pos()))) {
+        const QString text = faultTip(*f);
+        const QPoint at = he->pos();
+        QToolTip::showText(he->globalPos(), text, this,
+                           QRect(at.x() - 6, at.y() - 6, 12, 12));
+        return true;
+      }
+    QString help;
+    if (mta_ && showFaults_)
+      help = tr("Drag to move the map, turn the wheel to zoom, double-click "
+                "to show everything. The fault lines are the MTA Active "
+                "Fault Map of Turkey (2013), read from the file chosen in "
+                "the Settings: thick lines are surface ruptures of "
+                "historical earthquakes, solid lines Holocene faults, dashed "
+                "lines Quaternary faults, dotted lines possible Quaternary "
+                "and other faults. Click a fault for its information.");
+    else if (faultNote_.isEmpty())
+      help = tr("Drag to move the map, turn the wheel to zoom, double-"
+                "click to show everything. The fault lines are "
+                "seismogenic fault sources of EFSM20, a hazard model: "
+                "simplified traces, not an active fault map.");
+    else
+      help = tr("The fault layer could not be read: %1").arg(faultNote_);
+    if (!mtaError_.isEmpty() && showFaults_)
+      help += QLatin1Char(' ') +
+              tr("The MTA fault file chosen in the Settings could not be "
+                 "read, so the EFSM20 layer is shown: %1")
+                  .arg(mtaError_);
+    QToolTip::showText(he->globalPos(), ui::helpText(help), this);
     return true;
   }
   return QWidget::event(e);

@@ -84,6 +84,11 @@ QString CatalogFilter::text() const {
                  .arg(selection.lonMin, 0, 'f', 2)
                  .arg(selection.lonMax, 0, 'f', 2);
     break;
+  case Zone::Polygon:
+    parts << (selection.areaName.isEmpty()
+                  ? Text::tr("inside the polygon")
+                  : Text::tr("inside %1").arg(selection.areaName));
+    break;
   }
   if (from)
     parts << Text::tr("from %1").arg(from->toString(Qt::ISODate));
@@ -281,13 +286,15 @@ QString zoneName(Zone z) {
     return s("circle");
   case Zone::Rect:
     return s("rect");
+  case Zone::Polygon:
+    return s("polygon");
   }
   return s("none");
 }
 
 std::optional<Zone> zoneFromName(const QString &n) {
-  for (Zone z :
-       {Zone::None, Zone::Eafz, Zone::GeoJson, Zone::Circle, Zone::Rect})
+  for (Zone z : {Zone::None, Zone::Eafz, Zone::GeoJson, Zone::Circle,
+                 Zone::Rect, Zone::Polygon})
     if (zoneName(z) == n)
       return z;
   return std::nullopt;
@@ -306,6 +313,9 @@ QJsonObject toJson(const CatalogFilter &f) {
           {s("latMax"), x.latMax},
           {s("lonMin"), x.lonMin},
           {s("lonMax"), x.lonMax},
+          {s("polygons"),
+           QJsonArray::fromVariantList(cbi::polygonsToArgs(x.polygons))},
+          {s("areaName"), x.areaName},
           {s("from"), jsonDate(f.from)},
           {s("to"), jsonDate(f.to)},
           {s("minMag"), f.minMag},
@@ -328,6 +338,15 @@ bool fromJson(const QJsonObject &o, CatalogFilter *out, Error *error) {
   x.latMax = p.number("latMax", x.latMax);
   x.lonMin = p.number("lonMin", x.lonMin);
   x.lonMax = p.number("lonMax", x.lonMax);
+  if (o.contains(QLatin1String("polygons"))) {
+    // Rings of [lon, lat] points; those of fewer than three are dropped.
+    const QJsonArray rings = p.array("polygons");
+    x.polygons = cbi::polygonsFromArgs(rings.toVariantList());
+    if (p.ok() && !rings.isEmpty() && x.polygons.empty())
+      p.invalid("polygons",
+                QStringLiteral("rings of three or more [lon, lat] points"));
+  }
+  x.areaName = p.string("areaName", x.areaName);
   out->minMag = p.number("minMag", out->minMag);
   out->maxDepthKm = p.number("maxDepthKm", out->maxDepthKm);
   x.homogenize = p.boolean("homogenize", x.homogenize);
@@ -350,7 +369,8 @@ bool fromJson(const QJsonObject &o, CatalogFilter *out, Error *error) {
   date("to", &out->to);
   const auto z = zoneFromName(zone);
   if (!z)
-    p.invalid("zone", QStringLiteral("none, eafz, geojson, circle or rect"));
+    p.invalid("zone",
+              QStringLiteral("none, eafz, geojson, circle, rect or polygon"));
   else
     x.zone = *z;
   if (!p.ok()) {
@@ -376,9 +396,15 @@ CatalogService::CatalogService(Backend &backend)
   const QSettings *st = backend.qsettings();
   CatalogFilter f;
   cbi::CatalogSelection &x = f.selection;
-  const Zone zones[] = {Zone::None, Zone::Eafz, Zone::GeoJson, Zone::Circle,
-                        Zone::Rect};
-  x.zone = zones[std::clamp(st->value(key("filter/zone"), 0).toInt(), 0, 4)];
+  const Zone zones[] = {Zone::None,   Zone::Eafz, Zone::GeoJson,
+                        Zone::Circle, Zone::Rect, Zone::Polygon};
+  x.zone = zones[std::clamp(st->value(key("filter/zone"), 0).toInt(), 0, 5)];
+  x.polygons = cbi::polygonsFromArgs(st->value(key("filter/polygons")));
+  x.areaName = st->value(key("filter/areaName")).toString();
+  // A polygon zone without its rings (an older or edited file): the whole
+  // catalogue rather than a selection that keeps nothing.
+  if (x.zone == Zone::Polygon && x.polygons.empty())
+    x.zone = Zone::None;
   x.zoneFile = st->value(key("filter/zoneFile")).toString().trimmed();
   for (const QString &sx :
        st->value(key("filter/strands")).toString().split(QLatin1Char(',')))
@@ -707,6 +733,12 @@ void CatalogService::saveFilter() const {
   st->setValue(key("filter/latMax"), x.latMax);
   st->setValue(key("filter/lonMin"), x.lonMin);
   st->setValue(key("filter/lonMax"), x.lonMax);
+  st->setValue(key("filter/polygons"),
+               QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(
+                                                   cbi::polygonsToArgs(
+                                                       x.polygons)))
+                                     .toJson(QJsonDocument::Compact)));
+  st->setValue(key("filter/areaName"), x.areaName);
   st->setValue(key("filter/decluster"), x.decluster);
   st->setValue(key("filter/homogenize"), x.homogenize);
 }
@@ -727,6 +759,11 @@ bool CatalogService::setFilter(const CatalogFilter &f, bool apply, Error *error,
   if (f.selection.zone == Zone::GeoJson && f.selection.zoneFile.isEmpty())
     return fail(error, s("catalog.zoneFileMissing"),
                 StepText::tr("Choose the fault GeoJSON file."));
+  if (f.selection.zone == Zone::Polygon && f.selection.polygons.empty())
+    return fail(error, s("catalog.polygonMissing"),
+                StepText::tr("No polygon yet: draw one on the Map page, or "
+                             "pick provinces there, and use it as the catalog "
+                             "filter."));
   const quint64 id = applyFilter(f, wait);
   if (jobId)
     *jobId = id;
@@ -873,6 +910,10 @@ QVariantMap CatalogService::indicatorsArgs() const {
   case Zone::Rect:
     a.insert(QStringLiteral("area"),
              QVariantList{x.latMin, x.latMax, x.lonMin, x.lonMax});
+    break;
+  case Zone::Polygon:
+    a.insert(QStringLiteral("polygons"), cbi::polygonsToArgs(x.polygons));
+    a.insert(QStringLiteral("areaName"), x.areaName);
     break;
   case Zone::None:
     break;
@@ -2123,20 +2164,25 @@ void CatalogService::install(Dispatcher &d) {
              s("Which catalogue: the open study's, the built-in list of large "
                "earthquakes, or a file of one's own.")});
   d.addType({s("CatalogZone"),
-             s("\"none\" | \"eafz\" | \"geojson\" | \"circle\" | \"rect\""),
+             s("\"none\" | \"eafz\" | \"geojson\" | \"circle\" | \"rect\" | "
+               "\"polygon\""),
              s("Which events are kept by place: all, near the East Anatolian "
                "Fault Zone, near the traces of a GeoJSON file, within a "
-               "circle, inside a rectangle.")});
+               "circle, inside a rectangle, inside polygons (provinces or a "
+               "drawn shape).")});
   d.addType({s("CatalogFilter"),
              s("{ zone: CatalogZone; zoneFile: string; strands: string[]; "
                "bufferKm: number; centerLat: number; centerLon: number; "
                "radiusKm: number; latMin: number; latMax: number; lonMin: "
-               "number; lonMax: number; from: string | null; to: string | "
+               "number; lonMax: number; polygons: number[][][]; areaName: "
+               "string; from: string | null; to: string | "
                "null; minMag: number; maxDepthKm: number; homogenize: "
                "boolean; decluster: boolean }"),
              s("Which events of the catalogue are kept. from and to are UTC "
                "days (YYYY-MM-DD, both included) or null; minMag and "
-               "maxDepthKm 0 keep all.")});
+               "maxDepthKm 0 keep all. polygons: rings of [lon, lat] points "
+               "(a union, a point on an edge included), named areaName in "
+               "sentences and file names.")});
   d.addType({s("CatalogState"),
              s("{ source: CatalogSourceName; chosen: CatalogSourceName; "
                "path: string; file: string; name: string; utcOffsetHours: "
@@ -2300,7 +2346,8 @@ void CatalogService::install(Dispatcher &d) {
   d.add({s("catalog.setFilter"),
          s("Sets the filter (the fields given; the others stay) and, unless "
            "apply is false, keeps its events (a job for a large catalogue). "
-           "A GeoJSON zone without its file is catalog.zoneFileMissing."),
+           "A GeoJSON zone without its file is catalog.zoneFileMissing, a "
+           "polygon zone without rings catalog.polygonMissing."),
          s("{ filter: Partial<CatalogFilter>; apply?: boolean }"), jobResult},
         [this](const QJsonObject &params) -> Result {
           Params p(params);

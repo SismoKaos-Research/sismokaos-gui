@@ -52,6 +52,8 @@ struct SettingsPatch {
   std::optional<bool> keepAwake;
   std::optional<int> scanWorkers; // 0: automatic
   std::optional<bool> checkUpdatesOnStart;
+  // The user's copy of the MTA Active Fault Map as GeoJSON; empty: none.
+  std::optional<QString> mtaFaultsFile;
 };
 
 // What the scan cache, kept for all studies of this user, holds.
@@ -99,6 +101,9 @@ public:
   bool keepAwake() const;
   int scanWorkers() const; // 0: automatic
   bool checkUpdatesOnStart() const;
+  // The file the Map draws its faults from instead of the shipped ones
+  // (the user's copy of the MTA map; never shipped); empty: none.
+  QString mtaFaultsFile() const;
   // Settings, as settings.get answers.
   QJsonObject toJson() const;
 

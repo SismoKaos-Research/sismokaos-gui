@@ -59,6 +59,15 @@ QPushButton#lang[last="true"] { border-top-right-radius: 8px;
   border-bottom-right-radius: 8px; }
 QPushButton#lang:checked { background: @accent; border-color: @accent;
   color: @onAccent; font-weight: 600; }
+/* The light/dark switch beside the language: the same segmented look. */
+QPushButton#themeSwitch { background: transparent; border: 1px solid @fieldBorder;
+  padding: 3px 10px; color: @muted; border-radius: 0px; min-height: 18px; }
+QPushButton#themeSwitch[first="true"] { border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px; border-right: none; }
+QPushButton#themeSwitch[last="true"] { border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px; }
+QPushButton#themeSwitch:checked { background: @accent; border-color: @accent;
+  color: @onAccent; font-weight: 600; }
 
 /* ---- Step tabs (app/grouppage.h): grey tabs on a grey strip; the current
    one takes the page's colour and a 4px accent line on top, so it reads as

@@ -87,6 +87,20 @@ MlFields::MlFields(const AppContext &ctx, QObject *parent)
   });
   connect(&s, &api::ClassificationService::messageChanged, this,
           [this] { say(service().message(), service().messageWarns()); });
+  // A station sent from the Map.
+  if (ctx_.nav)
+    connect(ctx_.nav, &Navigator::requested, this,
+            [this](const QString &id, const QVariantMap &args) {
+              if ((id == QLatin1String("classification") ||
+                   id.startsWith(QLatin1String("classification."))) &&
+                  args.contains(QStringLiteral("station")))
+                takeStation(args);
+            });
+}
+
+bool MlFields::takeStation(const QVariantMap &args) {
+  return service().takeStation(
+      args.value(QStringLiteral("station")).toString());
 }
 
 api::ClassificationService &MlFields::service() const {

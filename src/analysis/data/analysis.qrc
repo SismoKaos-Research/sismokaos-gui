@@ -2,5 +2,6 @@
 <RCC version="1.0">
   <qresource prefix="/analysis">
     <file>countries.geojson</file>
+    <file>provinces.geojson</file>
   </qresource>
 </RCC>

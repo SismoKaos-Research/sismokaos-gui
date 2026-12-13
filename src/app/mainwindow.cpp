@@ -178,6 +178,25 @@ MainWindow::MainWindow(AppContext ctx, ModuleRegistry &modules, I18n *i18n,
     headerLayout->addWidget(b, 0, Qt::AlignVCenter);
     langButtons_ << b;
   }
+  headerLayout->addSpacing(8);
+  for (int i = 0; i < 2; ++i) {
+    // A sun and a moon: a glyph each, the name in the tooltip.
+    auto *b = new QPushButton(QString(i == 0 ? QChar(0x2600) : QChar(0x263E)),
+                              header);
+    b->setObjectName(QStringLiteral("themeSwitch"));
+    b->setCheckable(true);
+    b->setProperty(i == 0 ? "first" : "last", true);
+    b->setAccessibleName(i == 0 ? QStringLiteral("light") : QStringLiteral("dark"));
+    const Theme::Mode m = i == 0 ? Theme::Mode::Light : Theme::Mode::Dark;
+    connect(b, &QPushButton::clicked, this, [this, m] {
+      if (ctx_.theme)
+        ctx_.theme->setMode(m);
+      syncThemeButtons();
+    });
+    headerLayout->addWidget(b, 0, Qt::AlignVCenter);
+    themeButtons_[i] = b;
+    b->setVisible(ctx_.theme != nullptr);
+  }
   contentLayout->addWidget(header);
 
   // Two bars under the header, shown when they have something to say: the
@@ -313,8 +332,11 @@ MainWindow::MainWindow(AppContext ctx, ModuleRegistry &modules, I18n *i18n,
     for (QPushButton *b : langButtons_)
       b->setChecked(b->property("code").toString() == code);
   });
-  if (ctx_.theme)
+  if (ctx_.theme) {
     connect(ctx_.theme, &Theme::changed, this, &MainWindow::restyle);
+    connect(ctx_.theme, &Theme::changed, this, &MainWindow::syncThemeButtons);
+  }
+  syncThemeButtons();
 
   restyle();
   retranslate();
@@ -1039,6 +1061,14 @@ void MainWindow::updateStrip() {
   }
 }
 
+void MainWindow::syncThemeButtons() {
+  if (!ctx_.theme || !themeButtons_[0])
+    return;
+  const bool dark = ctx_.theme->dark();
+  themeButtons_[0]->setChecked(!dark);
+  themeButtons_[1]->setChecked(dark);
+}
+
 void MainWindow::restyle() {
   if (!ctx_.theme)
     return;
@@ -1234,6 +1264,14 @@ void MainWindow::retranslate() {
          "application."));
   closeStudyAction_->setText(tr("&Close study"));
   quitAction_->setText(tr("&Quit"));
+  if (themeButtons_[0]) {
+    themeButtons_[0]->setToolTip(ui::helpText(
+        tr("Light theme: white pages. \"Follow the system\" is in View → "
+           "Theme and in the Settings.")));
+    themeButtons_[1]->setToolTip(ui::helpText(
+        tr("Dark theme. \"Follow the system\" is in View → Theme and in "
+           "the Settings.")));
+  }
   manualAction_->setText(tr("Open the &manual"));
   manualAction_->setToolTip(
       tr("The manual of this version, on the web, at the first-study "

@@ -90,6 +90,11 @@ public:
   // The address requests are made with, in full; the field shows it masked
   // unless it is being edited.
   QString address() const;
+  // A single station from the Map ("station", "network", "lat", "lon"; no
+  // case, no dates) as setWanted()'s keys (the service's stationRequest()):
+  // the station alone, its place as "stationLat"/"stationLon" (drawn when
+  // the portal's list lacks it), the period left to the form.
+  static QVariantMap stationRequest(const QVariantMap &args);
 
 protected:
   void changeEvent(QEvent *e) override;

@@ -45,6 +45,10 @@ src/cbi/       the catalog-based indicators port, after indicators-forecast: zon
                homogenisation, Gardner-Knopoff, windows, indicators, table, figures, run
                (library; data/ holds the AFAD magnitude map; zones.h also finds the data
                files of data/faults, see "Data files")
+src/density/   the SYAS density maps port (Haritalandırma): time windows, counting per cell,
+               its own Delaunay triangulation and linear interpolation, the common scale,
+               .npy/CSV outputs (density.h, triangulate.h, output.cpp) and the colour layer
+               (layer.h; library, QtGui only)
 src/ayzek/     the launcher logic for the bundled ayzek: command line, output parsing (not a port)
 src/study/     studies (library, no Widgets): study.toml, cases, recipes, the open study
                (study.h, store.h); the waveform index (waveindex.h); the built-in list and
@@ -67,7 +71,7 @@ src/core/      Module interface, AppContext, Navigator, WorkQueue, ModuleRegistr
                libraries (nativepath.h), KeepAwake; the widgets of the look: Card,
                StepStrip, Pill, StatTile, FlowLayout
 src/modules/   one directory per module (its steps or its page), each its own static
-               library target: home, map, analysis, indicators, study (Cases, Runs,
+               library target: home, map, analysis, indicators, density, study (Cases, Runs,
                Compare), tdvms, features, classification, earlywarning, settings. A
                page lays out, takes input and shows what its service (src/api) gives;
                the logic is the service's
@@ -180,6 +184,20 @@ decompression library: the zips go through miniz.
   (`-DCMAKE_BUILD_TYPE=RelWithDebInfo`); the figures of a debug build say
   little about a release.
 
+**Added catalogs** (`analysis/catalogshelf.h`): `CatalogShelf` keeps one
+merged catalog per agency (`afad`, `koeri`, `file_<name>`) in
+`<AppLocalDataLocation>/catalogs`, written by `writeAfadCsv()` in UTC, with
+`index.json` holding counts and spans so listing reads no events. `add()`
+merges a file through `newEvents()` (same id within 20 km, else the same
+second within 10 km) after copying the previous catalog to
+`<id>.previous.csv`. `analysis::catalogLayout()` tells the AFAD, KOERI and
+other layouts apart by the header; `loadEvents()` reads KOERI's layout
+(`xM`, `tarih_saat` in UTC, `Sm` rows left out and counted). The Catalog
+step's *Added catalogs* source is `CatalogSource::File` with the shelf's
+path (`CatalogStep::chosenFile()`); `addCatalog()` runs the merge as a job.
+Tests that build a `CatalogStep` and add catalogs turn on
+`QStandardPaths::setTestModeEnabled()` so the user's shelf is not touched.
+
 **Catalogs** (`study/catalogs.h`): `builtInEvents()` and `pickingEvents()`
 for picking cases, `queryForStudy()` and `fetchCatalog()` for the download.
 `fetchCatalog()` takes the `tdvms::Http` to use, so tests pass a fake one
@@ -189,6 +207,21 @@ a catalog file holds (events, dates, and the magnitude floor: the magnitude
 5% of the events lie at or below), remembered per file by size and time;
 `cellOf()` and `runWarnings()` compare the floor with what a tool needs
 (`defaults::kSparseCatalogMag`, `kMcFloorMargin`).
+
+**Density maps** (`src/density`, the step in `modules/density`). The rules
+of SYAS that are easy to break are tested against fixtures made by the real
+SYAS code (`tests/data/density/make_reference.py`, run with a Python that
+has SYAS's dependencies; `reference.json` records the versions and the
+command): `numpy.arange` edges (computed with `std::fma`, as numpy on arm64
+does; numpy on x86-64 may differ in the last bit), `pandas.cut` with
+`right=True`, cells at their south-west corners, `numpy.mgrid`, at least four
+cells, the common scale on the fixed Turkey grid. The library is compiled
+with `-ffp-contract=off` so the grid coordinates and the barycentric weights
+round as numpy's do. One deliberate change: the last event of the period is
+counted. The triangulation is our own (exact integer predicates on the cell
+indices); where four cells are cocircular it may cut a square the other way
+from Qhull, which is the only difference from SYAS that `tst_density`
+allows (and measures).
 
 **Text** (`src/text`, QtCore only; `fx` and `tdvms` link it): `text::decode()`
 reads CSV bytes as UTF-8, or as Windows-1254 when they are not valid UTF-8
@@ -440,7 +473,7 @@ four *group pages*, each a row of numbered step tabs over one context bar:
 | page (group id) | steps (step ids, in order) |
 |---|---|
 | Home (`home`) | Overview (`home`), Runs (`runs`) |
-| 1. Catalog (`catalog`) | 1 Catalog and area (`analysis.catalog`), 2 Sub-regions (SOM) (`analysis.regions`), 3 Indicators (`indicators`) |
+| 1. Catalog (`catalog`) | 1 Catalog and area (`analysis.catalog`), 2 Sub-regions (SOM) (`analysis.regions`), 3 Indicators (`indicators`), 4 Density maps (`density`) |
 | 2. Waveforms (`waveform`) | 1 Cases (`cases`), 2 Data (`tdvms`), 3 Filter and window (`features.preprocess`), 4 Chaos features (`features.chaos`), 5 Figures (`analysis.figures`), 6 Comparison (`compare.series`) |
 | 3. Machine learning (`ml`) | 1 Dataset and classes (`classification.dataset`), 2 Models (`classification.models`), 3 Tuning (`classification.tuning`), 4 Results and comparison (`classification.results`) |
 
@@ -555,9 +588,12 @@ group's steps as the window has them (Home's module cards use it). In use:
 | `cases` | `case` (id) and `station` (code), sent by the Runs page and the Data step: the Cases step selects them, clearing a filter that hides the case; `addEvents` (a list of earthquakes, from the Map) offers them as new cases |
 | `runs` | `runRecipe` (a recipe id), optional `case` (id) and `station` (code): queues what "Run missing and stale" would run of that recipe, on every row, the case's rows or one row (`RunsPage::runRecipe`); sent with `{kNavShow, false}` by the steps' Run buttons. Without `runRecipe`: just the page |
 | `compare`, `compare.series` | `scores` (true) or `scoreRecipe` (an id): goes on to `classification.results` with that recipe's scores; otherwise the series |
-| `map` | `area`: `[latMin, latMax, lonMin, lonMax]`, drawn as the selected area |
-| `analysis.catalog` | `area` as above: the catalog step keeps the events in it |
-| `indicators` | the catalog step's selection (`catalog`, `zone`, `zoneFile`, `strands`, `bufferKm`, `lat`, `lon`, `radiusKm`, …), or a region's catalog (`regionCatalog`, `regionName`) from Sub-regions |
+| `map` | one of `area`: `[latMin, latMax, lonMin, lonMax]`; `circle`: `[lat, lon, radiusKm]`; `polygons`: `[[[lon, lat], ...], ...]` with `areaName` (and `provinces`: names, from the Province tool), drawn as the selected area |
+| `analysis.catalog` | any of the areas above: `area` becomes the Rect zone, `circle` the Circle zone, `polygons` the Polygon zone (`cbi::CatalogSelection::Zone::Polygon`; `polygonsToArgs()`/`polygonsFromArgs()` in `cbi/table.h`) |
+| `analysis.catalog` with `reply: "density"` | the catalog step answers at once with `show("density", densityArgs())` (the Indicators arguments plus `catalog`/`offsetHours` or `builtIn`, `end`, `minMag`, `maxDepthKm`) and `{kNavShow, false}`; the Density maps step asks this whenever it is shown |
+| `density` | the catalog step's selection, as above: the step reads the catalog again (in a job) and keeps the events inside the area |
+| `indicators` | the catalog step's selection (`catalog`, `zone` (also `"polygon"` with `polygons`, `areaName`), `zoneFile`, `strands`, `bufferKm`, `lat`, `lon`, `radiusKm`, …), or a region's catalog (`regionCatalog`, `regionName`) from Sub-regions |
+| `tdvms`, `features`, `classification`, `earlywarning` | `station` (code), `network`, `lat`, `lon`, sent by the Map page's station card (`modules/map/stationinfo.h`): Data takes it as the one station wanted (FDSN form, map tab); Filter and window selects it through `study::ActiveCase::selectStation()` with the study's inputs, else fills its Station field and position; Classification only through the active case; Early warning adds `NET.STA` to the live streams |
 | `kNavJobsPanel` (`"@jobs"`) | opens the jobs panel instead of a page; `job` is the row to select |
 | `kNavNewStudy`, `kNavOpenStudy` | File → New study… / Open study… |
 
@@ -570,6 +606,25 @@ pages cannot disagree. `ui::persistSplitter()` keeps a splitter's sizes.
 study carries a `StudyInputsBar` (`studyui/studyinputs.h`): fill the fields
 from it on `inputsChanged()`, and answer `recipeRequested()` with
 `saveRecipe(settings)` if the page's settings make a recipe.
+
+**Density layers.** `GeoContent::raster` (`GeoRaster`) lays an image over a
+lat/lon box, over the basemap and under zones and markers;
+`density::layerImage(grid, top)` makes it from a window's grid. With
+`fadeOthers` stations are drawn faint and zones lose their fill. A null
+image changes nothing.
+
+**Basemap layers.** `GeoMap::setProvincesShown()` draws `analysis::provinces()`
+(`analysis/provinces.h`, the embedded `data/provinces.geojson`, Natural
+Earth admin-1) with names below `kProvinceNamesBelowKm`.
+`setFaultSource(path)` swaps the shipped EFSM20 layer for the user's MTA
+GeoJSON (`loadMtaFaults()`, cached by path, size and time; the path is the
+setting `kMtaFaultsFileKey`); an unreadable file keeps EFSM20 and says why
+in `faultSourceError()`. The MTA file is never shipped or read in tests (a
+synthetic one is). A click near an MTA fault opens GeoMap's own info box
+unless a subclass's `claimsClick(px)` takes it (QuakeMap does for
+earthquakes, stations and the drawing tools). The Map page's areas are
+`MapArea` (`modules/map/quakemap.h`: Rect, Circle, Polygon, Provinces) with
+`contains()`, `bounds()` and `navArgs()`.
 
 **Maps.** Use `GeoMap` (`studyui/geomap.h`) for any map: fill a `GeoContent`
 with `GeoMarker`s (earthquake, reference, station with its state, dot),

@@ -209,15 +209,21 @@ void SettingsService::install(Dispatcher &d) {
   d.addType({s("SettingsUpdates"), s("{ checkOnStart: boolean }"),
              s("Whether the window looks for a newer release when it "
                "starts.")});
+  d.addType({s("SettingsMap"), s("{ mtaFaultsFile: string }"),
+             s("The map's fault layer: the user's own copy of the MTA Active "
+               "Fault Map as GeoJSON, drawn instead of the shipped EFSM20 "
+               "faults (empty: none; the file is read, never copied).")});
   d.addType({s("Settings"),
              s("{ interface: SettingsInterface; runs: SettingsRuns; jobs: "
-               "SettingsJobs; scan: SettingsScan; updates: SettingsUpdates }"),
+               "SettingsJobs; scan: SettingsScan; updates: SettingsUpdates; "
+               "map: SettingsMap }"),
              s("The application's settings, by group.")});
   d.addType({s("SettingsPatch"),
              s("{ interface?: { look?: SettingsLook }; runs?: { atOnce?: "
                "number }; jobs?: { notify?: boolean; notifyAfter?: number; "
                "keepAwake?: boolean }; scan?: { workers?: number }; "
-               "updates?: { checkOnStart?: boolean } }"),
+               "updates?: { checkOnStart?: boolean }; map?: { "
+               "mtaFaultsFile?: string } }"),
              s("What settings.set changes; what is left out stays.")});
   d.addType({s("SettingsToolSource"),
              s("\"none\" | \"explicit\" | \"bundled\" | \"path\" | \"venv\" "
@@ -273,6 +279,7 @@ void SettingsService::install(Dispatcher &d) {
           const QJsonObject jobs = p.object("jobs", {});
           const QJsonObject scan = p.object("scan", {});
           const QJsonObject updates = p.object("updates", {});
+          const QJsonObject map = p.object("map", {});
           if (!p.ok())
             return p.error();
           // The groups' own fields, each named by its path when wrong.
@@ -311,6 +318,10 @@ void SettingsService::install(Dispatcher &d) {
           read({"updates", updates}, "checkOnStart", QJsonValue::Bool,
                [&](const QJsonValue &v) {
                  patch.checkUpdatesOnStart = v.toBool();
+               });
+          read({"map", map}, "mtaFaultsFile", QJsonValue::String,
+               [&](const QJsonValue &v) {
+                 patch.mtaFaultsFile = v.toString();
                });
           if (!wrong.code.isEmpty())
             return wrong;
@@ -464,6 +475,13 @@ bool SettingsService::checkUpdatesOnStart() const {
   return backend().qsettings()->value(kCheckOnStartSetting, true).toBool();
 }
 
+QString SettingsService::mtaFaultsFile() const {
+  return backend()
+      .qsettings()
+      ->value(QLatin1String(appsettings::kMtaFaultsFileKey))
+      .toString();
+}
+
 QJsonObject SettingsService::toJson() const {
   QJsonArray languages;
   for (const QString &code : Language::available())
@@ -487,7 +505,8 @@ QJsonObject SettingsService::toJson() const {
                    {s("automaticWorkers"), study::defaultScanWorkers()},
                    {s("maxWorkers"), kScanWorkersMax},
                    {s("cache"), scanCache().toJson()}}},
-      {s("updates"), QJsonObject{{s("checkOnStart"), checkUpdatesOnStart()}}}};
+      {s("updates"), QJsonObject{{s("checkOnStart"), checkUpdatesOnStart()}}},
+      {s("map"), QJsonObject{{s("mtaFaultsFile"), mtaFaultsFile()}}}};
 }
 
 bool SettingsService::set(const SettingsPatch &patch, Error *error) {
@@ -538,6 +557,9 @@ bool SettingsService::set(const SettingsPatch &patch, Error *error) {
     put(QLatin1String(study::kScanWorkersSetting), *patch.scanWorkers);
   if (patch.checkUpdatesOnStart)
     put(kCheckOnStartSetting, *patch.checkUpdatesOnStart);
+  if (patch.mtaFaultsFile)
+    put(QLatin1String(appsettings::kMtaFaultsFileKey),
+        patch.mtaFaultsFile->trimmed());
   if (lookMoved)
     emit lookChanged(*patch.look);
   if (any)

@@ -7,7 +7,8 @@
 // It takes from other steps (Navigator::show("indicators", args)):
 //   {"area": [latMin, latMax, lonMin, lonMax]}   the Map page's rectangle;
 //   {"catalog", "zone", "zoneFile", "strands", "bufferKm", "lat", "lon",
-//    "radiusKm", "start", "homogenize", "decluster"}   the Catalog step's;
+//    "radiusKm", "polygons", "areaName", "start", "homogenize",
+//    "decluster"}   the Catalog step's;
 //   {"regionCatalog": path, "regionName": text}  a region's own catalog
 //                                                 (the Sub-regions step).
 // With a study open, "Run for this case" and "Run for every case" hand the
@@ -131,7 +132,9 @@ private:
       *magBinLabel_, *windowLabel_, *stepLabel_, *sigmaLabel_, *maLabel_,
       *bbLabel_, *labelLabel_, *outLabel_, *dpiLabel_, *status_;
   QWidget *circleRow_, *windowRow_, *stepRow_, *bbRow_, *labelRow_, *areaRow_;
-  QLabel *areaLabel_;
+  // polyText_ says which polygon area (zone "polygon", from the Catalog
+  // step) the service's settings hold.
+  QLabel *areaLabel_, *polyLabel_, *polyText_;
   IndicatorsResultsPane *results_;
   QPlainTextEdit *log_;
   StepStrip *strip_;

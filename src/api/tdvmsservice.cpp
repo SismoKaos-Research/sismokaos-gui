@@ -355,6 +355,10 @@ QJsonObject TdvmsWanted::toJson() const {
     o.insert(s("lon"), lon);
     o.insert(s("zoneKm"), zoneKm);
   }
+  if (hasStationPlace) {
+    o.insert(s("stationLat"), stationLat);
+    o.insert(s("stationLon"), stationLon);
+  }
   return o;
 }
 
@@ -1299,6 +1303,13 @@ void TdvmsService::setWanted(const QJsonObject &args) {
     wanted_.lon = args.value(s("lon")).toDouble();
     wanted_.zoneKm = args.value(s("zone_km")).toDouble();
   }
+  // Where a station not in the portal's list stands (from the Map).
+  if (args.contains(s("stationLat")) && args.contains(s("stationLon")) &&
+      !wanted_.stations.isEmpty()) {
+    wanted_.hasStationPlace = true;
+    wanted_.stationLat = args.value(s("stationLat")).toDouble();
+    wanted_.stationLon = args.value(s("stationLon")).toDouble();
+  }
   // With a study open the guide takes the case; without one the expert
   // view's forms do.
   if (studyOpen())
@@ -1321,6 +1332,21 @@ void TdvmsService::setWanted(const QJsonObject &args) {
     setSpans(spans);
   }
   refreshGuide();
+}
+
+QJsonObject TdvmsService::stationRequest(const QJsonObject &args) {
+  const QString code = args.value(s("station")).toString().trimmed();
+  QJsonObject out{{s("stations"),
+                   jsonStrings(code.isEmpty() ? QStringList()
+                                              : QStringList{code})}};
+  const QString net = args.value(s("network")).toString();
+  if (!net.isEmpty())
+    out.insert(s("network"), net);
+  if (args.contains(s("lat")) && args.contains(s("lon"))) {
+    out.insert(s("stationLat"), args.value(s("lat")));
+    out.insert(s("stationLon"), args.value(s("lon")));
+  }
+  return out;
 }
 
 bool TdvmsService::followActive() {
@@ -2335,9 +2361,11 @@ void TdvmsService::install(Dispatcher &d) {
   d.addType({s("TdvmsWanted"),
              s("{ stations: string[]; first: string | null; dayAfterLast: "
                "string | null; network: string; caseName: string; lat?: "
-               "number; lon?: number; zoneKm?: number }"),
-             s("What was asked for: the stations, the whole days, and where "
-               "the case is when known.")});
+               "number; lon?: number; zoneKm?: number; stationLat?: number; "
+               "stationLon?: number }"),
+             s("What was asked for: the stations, the whole days, where "
+               "the case is when known, and where the first station stands "
+               "when the sender said so.")});
 
   d.addEvent({s("tdvms.guideChanged"), s("tdvms.guide has news."), s("{}")});
   d.addEvent({s("tdvms.downloadChanged"),

@@ -104,6 +104,13 @@ public:
   quint64 run(const EarlyWarningForm &f, QString *started, Error *error);
   // Stops the run; false when none is running.
   bool stop();
+  // A station chosen elsewhere (the Map) into the settings `f`: a replay
+  // reads files, not a station, so the input becomes the live stream and
+  // NET.STA joins its streams (once). Without a network, or while a run
+  // goes on, `f` is left alone. `message` says what was done or why not.
+  // True when the station was taken.
+  bool takeStation(EarlyWarningForm *f, const QString &station,
+                   const QString &network, QString *message) const;
 
   bool running() const { return !job_.isNull(); }
   quint64 jobId() const;

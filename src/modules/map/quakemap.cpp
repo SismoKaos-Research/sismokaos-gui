@@ -1,6 +1,8 @@
 #include "modules/map/quakemap.h"
 
+#include <QCoreApplication>
 #include <QHelpEvent>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainterPath>
 #include <QResizeEvent>
@@ -11,6 +13,9 @@
 #include <cmath>
 #include <numbers>
 
+#include "analysis/geo.h"
+#include "analysis/provinces.h"
+#include "cbi/table.h"
 #include "core/theme.h"
 
 namespace skg {
@@ -39,10 +44,177 @@ QPolygonF triangle(const QPointF &c, double s) {
                     c + QPointF(-s * 0.9, s * 0.7)});
 }
 
+constexpr double kKmPerDegLat = 110.574;
+constexpr double kKmPerDegLon = 111.320;
+// A click this near the first vertex closes a polygon; one this near the
+// last adds nothing (the second click of a double click).
+constexpr double kCloseReach = 8.0;
+constexpr double kSameVertex = 4.0;
+// The smallest circle or rectangle drawn, in pixels.
+constexpr double kSmallestDrag = 6.0;
+
+double cosDeg(double deg) {
+  return std::max(0.05, std::cos(deg * std::numbers::pi / 180.0));
+}
+
+// A circle as a ring of (lon, lat) points.
+QPolygonF circleRing(double lat, double lon, double km, int n = 96) {
+  QPolygonF ring;
+  for (int i = 0; i < n; ++i) {
+    const double a = 2 * std::numbers::pi * i / n;
+    ring << QPointF(lon + km * std::cos(a) / (kKmPerDegLon * cosDeg(lat)),
+                    lat + km * std::sin(a) / kKmPerDegLat);
+  }
+  return ring;
+}
+
 } // namespace
+
+// ---- the area ----
+
+MapArea MapArea::rect(const GeoBox &b) {
+  MapArea a;
+  a.kind = Kind::Rect;
+  a.box = b;
+  return a;
+}
+
+MapArea MapArea::circle(double lat, double lon, double radiusKm) {
+  MapArea a;
+  a.kind = Kind::Circle;
+  a.lat = lat;
+  a.lon = lon;
+  a.radiusKm = radiusKm;
+  return a;
+}
+
+MapArea MapArea::polygon(const QPolygonF &ring) {
+  MapArea a;
+  a.kind = Kind::Polygon;
+  a.rings = {ring};
+  return a;
+}
+
+bool MapArea::valid() const {
+  switch (kind) {
+  case Kind::Rect:
+    return box.valid();
+  case Kind::Circle:
+    return radiusKm > 0;
+  case Kind::Polygon:
+  case Kind::Provinces:
+    return !rings.empty();
+  }
+  return false;
+}
+
+bool MapArea::contains(double la, double lo) const {
+  switch (kind) {
+  case Kind::Rect:
+    return box.contains(la, lo);
+  case Kind::Circle:
+    return analysis::haversineKm(lat, lon, la, lo) <= radiusKm;
+  case Kind::Polygon:
+  case Kind::Provinces:
+    return cbi::insidePolygons(rings, la, lo);
+  }
+  return false;
+}
+
+GeoBox MapArea::bounds() const {
+  switch (kind) {
+  case Kind::Rect:
+    return box;
+  case Kind::Circle: {
+    const double dLat = radiusKm / kKmPerDegLat;
+    const double dLon = radiusKm / (kKmPerDegLon * cosDeg(lat));
+    return {lat - dLat, lat + dLat, lon - dLon, lon + dLon};
+  }
+  case Kind::Polygon:
+  case Kind::Provinces: {
+    const QRectF r = cbi::polygonsBounds(rings);
+    return {r.top(), r.bottom(), r.left(), r.right()};
+  }
+  }
+  return {};
+}
+
+QString MapArea::name() const {
+  switch (kind) {
+  case Kind::Provinces:
+    return provinces.join(QStringLiteral(" + "));
+  case Kind::Polygon:
+    return QuakeMap::tr("drawn area");
+  case Kind::Rect:
+  case Kind::Circle:
+    break;
+  }
+  return {};
+}
+
+QVariantMap MapArea::navArgs() const {
+  QVariantMap a;
+  switch (kind) {
+  case Kind::Rect:
+    a.insert(QStringLiteral("area"), box.toArgs());
+    break;
+  case Kind::Circle:
+    a.insert(QStringLiteral("circle"), QVariantList{lat, lon, radiusKm});
+    break;
+  case Kind::Provinces:
+    a.insert(QStringLiteral("provinces"), provinces);
+    [[fallthrough]];
+  case Kind::Polygon:
+    a.insert(QStringLiteral("polygons"), cbi::polygonsToArgs(rings));
+    a.insert(QStringLiteral("areaName"), name());
+    break;
+  }
+  return a;
+}
+
+std::optional<MapArea> MapArea::fromArgs(const QVariantMap &args) {
+  if (const auto box = GeoBox::fromArgs(args.value(QStringLiteral("area"))))
+    return rect(*box);
+  const QVariantList c = args.value(QStringLiteral("circle")).toList();
+  if (c.size() == 3 && c[2].toDouble() > 0)
+    return circle(c[0].toDouble(), c[1].toDouble(), c[2].toDouble());
+  const std::vector<QPolygonF> rings =
+      cbi::polygonsFromArgs(args.value(QStringLiteral("polygons")));
+  if (rings.empty())
+    return std::nullopt;
+  MapArea a;
+  a.rings = rings;
+  a.provinces = args.value(QStringLiteral("provinces")).toStringList();
+  if (a.provinces.isEmpty()) {
+    // A provinces area that went through the catalog's filter comes back
+    // with its polygons and its name only ("Elazığ + Malatya", name()):
+    // the provinces are those the name lists, when every part is one.
+    const QStringList parts = args.value(QStringLiteral("areaName"))
+                                  .toString()
+                                  .split(QStringLiteral(" + "),
+                                         Qt::SkipEmptyParts);
+    const auto &all = analysis::provinces();
+    const bool named = !parts.isEmpty() &&
+                       std::all_of(parts.begin(), parts.end(),
+                                   [&all](const QString &name) {
+                                     return std::any_of(
+                                         all.begin(), all.end(),
+                                         [&name](const analysis::Province &p) {
+                                           return p.name == name;
+                                         });
+                                   });
+    if (named)
+      a.provinces = parts;
+  }
+  a.kind = a.provinces.isEmpty() ? Kind::Polygon : Kind::Provinces;
+  return a;
+}
+
+// ---- the map ----
 
 QuakeMap::QuakeMap(Theme *theme, QWidget *parent) : GeoMap(theme, parent) {
   setObjectName(QStringLiteral("quakeMap"));
+  setFocusPolicy(Qt::StrongFocus);
 }
 
 void QuakeMap::setData(const QuakeSet *quakes,
@@ -85,15 +257,59 @@ void QuakeMap::setSelection(const QSet<int> &indices) {
 }
 
 void QuakeMap::setArea(const std::optional<GeoBox> &box) {
-  area_ = box;
+  setArea(box ? std::optional<MapArea>(MapArea::rect(*box)) : std::nullopt);
+}
+
+void QuakeMap::setArea(const std::optional<MapArea> &area) {
+  area_ = area;
   update();
 }
 
 void QuakeMap::setTool(Tool t) {
   tool_ = t;
   drawing_ = false;
-  setCursor(t == Tool::Area ? Qt::CrossCursor : Qt::ArrowCursor);
+  if (!vertices_.isEmpty()) {
+    vertices_.clear();
+    emit drawingChanged();
+  }
+  setCursor(t == Tool::Area || t == Tool::Circle || t == Tool::Polygon
+                ? Qt::CrossCursor
+                : Qt::ArrowCursor);
   update();
+}
+
+void QuakeMap::undoVertex() {
+  if (vertices_.isEmpty())
+    return;
+  vertices_.removeLast();
+  emit drawingChanged();
+  update();
+}
+
+void QuakeMap::cancelDrawing() {
+  const bool had = !vertices_.isEmpty();
+  vertices_.clear();
+  drawing_ = false;
+  if (had)
+    emit drawingChanged();
+  update();
+}
+
+double QuakeMap::draggedRadiusKm() const {
+  if (!drawing_ || tool_ != Tool::Circle)
+    return 0;
+  const QPointF a = toLatLon(dragFrom_), b = toLatLon(dragTo_);
+  return analysis::haversineKm(a.x(), a.y(), b.x(), b.y());
+}
+
+void QuakeMap::closePolygon() {
+  if (vertices_.size() < 3)
+    return;
+  const MapArea a = MapArea::polygon(vertices_);
+  vertices_.clear();
+  emit drawingChanged();
+  update();
+  emit shapeDrawn(a);
 }
 
 void QuakeMap::fitData() {
@@ -359,21 +575,114 @@ void QuakeMap::paintLayers(QPainter &p) {
       p.drawEllipse(at, r, r);
     }
   }
-  // The area, or the one being drawn.
-  QRectF box;
-  if (drawing_)
-    box = QRectF(dragFrom_, dragTo_).normalized();
-  else if (area_)
-    box = QRectF(toPx(area_->latMax, area_->lonMin),
-                 toPx(area_->latMin, area_->lonMax))
-              .normalized();
-  if (!box.isEmpty()) {
-    const QColor accent = col("accent", QColor(0x25, 0x63, 0xeb));
-    QColor fill = accent;
-    fill.setAlphaF(0.08f);
+  drawArea(p);
+}
+
+QPolygonF QuakeMap::areaPx(const MapArea &a) const {
+  QPolygonF out;
+  const auto ring = [this, &out](const QPolygonF &r) {
+    for (const QPointF &q : r)
+      out << toPx(q.y(), q.x());
+  };
+  switch (a.kind) {
+  case MapArea::Kind::Rect:
+    out = QPolygonF(QRectF(toPx(a.box.latMax, a.box.lonMin),
+                           toPx(a.box.latMin, a.box.lonMax))
+                        .normalized());
+    break;
+  case MapArea::Kind::Circle:
+    ring(circleRing(a.lat, a.lon, a.radiusKm));
+    break;
+  case MapArea::Kind::Polygon:
+  case MapArea::Kind::Provinces:
+    break; // several rings: see drawArea
+  }
+  return out;
+}
+
+void QuakeMap::drawArea(QPainter &p) {
+  const Theme *theme = Theme::current();
+  const QColor accent =
+      theme ? theme->color(QStringLiteral("accent")) : QColor(0x25, 0x63, 0xeb);
+  QColor fill = accent;
+  fill.setAlphaF(0.08f);
+  const QPen outline(accent, 1.5, Qt::DashLine);
+  p.setRenderHint(QPainter::Antialiasing);
+  const auto drawShape = [&](const MapArea &a) {
+    QPainterPath path;
+    path.setFillRule(Qt::WindingFill);
+    if (a.kind == MapArea::Kind::Polygon ||
+        a.kind == MapArea::Kind::Provinces) {
+      for (const QPolygonF &r : a.rings) {
+        QPolygonF px;
+        for (const QPointF &q : r)
+          px << toPx(q.y(), q.x());
+        path.addPolygon(px);
+        path.closeSubpath();
+      }
+    } else {
+      path.addPolygon(areaPx(a));
+      path.closeSubpath();
+    }
     p.setBrush(fill);
-    p.setPen(QPen(accent, 1.5, Qt::DashLine));
-    p.drawRect(box);
+    p.setPen(outline);
+    p.drawPath(path);
+  };
+  if (area_ && area_->valid())
+    drawShape(*area_);
+
+  // What is being drawn.
+  if (drawing_ && tool_ == Tool::Area) {
+    const QRectF box = QRectF(dragFrom_, dragTo_).normalized();
+    if (!box.isEmpty()) {
+      p.setBrush(fill);
+      p.setPen(outline);
+      p.drawRect(box);
+    }
+  } else if (drawing_ && tool_ == Tool::Circle) {
+    const double km = draggedRadiusKm();
+    if (km > 0) {
+      const QPointF c = toLatLon(dragFrom_);
+      drawShape(MapArea::circle(c.x(), c.y(), km));
+      p.setPen(QPen(accent, 1.2));
+      p.drawLine(dragFrom_, dragTo_);
+      const QString text =
+          QuakeMap::tr("r = %1 km").arg(km, 0, 'f', km < 10 ? 1 : 0);
+      const QRectF tr = p.fontMetrics()
+                            .boundingRect(text)
+                            .toRectF()
+                            .adjusted(-5, -3, 5, 3);
+      QRectF at = tr.translated(dragTo_ + QPointF(12, -12) - tr.bottomLeft());
+      const QColor surface = theme ? theme->color(QStringLiteral("surface"))
+                                   : QColor(Qt::white);
+      p.setPen(Qt::NoPen);
+      p.setBrush(surface);
+      p.drawRoundedRect(at, 4, 4);
+      p.setPen(accent);
+      p.drawText(at, Qt::AlignCenter, text);
+    }
+  }
+  if (!vertices_.isEmpty()) {
+    QPolygonF px;
+    for (const QPointF &q : vertices_)
+      px << toPx(q.y(), q.x());
+    if (hovering_)
+      px << hover_;
+    p.setBrush(fill);
+    p.setPen(Qt::NoPen);
+    if (px.size() >= 3)
+      p.drawPolygon(px);
+    p.setPen(QPen(accent, 1.8));
+    p.setBrush(Qt::NoBrush);
+    p.drawPolyline(px);
+    const QColor surface =
+        theme ? theme->color(QStringLiteral("surface")) : QColor(Qt::white);
+    p.setBrush(surface);
+    for (qsizetype i = 0; i < vertices_.size(); ++i) {
+      // The first vertex larger once a click on it closes the polygon.
+      const double r = i == 0 && vertices_.size() >= 3 ? 6.0 : 3.5;
+      p.drawEllipse(px[i], r, r);
+    }
   }
 }
 
@@ -396,6 +705,29 @@ int QuakeMap::quakeAt(const QPointF &px) const {
     if (dist <= reach && dist <= bestD) {
       bestD = dist;
       best = i;
+    }
+  }
+  return best;
+}
+
+int QuakeMap::stationAt(const QPointF &px) const {
+  if (!showStations_ || !stations_ || stations_->empty())
+    return -1;
+  project();
+  const qint64 day =
+      QDateTime::fromSecsSinceEpoch(qint64(std::floor(t_)), QTimeZone::UTC)
+          .date()
+          .toJulianDay();
+  int best = -1;
+  double bestD = kStationR + 3.0;
+  for (size_t i = 0; i < stations_->size(); ++i) {
+    if ((*stations_)[i].at(day) == Operating::No)
+      continue;
+    const QPointF d = stationPx_[i] - px;
+    const double dist = std::hypot(d.x(), d.y());
+    if (dist <= bestD) {
+      bestD = dist;
+      best = int(i);
     }
   }
   return best;
@@ -427,21 +759,24 @@ QString QuakeMap::tipFor(int i) const {
 }
 
 void QuakeMap::mousePressEvent(QMouseEvent *e) {
-  if (tool_ == Tool::Area) {
-    if (e->button() == Qt::LeftButton) {
-      drawing_ = true;
-      dragFrom_ = dragTo_ = e->position();
-      update();
-      return;
-    }
-    if (e->button() == Qt::RightButton) {
-      // The right button moves the map while the left one draws.
-      QMouseEvent left(e->type(), e->position(), e->globalPosition(),
-                       Qt::LeftButton, Qt::LeftButton, e->modifiers());
-      GeoMap::mousePressEvent(&left);
-    }
+  swallowRelease_ = false;
+  if (e->button() == Qt::RightButton && tool_ != Tool::Pick) {
+    // The right button moves the map while a tool draws.
+    QMouseEvent left(e->type(), e->position(), e->globalPosition(),
+                     Qt::LeftButton, Qt::LeftButton, e->modifiers());
+    GeoMap::mousePressEvent(&left);
     return;
   }
+  if (e->button() == Qt::LeftButton &&
+      (tool_ == Tool::Area || tool_ == Tool::Circle)) {
+    setFocus(Qt::MouseFocusReason);
+    drawing_ = true;
+    dragFrom_ = dragTo_ = e->position();
+    update();
+    return;
+  }
+  if (tool_ == Tool::Polygon)
+    setFocus(Qt::MouseFocusReason);
   GeoMap::mousePressEvent(e);
 }
 
@@ -452,44 +787,165 @@ void QuakeMap::mouseMoveEvent(QMouseEvent *e) {
     return;
   }
   GeoMap::mouseMoveEvent(e);
-  if (!isPanning() && e->buttons() == Qt::NoButton)
-    setCursor(tool_ == Tool::Area           ? Qt::CrossCursor
-              : quakeAt(e->position()) >= 0 ? Qt::PointingHandCursor
-                                            : Qt::ArrowCursor);
+  if (tool_ == Tool::Polygon) {
+    hover_ = e->position();
+    hovering_ = true;
+    if (!vertices_.isEmpty())
+      update();
+  }
+  if (!isPanning() && e->buttons() == Qt::NoButton) {
+    Qt::CursorShape shape = Qt::ArrowCursor;
+    switch (tool_) {
+    case Tool::Area:
+    case Tool::Circle:
+    case Tool::Polygon:
+      shape = Qt::CrossCursor;
+      break;
+    case Tool::Province: {
+      const QPointF ll = toLatLon(e->position());
+      shape = analysis::provinceAt(ll.x(), ll.y()) ? Qt::PointingHandCursor
+                                                   : Qt::ArrowCursor;
+      break;
+    }
+    case Tool::Pick:
+      shape = quakeAt(e->position()) >= 0 || stationAt(e->position()) >= 0
+                  ? Qt::PointingHandCursor
+                  : Qt::ArrowCursor;
+      break;
+    }
+    setCursor(shape);
+  }
 }
 
 void QuakeMap::mouseReleaseEvent(QMouseEvent *e) {
   if (drawing_ && e->button() == Qt::LeftButton) {
     drawing_ = false;
-    const QRectF r = QRectF(dragFrom_, e->position()).normalized();
-    if (r.width() > 6 && r.height() > 6) {
-      const QPointF a = toLatLon(r.topLeft()), b = toLatLon(r.bottomRight());
-      emit areaDrawn(GeoBox::fromCorners(a.x(), a.y(), b.x(), b.y()));
+    dragTo_ = e->position();
+    if (tool_ == Tool::Area) {
+      const QRectF r = QRectF(dragFrom_, e->position()).normalized();
+      if (r.width() > kSmallestDrag && r.height() > kSmallestDrag) {
+        const QPointF a = toLatLon(r.topLeft()), b = toLatLon(r.bottomRight());
+        emit areaDrawn(GeoBox::fromCorners(a.x(), a.y(), b.x(), b.y()));
+      }
+    } else if (tool_ == Tool::Circle &&
+               QLineF(dragFrom_, dragTo_).length() > kSmallestDrag) {
+      const QPointF c = toLatLon(dragFrom_), q = toLatLon(dragTo_);
+      emit shapeDrawn(MapArea::circle(
+          c.x(), c.y(), analysis::haversineKm(c.x(), c.y(), q.x(), q.y())));
     }
     update();
     return;
   }
-  if (tool_ == Tool::Area) {
-    if (e->button() == Qt::RightButton) {
-      QMouseEvent left(e->type(), e->position(), e->globalPosition(),
-                       Qt::LeftButton, Qt::NoButton, e->modifiers());
-      GeoMap::mouseReleaseEvent(&left);
-      setCursor(Qt::CrossCursor);
-    }
+  if (tool_ != Tool::Pick && e->button() == Qt::RightButton) {
+    QMouseEvent left(e->type(), e->position(), e->globalPosition(),
+                     Qt::LeftButton, Qt::NoButton, e->modifiers());
+    GeoMap::mouseReleaseEvent(&left);
+    setCursor(tool_ == Tool::Province ? Qt::ArrowCursor : Qt::CrossCursor);
     return;
   }
+  if (tool_ == Tool::Area || tool_ == Tool::Circle)
+    return;
   const bool panned = isPanning();
   GeoMap::mouseReleaseEvent(e);
-  if (!panned && e->button() == Qt::LeftButton) {
-    const int i = quakeAt(e->position());
-    if (i >= 0)
+  if (panned || e->button() != Qt::LeftButton)
+    return;
+  if (swallowRelease_) { // the release of a double click's second press
+    swallowRelease_ = false;
+    return;
+  }
+  const QPointF at = e->position();
+  switch (tool_) {
+  case Tool::Pick: {
+    const int i = quakeAt(at);
+    if (i >= 0) {
       emit quakeClicked(i);
+      emit stationClicked(-1);
+    } else {
+      emit stationClicked(stationAt(at));
+    }
+    break;
+  }
+  case Tool::Polygon: {
+    if (vertices_.size() >= 3) {
+      const QPointF first = toPx(vertices_.first().y(), vertices_.first().x());
+      if (QLineF(first, at).length() <= kCloseReach) {
+        closePolygon();
+        return;
+      }
+    }
+    if (!vertices_.isEmpty()) {
+      const QPointF last = toPx(vertices_.last().y(), vertices_.last().x());
+      if (QLineF(last, at).length() <= kSameVertex)
+        return;
+    }
+    const QPointF ll = toLatLon(at);
+    vertices_ << QPointF(ll.y(), ll.x());
+    hover_ = at;
+    emit drawingChanged();
+    update();
+    break;
+  }
+  case Tool::Province: {
+    const QPointF ll = toLatLon(at);
+    const analysis::Province *p = analysis::provinceAt(ll.x(), ll.y());
+    const auto &all = analysis::provinces();
+    if (p && !all.empty())
+      emit provinceClicked(int(p - all.data()));
+    break;
+  }
+  case Tool::Area:
+  case Tool::Circle:
+    break;
   }
 }
 
 void QuakeMap::mouseDoubleClickEvent(QMouseEvent *e) {
-  if (e->button() == Qt::LeftButton && quakeAt(e->position()) < 0)
-    fitData();
+  if (e->button() != Qt::LeftButton)
+    return;
+  switch (tool_) {
+  case Tool::Pick:
+    if (quakeAt(e->position()) < 0 && stationAt(e->position()) < 0)
+      fitData();
+    break;
+  case Tool::Polygon: {
+    // The first click of the pair added the vertex here (when it was not
+    // there already); the polygon closes with what it has.
+    const QPointF ll = toLatLon(e->position());
+    const QPointF here(ll.y(), ll.x());
+    if (vertices_.isEmpty() ||
+        QLineF(toPx(vertices_.last().y(), vertices_.last().x()),
+               e->position())
+                .length() > kSameVertex) {
+      vertices_ << here;
+      emit drawingChanged();
+    }
+    swallowRelease_ = true;
+    if (vertices_.size() >= 3)
+      closePolygon();
+    break;
+  }
+  case Tool::Area:
+  case Tool::Circle:
+  case Tool::Province:
+    break;
+  }
+}
+
+bool QuakeMap::claimsClick(const QPointF &px) const {
+  return tool_ != Tool::Pick || quakeAt(px) >= 0 || stationAt(px) >= 0;
+}
+
+void QuakeMap::keyPressEvent(QKeyEvent *e) {
+  if (e->key() == Qt::Key_Backspace && tool_ == Tool::Polygon &&
+      !vertices_.isEmpty()) {
+    undoVertex();
+    return;
+  }
+  if (e->key() == Qt::Key_Escape && (!vertices_.isEmpty() || drawing_)) {
+    cancelDrawing();
+    return;
+  }
+  GeoMap::keyPressEvent(e);
 }
 
 bool QuakeMap::event(QEvent *e) {

@@ -30,11 +30,36 @@ struct Station {
   QString province, district;
 };
 
+// The first and last origin time of `events` (in any order) and the longest
+// time between two consecutive ones, in seconds; zeros when empty.
+struct EventSpan {
+  double first = 0, last = 0, longestGap = 0;
+};
+EventSpan eventSpan(const std::vector<Event> &events);
+
+// Which agency's layout a catalog file has, from its header row. The layout
+// is not the agency: writeAfadCsv() and the catalog download write the AFAD
+// layout for any agency's events (see CatalogShelf::targetFor()).
+enum class CatalogLayout {
+  Afad,  // Date, Latitude, Longitude, Depth, Type, Magnitude, Location,
+         // EventID, every one of them (also what writeAfadCsv writes)
+  Koeri, // Boğaziçi KOERI: tarih_saat, deprem_kodu, enlem, boylam, xM, ...
+  Other  // anything else with time, place and magnitude columns
+};
+CatalogLayout catalogLayout(const QStringList &header);
+
 // Reads the AFAD CSV (plain or .gz). The export's times are taken as UTC
 // plus `catalogUtcOffsetHours` (SCAP keeps one catalog in Turkey time,
 // +3, and one in UTC). Throws std::runtime_error.
+//
+// A KOERI file (catalogLayout() Koeri) is read too: its time is tarih_saat
+// (UTC), its magnitude xM (the largest of MD, ML, Mw, Ms, Mb; the type is
+// the column it comes from), its id deprem_kodu, its place yer. Its "Sm"
+// rows (tip: suspected quarry blasts, nearly all in working hours) are left
+// out and counted in `blastsLeftOut` when given.
 std::vector<Event> loadEvents(const QString &path,
-                              double catalogUtcOffsetHours = 0.0);
+                              double catalogUtcOffsetHours = 0.0,
+                              int *blastsLeftOut = nullptr);
 // Code, latitude, longitude (and network, height, province, district when
 // present), as the AFAD station list or tdvms's embedded one. Throws.
 std::vector<Station> loadStations(const QString &path);

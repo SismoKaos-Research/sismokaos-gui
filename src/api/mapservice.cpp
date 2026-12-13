@@ -648,7 +648,7 @@ void MapService::install(Dispatcher &d) {
              s("The page's view, remembered: the magnitude filter, the time "
                "bar's window, the speed of play in years per second, the "
                "layers shown (q quakes, s stations, f faults, c "
-               "countries).")});
+               "countries, p provinces).")});
   d.addType({s("MapState"),
              s("{ source: string; loading: boolean; started: boolean; "
                "quakeCount: number; stationCount: number; firstYear: number | "

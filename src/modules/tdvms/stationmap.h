@@ -35,6 +35,10 @@ public:
   // The case the downloads are for; a radius of 0 draws no zone.
   void setCase(const QString &name, double lat, double lon, double zoneKm);
   void clearCase();
+  // Where a chosen station stands when the portal's list does not hold it
+  // (a station sent from the Map); drawn only while it is chosen.
+  void setPlace(const QString &code, double lat, double lon);
+  void clearPlace();
   GeoMap *map() const { return map_; }
   // The codes chosen that the portal's list does not hold.
   QStringList unknown() const;
@@ -57,6 +61,8 @@ private:
   bool hasCase_ = false;
   QString caseName_;
   double caseLat_ = 0, caseLon_ = 0, caseZoneKm_ = 0;
+  QString placeCode_;
+  double placeLat_ = 0, placeLon_ = 0;
   GeoMap *map_;
   GeoLegend *legend_;
   QLabel *summary_;

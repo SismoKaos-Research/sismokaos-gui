@@ -213,8 +213,8 @@ void TstAppSteps::everyTabInItsPlace() {
   } expected[] = {
       {groups::kHome, {"home", "runs"}, {"Overview", "Runs"}},
       {groups::kCatalog,
-       {"analysis.catalog", "analysis.regions", "indicators"},
-       {"Catalog and area", "Sub-regions (SOM)", "Indicators"}},
+       {"analysis.catalog", "analysis.regions", "indicators", "density"},
+       {"Catalog and area", "Sub-regions (SOM)", "Indicators", "Density maps"}},
       {groups::kWaveform,
        {"cases", "tdvms", "features.preprocess", "features.chaos",
         "analysis.figures", "compare.series"},

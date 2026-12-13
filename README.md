@@ -27,12 +27,13 @@ For building from source, the code layout and how to add a page, see
 9. [Machine learning: models and experiments](#machine-learning-models-and-experiments)
 10. [Catalog, Sub-regions and Figures: earthquakes, faults, labels, figures and regions](#catalog-sub-regions-and-figures-earthquakes-faults-labels-figures-and-regions)
 11. [Indicators: catalog-based seismicity indicators](#indicators-catalog-based-seismicity-indicators)
-12. [Early warning page: ayzek](#early-warning-page-ayzek)
-13. [Settings page](#settings-page)
-14. [Where files live](#where-files-live)
-15. [Known limits](#known-limits)
-16. [Troubleshooting](#troubleshooting)
-17. [Licence](#licence)
+12. [Density maps: where the earthquakes cluster, window by window](#density-maps-where-the-earthquakes-cluster-window-by-window)
+13. [Early warning page: ayzek](#early-warning-page-ayzek)
+14. [Settings page](#settings-page)
+15. [Where files live](#where-files-live)
+16. [Known limits](#known-limits)
+17. [Troubleshooting](#troubleshooting)
+18. [Licence](#licence)
 
 ## Install and update
 
@@ -116,7 +117,7 @@ a click opens the study menu: new, open, recent, close) and the pages:
 |---|---|
 | **Home** | *Overview*: the next step, the study at a glance, a card per module with its steps and their state; *Runs*: which recipe has been run on which case ([Runs](#runs)) |
 | **Map** | the earthquakes and the stations together; pick earthquakes or draw an area, follow them in time ([The map](#the-map)) |
-| **1. Catalog** | 1 Catalog and area · 2 Sub-regions (SOM) · 3 Indicators |
+| **1. Catalog** | 1 Catalog and area · 2 Sub-regions (SOM) · 3 Indicators · 4 Density maps |
 | **2. Waveforms** | 1 Cases · 2 Data · 3 Filter and window · 4 Chaos features · 5 Figures · 6 Comparison |
 | **3. Machine learning** | 1 Dataset and classes · 2 Models · 3 Tuning · 4 Results and comparison |
 | **Early warning** | the ayzek pipeline |
@@ -365,6 +366,28 @@ of the Cases step:
   with the application. How far down in magnitude a service goes differs,
   and the dialog reports what the download holds when it ends. A catalog
   that stops near magnitude 4 is still too sparse for b-values.
+
+**Added catalogs.** The Catalog step of *1. Catalog* keeps the catalogs you
+download yourself. *Add a downloaded catalog…* (under *Source*) takes a file
+from AFAD (an export with Date, Latitude, Longitude, Magnitude), from
+Boğaziçi KOERI (the file with `tarih_saat`, `deprem_kodu`, `enlem`,
+`boylam`, `xM`, …) or another CSV with time, place and magnitude, and pours
+it into one catalog per agency in the application's data folder (on macOS
+`~/Library/Application Support/sismokaos/sismokaos-gui/catalogs`). A later
+download of the same agency adds only the earthquakes the catalog does not
+hold yet: the same event id at a place within 20 km (KOERI's id is the
+second of the origin time, which two distant earthquakes can share), or
+failing that the same second and a place within 10 km. Before the catalog
+changes, its previous state is kept beside it as `<agency>.previous.csv`,
+and a line says how many were new and how many it held already. *Added
+catalogs* then reads it like any other source, so an analysis can run on
+what was added directly. Of a KOERI file the magnitude is `xM` (the largest
+of its MD, ML, Mw, Ms, Mb; the type is the one it comes from), the times are
+UTC, and the rows typed `Sm` (suspected quarry blasts: nearly all of them
+in working hours) are left out and counted. A KOERI file can also be chosen
+as *A catalog file* and is then read as it is. When the days chosen in the
+step reach before or after the catalog's events, the step says so and points
+to *Add a downloaded catalog…*.
 
 Under the catalog's path the row says what the file holds: how many
 earthquakes, over which dates, and **from about which magnitude**. That last
@@ -892,7 +915,13 @@ fault sources, EFSM20 (hazard model)*. They carry no fault names and are
 sparse in places (the central Anatolian interior, for one). For detail, load
 your own fault shapefile on the Figures step; its maps then
 draw it. The MTA active fault map is not
-shipped: MTA reserves all rights to it and sells the data. Country outlines
+shipped: MTA reserves all rights to it and sells the data. If you have a
+copy as GeoJSON (LineStrings with `ad`, `segment`, `sinif`, `aktivite`,
+`kayma`, `deprem_tarihi`, `deprem_mag`, `duzlem`, `dogrultu`,
+`uzunluk_km`), choose it in **Settings → Map**: the Map page then draws it
+instead of EFSM20 and credits it; a file that cannot be read is named there
+and EFSM20 stays. The province outlines are Natural Earth's (public
+domain). Country outlines
 are from Natural Earth and do not necessarily depict accepted national
 boundaries.
 
@@ -1058,17 +1087,35 @@ scores can then be missing.
 
 The **Map** page shows the earthquakes and the stations together: the
 earthquakes of the study's catalog (or of the built-in list while the study
-has none, or no study is open), the AFAD stations, the fault sources and the
-country outlines; each layer has a chip to switch it off, and *M ≥* hides the
-smaller earthquakes.
+has none, or no study is open), the AFAD stations, the fault sources, the
+country outlines and, with the *Provinces* chip, the 81 provinces of Turkey
+(their names appear when you zoom in); each layer has a chip to switch it
+off, and *M ≥* hides the smaller earthquakes. With your own copy of the MTA
+active fault map set in **Settings → Map**, the faults are MTA's, drawn by
+activity (surface rupture thick, Holocene solid, Quaternary dashed, possible
+Quaternary dotted); click a fault for its name, segment, activity, slip type,
+last earthquake, plane, strike and length.
 
 - **Pick one by one**: click an earthquake to select it (again to let it
   go). The selected earthquakes are listed under the map; *Add as cases →*
   makes each a case of the study on the Cases step, where the stations near
-  it that were operating that day are offered.
-- **Draw an area**: drag a rectangle. Its bounds and the earthquakes in it
-  are listed under the map; tick some to add them as cases, or *Use as catalog filter →* to keep only the events
-  of the area on the Catalog and area step (and so in the Indicators).
+  it that were operating that day are offered. Click a **station** for its
+  card: code, network, position, whether it was operating on the date of the
+  time bar and its operating periods, and with a study open the dates of its
+  waveforms and the cases that tick it. Its buttons open **Data** (the
+  station to download), **Filter and window** (the station of the active
+  case, or the Station field without a study), **Classification** (through
+  the active case; only with a study and a case that ticks it) and **Early
+  warning** (the station added to the live streams).
+- **An area**: *Rectangle* (drag), *Circle* (press at the centre and drag the
+  radius, shown in km), *Polygon* (click the corners; double-click or click
+  the first corner to close it, *Undo vertex* or Backspace removes the last,
+  Esc starts again) or *Province* (click provinces to add or remove them;
+  the area is their union, e.g. "Elazığ + Malatya"). The right button pans
+  while drawing. The card under the map says what the area is and lists the
+  earthquakes inside the shape (not just its box); tick some to add them as
+  cases, or *Use as catalog filter →* to keep only the events of the area on
+  the Catalog and area step (and so in the Indicators and the Density maps).
 - **The time bar** under the map plays the catalog: the histogram counts
   the earthquakes per year, the slider sets the date, *Shown* how far back
   from it the earthquakes are drawn (the last three months in orange) and
@@ -1727,6 +1774,80 @@ run…* shows any such folder.
 The figures mark the window in which each M5-6 (purple star) and M6+
 (orange star) event first appears. The table is readable by the Python
 tools; numbers are written as pandas writes them.
+
+## Density maps: where the earthquakes cluster, window by window
+
+The **Density maps** step (**1. Catalog → 4 · Density maps**; *Haritalandırma*
+in Turkish) draws the seismic density maps of SYAS, the mapping of SismoKaos
+and of Analiz Merkezi, inside the application: no Python and nothing to
+install. It slides a time window over the events kept in **Catalog and
+area**, counts them per grid cell and spreads the counts linearly over a
+200 × 200 grid covering the area, then shows the windows one after another on
+the map.
+
+### Events and settings
+
+- **Events** are the catalog and the area of the *Catalog and area* step
+  (rectangle, circle, fault zone or GeoJSON area, with its date, magnitude
+  and depth limits). Only events inside the area count, not merely inside
+  its bounding box; the map covers the bounding box. The step reads the
+  selection again whenever it is shown, so change it on *Catalog and area*.
+- **From** and **To**: the period, whole days, both included; by default
+  the first and last day of the kept events.
+- **Window length** (days, default 90) and **Shift** (days, default 7). The
+  first window starts on the day of the first event; a window that would end
+  after the day of the last event is not drawn; a window with no event is
+  skipped and not numbered. Unlike SYAS, the last earthquake of the period is
+  counted (SYAS dropped it).
+- **Cell size** (degrees, default 0.1). As in SYAS, a cell holds the events
+  above its southern and western edges up to and including its northern and
+  eastern edges, its count is placed at its south-west corner, and the
+  strip beyond the last whole cell of the area is not counted.
+- **Scale**: *common to every window* (the default; the top is the fullest
+  cell of any window on SYAS's fixed grid of Turkey, 36–42° N, 26–45° E, so
+  windows can be compared) or *per window* (each window's own maximum).
+- **Maximum density** (0 = none) caps the top of the scale, so that one
+  extreme cluster does not wash out the rest.
+- **Minimum magnitude** (0 = none) leaves smaller events out.
+
+### Running and reading the map
+
+*Run* starts a job (stop it with *Stop* or from the jobs panel). The report
+counts the maps drawn, the windows skipped for too little data (fewer than
+four filled cells) and, separately, the windows skipped because of an error
+(for instance every filled cell on one line, which cannot be triangulated;
+the reason is in the log).
+
+The map shows the area and the current window's layer in the colours of the
+main map's earthquakes, green → yellow → orange → red → dark red in 19
+bands, the lowest band transparent. While the layer is on, stations are
+drawn faint and the area loses its fill; *Density layer* turns it off. The
+colour scale is under the map. The slider, *Previous*, *Next* and *Play*
+move through the windows; the line under them gives the window's dates, its
+number of events and its three fullest cells.
+
+### Saving
+
+- **Save maps (PNG)…**: each drawn window as `NNN.png` (1600 × 1200, with
+  the title, the dates and the colour scale), numbered as the windows.
+- **Save grids and summary…**: `maps_data/NNN.npy` (each window's 200 × 200
+  grid, float64, row 0 = south, as SYAS saves it, readable with
+  `numpy.load`), `windows.csv` (one row per window: dates, events, filled
+  cells, fullest cell, status, top of the scale, error) and `hotspots.csv`
+  (the three fullest cells of each window).
+
+A folder that already holds an earlier save is never overwritten: the new
+files go into a subfolder `density_<date>_<time>` of it.
+
+### How close to SYAS
+
+Windows, cell counts, skipped windows and the common scale are the same as
+SYAS's. The interpolation triangulates the filled cells itself instead of
+with Qhull: where four filled cells lie on one circle either triangulation
+is correct and the two programs may choose differently, so inside such
+squares the values differ. On the reference catalog of the tests this
+changes about 2.6% of the coloured map (4.6% of the grid points); everywhere
+else the grids agree to 1e-9.
 
 ## Early warning page: ayzek
 

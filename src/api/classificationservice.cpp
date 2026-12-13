@@ -591,6 +591,18 @@ void ClassificationService::install(Dispatcher &d) {
           useStudy(use, caseId, station);
           return stateJson();
         });
+  d.add({s("classification.takeStation"),
+         s("A station chosen elsewhere (the map) becomes the active one when "
+           "the study's inputs are used and a case has it; otherwise "
+           "classification.messageChanged says why not."),
+         s("{ station: string }"), s("{ taken: boolean }")},
+        [this](const QJsonObject &params) -> Result {
+          Params p(params);
+          const QString station = p.string("station");
+          if (!p.ok())
+            return p.error();
+          return QJsonObject{{s("taken"), takeStation(station)}};
+        });
   d.add({s("classification.cell"),
          s("The study's classification recipe on the active case's station."),
          s("{}"), s("ClassificationCell")},
@@ -927,6 +939,33 @@ bool ClassificationService::usingStudy() const {
   for (const study::Case &c : store->study().cases)
     if (!c.stations.isEmpty())
       return true;
+  return false;
+}
+
+bool ClassificationService::takeStation(const QString &station) {
+  const QString code = station.trimmed().toUpper();
+  if (code.isEmpty())
+    return false;
+  if (!usingStudy()) {
+    say(ClassificationControllerText::tr(
+            "%1 was not chosen: the steps read the labelled windows chosen "
+            "here, not a station. Open a study whose cases tick %1 (and use "
+            "its inputs) to work on its feature table.")
+            .arg(code),
+        true);
+    return false;
+  }
+  study::ActiveCase *a = backend().active()
+                             ? backend().active()
+                             : study::ActiveCase::of(backend().store());
+  if (a && a->selectStation(code))
+    return true;
+  say(ClassificationControllerText::tr(
+          "%1 is in none of the study's cases, so it has no feature table "
+          "here. Tick it in a case on the Cases step and run the features "
+          "recipe first.")
+          .arg(code),
+      true);
   return false;
 }
 

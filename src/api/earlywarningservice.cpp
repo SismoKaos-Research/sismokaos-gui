@@ -356,6 +356,79 @@ void EarlyWarningService::install(Dispatcher &d) {
          s("The run going on or the last one, with its events."), s("{}"),
          s("EarlyWarningState")},
         [this](const QJsonObject &) { return Result(state()); });
+  d.add({s("earlyWarning.takeStation"),
+         s("Puts a station chosen elsewhere (the map) into these settings "
+           "(on the last run's, for what is not given): the input becomes "
+           "the live stream and NET.STA joins its streams. Nothing is "
+           "remembered or started; the message says what was done or why "
+           "not (no network, a run going on)."),
+         s("{ station: string; network?: string; form?: "
+           "Partial<EarlyWarningForm> }"),
+         s("{ taken: boolean; message: string; form: EarlyWarningForm }")},
+        [this](const QJsonObject &params) -> Result {
+          Params p(params);
+          const QString station = p.string("station");
+          const QString network = p.string("network", QString());
+          const QJsonObject given = p.object("form", {});
+          if (!p.ok())
+            return p.error();
+          EarlyWarningForm f = form();
+          Error e;
+          if (!EarlyWarningForm::fromJson(given, &f, &e))
+            return e;
+          QString message;
+          const bool taken = takeStation(&f, station, network, &message);
+          return QJsonObject{{s("taken"), taken},
+                             {s("message"), message},
+                             {s("form"), f.toJson()}};
+        });
+}
+
+bool EarlyWarningService::takeStation(EarlyWarningForm *f,
+                                      const QString &station,
+                                      const QString &network,
+                                      QString *message) const {
+  const QString code = station.trimmed().toUpper();
+  const QString net = network.trimmed().toUpper();
+  const auto say = [message](const QString &text) {
+    if (message)
+      *message = text;
+  };
+  say(QString());
+  if (code.isEmpty() || !f)
+    return false;
+  if (running()) {
+    say(EarlyWarningWidgetText::tr("%1 was not added: a run is going on.")
+            .arg(code));
+    return false;
+  }
+  if (net.isEmpty()) {
+    say(EarlyWarningWidgetText::tr(
+            "%1 was not added: a live stream is named NET.STA and the "
+            "station's network is not known.")
+            .arg(code));
+    return false;
+  }
+  const QString stream = net + QLatin1Char('.') + code;
+  QStringList list;
+  for (const QString &part :
+       f->streams.split(QLatin1Char(','), Qt::SkipEmptyParts))
+    if (!part.trimmed().isEmpty())
+      list << part.trimmed();
+  const bool there =
+      std::any_of(list.begin(), list.end(), [&stream](const QString &one) {
+        return one.compare(stream, Qt::CaseInsensitive) == 0 ||
+               one.startsWith(stream + QLatin1Char('.'), Qt::CaseInsensitive);
+      });
+  if (!there)
+    list << stream;
+  f->streams = list.join(QLatin1Char(','));
+  f->mode = ayzek::Mode::Live;
+  say(EarlyWarningWidgetText::tr(
+          "%1 is in the live streams. It needs coordinates in the station "
+          "table, and a replay reads files of its own.")
+          .arg(stream));
+  return true;
 }
 
 EarlyWarningInstall EarlyWarningService::installation() const {

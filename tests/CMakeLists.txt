@@ -92,6 +92,10 @@ skg_test(tst_waveform_steps tst_waveform_steps.cpp)
 target_link_libraries(tst_waveform_steps PRIVATE skg_core skg_studyui skg_mod_study skg_mod_tdvms skg_mod_features Qt6::Widgets)
 skg_test(tst_mapcatalog tst_mapcatalog.cpp)
 target_link_libraries(tst_mapcatalog PRIVATE skg_core skg_studyui skg_mod_map skg_mod_analysis skg_mod_indicators Qt6::Widgets)
+# The shelf of added catalogs and the Density maps step's selection.
+skg_test(tst_catalog_shelf tst_catalog_shelf.cpp)
+skg_test(tst_density_step tst_density_step.cpp)
+target_link_libraries(tst_density_step PRIVATE skg_core skg_studyui skg_mod_density Qt6::Widgets)
 # stage 2: the machine-learning steps, the comparison in two parts, and a
 # step's request to the Runs page.
 skg_test(tst_ml_steps tst_ml_steps.cpp)
