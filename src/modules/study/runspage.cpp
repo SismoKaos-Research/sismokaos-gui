@@ -999,6 +999,8 @@ RunsPage::RunsPage(AppContext &ctx, QWidget *parent)
   card->setObjectName(QStringLiteral("card"));
   recipeTitle_ = new QLabel(card);
   recipeTitle_->setObjectName(QStringLiteral("cardTitle"));
+  // A recipe's name and tool can be long: the title wraps.
+  recipeTitle_->setWordWrap(true);
   recipeTable_ = new QTableWidget(card);
   recipeTable_->setObjectName(QStringLiteral("recipeTable"));
   recipeTable_->setColumnCount(3);

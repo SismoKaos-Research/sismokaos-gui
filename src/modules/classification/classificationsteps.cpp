@@ -45,6 +45,7 @@
 #include "core/stepstrip.h"
 #include "core/theme.h"
 #include "core/ui.h"
+#include "core/wrapcheckbox.h"
 #include "modules/classification/experimentspane.h"
 #include "modules/study/comparepage.h"
 #include "sfc/experiments.h"
@@ -1042,8 +1043,9 @@ ModelsStep::ModelsStep(MlFields *c, QWidget *parent) : MlStep(c, parent) {
   clipValue_ = new QDoubleSpinBox(prepCard_);
   clipValue_->setRange(0.1, 1000);
   clipValue_->setValue(5);
-  balanced_ = new QCheckBox(prepCard_);
-  saveModels_ = new QCheckBox(prepCard_);
+  // Long options: they wrap rather than widen the page.
+  balanced_ = new WrapCheckBox(prepCard_);
+  saveModels_ = new WrapCheckBox(prepCard_);
   QFormLayout *form = formOn(prepCard_->body());
   scalerLabel_ = new QLabel(prepCard_);
   form->addRow(scalerLabel_, scaler_);
@@ -1219,7 +1221,7 @@ TuningStep::TuningStep(MlFields *c, QWidget *parent) : MlStep(c, parent) {
   runName_ = new QLineEdit(tuningCard_);
   selectBy_ = new QComboBox(tuningCard_);
   selectBy_->addItems({"f1_macro", "accuracy"});
-  cv_ = new QCheckBox(tuningCard_);
+  cv_ = new WrapCheckBox(tuningCard_);
   cvFolds_ = new QSpinBox(tuningCard_);
   cvFolds_->setRange(2, 20);
   cvFolds_->setValue(5);
@@ -1232,8 +1234,8 @@ TuningStep::TuningStep(MlFields *c, QWidget *parent) : MlStep(c, parent) {
   annEpochs_->setRange(1, 10000);
   annPatience_ = new QSpinBox(tuningCard_);
   annPatience_->setRange(1, 1000);
-  annBalance_ = new QCheckBox(tuningCard_);
-  quick_ = new QCheckBox(tuningCard_);
+  annBalance_ = new WrapCheckBox(tuningCard_);
+  quick_ = new WrapCheckBox(tuningCard_);
   quick_->setObjectName(QStringLiteral("quick"));
   steps_ = new QListWidget(tuningCard_);
   steps_->setObjectName(QStringLiteral("runSteps"));

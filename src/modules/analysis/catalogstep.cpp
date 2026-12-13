@@ -418,6 +418,9 @@ CatalogStep::CatalogStep(AppContext ctx, QWidget *parent)
     tiles->addWidget(tile, 1);
   }
   tileValue_[0]->setObjectName(QStringLiteral("summaryCount"));
+  // The period ("2000-01-01 – 2026-08-12") goes on two lines in a narrow
+  // tile rather than widen the page.
+  tileValue_[2]->setWordWrap(true);
   coverage_ = new QFrame(resultsCard_);
   coverage_->setObjectName(QStringLiteral("warnNote"));
   coverage_->setAttribute(Qt::WA_StyledBackground, true);

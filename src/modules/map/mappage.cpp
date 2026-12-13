@@ -219,22 +219,27 @@ MapPage::MapPage(AppContext ctx, QWidget *parent)
   clear_ = new QPushButton(mapCard_);
   fit_ = new QPushButton(mapCard_);
   fit_->setObjectName(QStringLiteral("mapFit"));
-  // The tools, then the layers and the view; the second group goes under
-  // the first when the window is narrow.
+  // The tools, then the layers, then the view; a group goes under the one
+  // before when the window is narrow (or the font wide), so the five chips
+  // and the view's controls together never set the page's width.
   auto *bar = new QWidget(mapCard_);
   auto *bl = new FlowLayout(bar, 16, 8);
   bl->addWidget(tools);
-  auto *rest = new QWidget(bar);
-  auto *rl = new QHBoxLayout(rest);
-  rl->setContentsMargins(0, 0, 0, 0);
-  rl->setSpacing(8);
+  auto *layers = new QWidget(bar);
+  auto *ll = new QHBoxLayout(layers);
+  ll->setContentsMargins(0, 0, 0, 0);
+  ll->setSpacing(8);
   for (QWidget *w : {static_cast<QWidget *>(quakeChip_),
                      static_cast<QWidget *>(stationChip_),
                      static_cast<QWidget *>(faultChip_),
                      static_cast<QWidget *>(countryChip_),
                      static_cast<QWidget *>(provinceChip_)})
-    rl->addWidget(w);
-  rl->addSpacing(8);
+    ll->addWidget(w);
+  bl->addWidget(layers);
+  auto *rest = new QWidget(bar);
+  auto *rl = new QHBoxLayout(rest);
+  rl->setContentsMargins(0, 0, 0, 0);
+  rl->setSpacing(8);
   rl->addWidget(minMagLabel_);
   rl->addWidget(minMag_);
   rl->addWidget(clear_);

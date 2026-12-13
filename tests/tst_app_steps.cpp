@@ -38,6 +38,7 @@
 #include "study/runs.h"
 #include "study/store.h"
 #include "tools/toolregistry.h"
+#include "widestpath.h"
 
 static void initResources() { Q_INIT_RESOURCE(data); }
 
@@ -76,37 +77,6 @@ QStringList idsOf(const QList<StepInfo> &steps) {
   return out;
 }
 
-// Where a widget's minimum width comes from: the chain of its widest
-// children, each with its class, name and minimum width.
-QString widestPath(const QWidget *w) {
-  QStringList chain;
-  while (w) {
-    const int least = std::max(w->minimumSizeHint().width(), w->minimumWidth());
-    chain << QStringLiteral("%1#%2 %3")
-                 .arg(QLatin1String(w->metaObject()->className()),
-                      w->objectName())
-                 .arg(least);
-    const QWidget *widest = nullptr;
-    int most = -1;
-    QList<QWidget *> children =
-        w->findChildren<QWidget *>(Qt::FindDirectChildrenOnly);
-    if (const auto *scroll = qobject_cast<const QScrollArea *>(w))
-      children = {scroll->widget()};
-    for (const QWidget *c : std::as_const(children)) {
-      if (!c)
-        continue;
-      if (c->isWindow())
-        continue;
-      const int m = std::max(c->minimumSizeHint().width(), c->minimumWidth());
-      if (m > most) {
-        most = m;
-        widest = c;
-      }
-    }
-    w = widest && most > 200 ? widest : nullptr;
-  }
-  return chain.join(QStringLiteral(" > "));
-}
 
 QStringList titlesOf(const QList<StepInfo> &steps) {
   QStringList out;
@@ -362,10 +332,11 @@ void TstAppSteps::theWindowFitsTheSmallestScreen() {
       QCoreApplication::processEvents();
       if (window_->width() > screen.width() ||
           window_->height() > screen.height())
-        tooBig << QStringLiteral("%1 (%2): %3 × %4")
+        tooBig << QStringLiteral("%1 (%2): %3 × %4 (%5)")
                       .arg(id, language)
                       .arg(window_->width())
-                      .arg(window_->height());
+                      .arg(window_->height())
+                      .arg(widestPath(window_.get()));
       // A step may scroll down, but nothing is cut off at the right: its
       // scroll area (app/grouppage.cpp) has nothing to scroll across.
       GroupPage *page = window_->page(window_->currentPage());
@@ -376,11 +347,17 @@ void TstAppSteps::theWindowFitsTheSmallestScreen() {
           stack ? qobject_cast<const QScrollArea *>(stack->currentWidget())
                 : nullptr;
       QVERIFY(scroll);
+      // A step shown for the first time may still be filling itself (the
+      // Data step reads its lists once the event loop turns): the width
+      // that counts is the one it settles at.
+      for (int i = 0; i < 30 && scroll->horizontalScrollBar()->maximum() > 0;
+           ++i)
+        QTest::qWait(10);
       if (const int over = scroll->horizontalScrollBar()->maximum(); over > 0)
         tooBig << QStringLiteral("%1 (%2) is %3 px too wide (%4)")
                       .arg(id, language)
                       .arg(over)
-                      .arg(widestPath(page->step(page->current()).widget));
+                      .arg(widestPath(scroll->widget()));
     }
     QVERIFY2(tooBig.isEmpty(), qPrintable(tooBig.join(QStringLiteral("; "))));
   }

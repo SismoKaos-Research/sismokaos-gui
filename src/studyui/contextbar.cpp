@@ -8,6 +8,7 @@
 #include <QStyle>
 #include <QVBoxLayout>
 
+#include "core/elidedlabel.h"
 #include "core/ui.h"
 #include "study/activecase.h"
 #include "study/store.h"
@@ -48,12 +49,14 @@ ContextBar::ContextBar(study::StudyStore *store, study::ActiveCase *active,
   case_->setObjectName(QStringLiteral("contextCase"));
   case_->setMinimumWidth(200);
   case_->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-  time_ = new QLabel;
+  // The texts give way (ElidedLabel): the bar is over every step of its
+  // group, so its width would be the least width of all of them.
+  time_ = new ElidedLabel;
   time_->setObjectName(QStringLiteral("contextValue"));
   station_ = new QComboBox;
   station_->setObjectName(QStringLiteral("contextStation"));
   station_->setMinimumWidth(110);
-  noStation_ = new QLabel;
+  noStation_ = new ElidedLabel;
   noStation_->setObjectName(QStringLiteral("contextValue"));
   status_ = new QLabel;
   status_->setObjectName(QStringLiteral("contextStatus"));

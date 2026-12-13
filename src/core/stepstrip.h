@@ -28,6 +28,8 @@ class QPushButton;
 
 namespace skg {
 
+class FlowLayout;
+
 class StepStrip : public QFrame {
   Q_OBJECT
 public:
@@ -54,7 +56,7 @@ private:
   QLabel *caption_;
   QLabel *title_;
   QLabel *hint_;
-  QHBoxLayout *actions_;
+  FlowLayout *actions_;
   QString ownCaption_;
 };
 

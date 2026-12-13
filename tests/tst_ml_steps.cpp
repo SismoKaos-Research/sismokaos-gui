@@ -43,6 +43,7 @@
 #include "study/store.h"
 #include "studyui/contextbar.h"
 #include "tools/toolregistry.h"
+#include "widestpath.h"
 
 using namespace skg;
 using namespace skg::study;
@@ -584,11 +585,15 @@ void TstMlSteps::everyStepFitsTheSmallestWindow() {
   for (const auto &[id, w] : pages) {
     w->setParent(nullptr);
     ui::polishPage(w); // as the window does
-    const QSize least = w->minimumSizeHint().expandedTo(w->minimumSize());    if (least.width() > room.width() || least.height() > room.height())
-      tooBig << QStringLiteral("%1 needs %2 × %3")
+    const QSize least = w->minimumSizeHint().expandedTo(w->minimumSize());
+    qInfo().noquote() << id << "needs" << least.width() << "×"
+                      << least.height() << ":" << widestPath(w);
+    if (least.width() > room.width() || least.height() > room.height())
+      tooBig << QStringLiteral("%1 needs %2 × %3 (%4)")
                     .arg(id)
                     .arg(least.width())
-                    .arg(least.height());
+                    .arg(least.height())
+                    .arg(widestPath(w));
     w->resize(room);
     w->show();
     QVERIFY(QTest::qWaitForWindowExposed(w));

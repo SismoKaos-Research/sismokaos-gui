@@ -1,6 +1,7 @@
 #include "modules/earlywarning/earlywarningmodule.h"
 
 #include "core/ui.h"
+#include "core/wrapcheckbox.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -173,7 +174,11 @@ EarlyWarningWidget::EarlyWarningWidget(AppContext ctx, QWidget *parent)
   runLayout->addLayout(columns, 1);
 
   replayBox_ = new QGroupBox(runPage);
+  // In the three forms a field goes under its label when the two do not
+  // fit side by side (a narrow window, a wider font, a longer translation):
+  // the boxes stand side by side and must not widen the page.
   auto *replayForm = new QFormLayout(replayBox_);
+  replayForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
   files_ = new QListWidget(replayBox_);
   files_->setSelectionMode(QAbstractItemView::ExtendedSelection);
   auto *fileButtons = new QHBoxLayout;
@@ -205,6 +210,7 @@ EarlyWarningWidget::EarlyWarningWidget(AppContext ctx, QWidget *parent)
 
   liveBox_ = new QGroupBox(runPage);
   auto *liveForm = new QFormLayout(liveBox_);
+  liveForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
   serverLabel_ = new QLabel(liveBox_);
   server_ = new QLineEdit(liveBox_);
   server_->setPlaceholderText(QStringLiteral("geofon.gfz.de:18000"));
@@ -229,6 +235,7 @@ EarlyWarningWidget::EarlyWarningWidget(AppContext ctx, QWidget *parent)
 
   commonBox_ = new QGroupBox(runPage);
   auto *commonForm = new QFormLayout(commonBox_);
+  commonForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
   detectorLabel_ = new QLabel(commonBox_);
   detector_ = new QComboBox(commonBox_);
   for (int i = 0; i < 4; ++i)
@@ -259,10 +266,11 @@ EarlyWarningWidget::EarlyWarningWidget(AppContext ctx, QWidget *parent)
   for (int i = 0; i < 3; ++i)
     locate_->addItem(QString(), i);
   commonForm->addRow(locateLabel_, locate_);
-  assess_ = new QCheckBox(commonBox_);
-  scores_ = new QCheckBox(commonBox_);
-  verbose_ = new QCheckBox(commonBox_);
-  noMagnitude_ = new QCheckBox(commonBox_);
+  // Long options: they wrap rather than widen the page.
+  assess_ = new WrapCheckBox(commonBox_);
+  scores_ = new WrapCheckBox(commonBox_);
+  verbose_ = new WrapCheckBox(commonBox_);
+  noMagnitude_ = new WrapCheckBox(commonBox_);
   commonForm->addRow(assess_);
   commonForm->addRow(scores_);
   commonForm->addRow(noMagnitude_);

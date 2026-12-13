@@ -162,6 +162,15 @@ void setLook(QAbstractButton *button, Look look) {
 }
 
 QString caps(const QString &text) {
+  // QLocale::toUpper() follows the language only in a Qt built with ICU
+  // (Linux); the Windows and macOS builds answer "ISTASYON" for Turkish. The
+  // one letter that differs is done here: i becomes İ (U+0130); ı (U+0131)
+  // becomes I by the ordinary rule.
+  if (I18n::uiLanguage().startsWith(QLatin1String("tr"))) {
+    QString t = text;
+    t.replace(QLatin1Char('i'), QChar(0x0130));
+    return t.toUpper();
+  }
   return QLocale(I18n::uiLanguage()).toUpper(text);
 }
 

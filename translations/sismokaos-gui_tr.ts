@@ -705,22 +705,22 @@
 <context>
     <name>skg::AyzekEventsModel</name>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="125"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="126"/>
         <source>Kind</source>
         <translation>Tür</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="127"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="128"/>
         <source>Alarm</source>
         <translation>Alarm</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="129"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="130"/>
         <source>Time (UTC)</source>
         <translation>Zaman (UTC)</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="131"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="132"/>
         <source>Message</source>
         <translation>İleti</translation>
     </message>
@@ -2910,32 +2910,32 @@ Sayfanın üstünden bir katalog ve bir istasyon seçin.</translation>
 <context>
     <name>skg::CatalogStep</name>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="509"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="512"/>
         <source>Choose the earthquake catalog</source>
         <translation>Deprem kataloğunu seç</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="510"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="513"/>
         <source>Catalogs (*.csv *.csv.gz);;All files (*)</source>
         <translation>Kataloglar (*.csv *.csv.gz);;Tüm dosyalar (*)</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="543"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="546"/>
         <source>GeoJSON (*.geojson *.json);;All files (*)</source>
         <translation>GeoJSON (*.geojson *.json);;Tüm dosyalar (*)</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1054"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1057"/>
         <source>Following the study: its catalog %1, times %2.</source>
         <translation>Çalışmaya göre: kataloğu %1, zamanlar %2.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1057"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1060"/>
         <source>in UTC</source>
         <translation>UTC olarak</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1058"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1061"/>
         <source>UTC%1%2</source>
         <translation>UTC%1%2</translation>
     </message>
@@ -2945,621 +2945,621 @@ Sayfanın üstünden bir katalog ve bir istasyon seçin.</translation>
         <translation>Fay GeoJSON dosyasını seçin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1228"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1231"/>
         <source>Opens the Indicators step with this catalog and this selection of its events (zone or area, start date, homogenised magnitudes, declustering).</source>
         <translation>Göstergeler adımını bu katalog ve olaylarının bu seçimiyle açar (bölge ya da alan, başlangıç tarihi, homojenleştirilmiş büyüklükler, artçıların ayıklanması).</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1231"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1234"/>
         <source>The indicators need a catalog file with the small earthquakes; the built-in list holds only those of M 5 and more. Choose a file, or the study&apos;s catalog.</source>
         <translation>Göstergeler küçük depremleri de içeren bir katalog dosyasına gerek duyar; yerleşik liste yalnızca M 5 ve üzerini içerir. Bir dosya ya da çalışmanın kataloğunu seçin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="530"/>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="754"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="533"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="757"/>
         <source>Add a downloaded catalog</source>
         <translation>İndirilmiş bir katalog ekle</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="531"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="534"/>
         <source>Catalogs (*.csv *.csv.gz *.txt);;All files (*)</source>
         <translation>Kataloglar (*.csv *.csv.gz *.txt);;Tüm dosyalar (*)</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1050"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1053"/>
         <source>This study names no catalog of its own: its cases come from the built-in list, which is read here. The indicators need a dense catalog: download one, or use a file of your own.</source>
         <translation>Bu çalışmanın kendi kataloğu yok: vakaları yerleşik listeden gelir ve burada o okunur. Göstergeler yoğun bir katalog ister: bir katalog indirin ya da kendi dosyanızı kullanın.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="729"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="732"/>
         <source>%1 · %n event(s) · %2 – %3</source>
         <translation>
             <numerusform>%1 · %n olay · %2 – %3</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1119"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1122"/>
         <source>Folder for the downloaded catalog</source>
         <translation>İndirilen kataloğun klasörü</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1131"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1134"/>
         <source>⚠ Without a study the download needs a folder.</source>
         <translation>⚠ Çalışma yokken indirme için bir klasör gerekir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="744"/>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="824"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="747"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="827"/>
         <source>%1 could not be added: %2</source>
         <translation>%1 eklenemedi: %2</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="832"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="835"/>
         <source>%1 → %2: %3 new, %4 already there (%5 – %6). The catalog now holds %n event(s), %7 – %8.</source>
         <translation>
             <numerusform>%1 → %2: %3 yeni, %4 zaten vardı (%5 – %6). Katalogda artık %n olay var, %7 – %8.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1166"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1169"/>
         <source>Downloading the catalog; progress is in the Jobs panel.</source>
         <translation>Katalog indiriliyor; ilerleme İşler panelinde.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="843"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="846"/>
         <source>%n row(s) marked Sm (suspected quarry blasts) were left out.</source>
         <translation>
             <numerusform>Sm (olası taş ocağı patlaması) olarak işaretli %n satır alınmadı.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1168"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1171"/>
         <source>⚠ The download could not start: the request is not complete.</source>
         <translation>⚠ İndirme başlatılamadı: istek eksik.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="848"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="851"/>
         <source>The catalog before it is kept as %1.</source>
         <translation>Katalogun önceki hâli %1 olarak saklandı.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1178"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1181"/>
         <source>Earthquake catalog</source>
         <translation>Deprem kataloğu</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1178"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1181"/>
         <source>AFAD catalog (*.csv *.gz);;All files (*)</source>
         <translation>AFAD kataloğu (*.csv *.gz);;Tüm dosyalar (*)</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1184"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1187"/>
         <source>The study now reads %1.</source>
         <translation>Çalışma artık %1 dosyasını okuyor.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="867"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="870"/>
         <source>Adding %1…</source>
         <translation>%1 ekleniyor…</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="874"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="877"/>
         <source>Add a catalog</source>
         <translation>Katalog ekle</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="876"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="879"/>
         <source>reading and comparing</source>
         <translation>okunuyor ve karşılaştırılıyor</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="892"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="895"/>
         <source>stopped</source>
         <translation>durduruldu</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="922"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="925"/>
         <source>&lt;b&gt;Outside the catalog:&lt;/b&gt; the chosen days reach %1, but %2 holds events from %3 to %4 only. Add a catalog you downloaded for those days with &quot;Add a downloaded catalog…&quot; (Source, on the left), or choose another source.</source>
         <translation>&lt;b&gt;Katalogun dışında:&lt;/b&gt; seçilen günler katalogun %1 uzanıyor, ama %2 yalnızca %3 ile %4 arasındaki olayları içeriyor. O günler için indirdiğiniz bir kataloğu &quot;İndirilmiş bir katalog ekle…&quot; ile ekleyin (soldaki Kaynak bölümünde) ya da başka bir kaynak seçin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="927"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="930"/>
         <source>before and after it</source>
         <translation>öncesine ve sonrasına</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="928"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="931"/>
         <source>before it</source>
         <translation>öncesine</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="929"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="932"/>
         <source>after it</source>
         <translation>sonrasına</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1252"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1255"/>
         <source>&lt;b&gt;Sparse:&lt;/b&gt; the kept events start at about magnitude %1 (%n event(s)). Fine for choosing cases; the indicators and the calibration of the features need the small earthquakes too: download a fuller catalog, or use an AFAD export.</source>
         <translation>
             <numerusform>&lt;b&gt;Seyrek:&lt;/b&gt; tutulan olaylar yaklaşık %1 büyüklüğünden başlıyor (%n olay). Vaka seçmek için yeterli; göstergeler ve özniteliklerin kalibrasyonu küçük depremlere de gerek duyar: daha dolu bir katalog indirin ya da bir AFAD dışa aktarımı kullanın.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1267"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1270"/>
         <source>No catalog yet: choose one on the left.</source>
         <translation>Henüz katalog yok: soldan birini seçin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1268"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1271"/>
         <source>%1 holds no events.</source>
         <translation>%1 hiç olay içermiyor.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1270"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1273"/>
         <source>%1 of the %2 events of %3 · %4</source>
         <translation>%3 kataloğunun %2 olayından %1 tanesi · %4</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1286"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1289"/>
         <source>reading the catalog</source>
         <translation>katalog okunuyor</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1288"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1291"/>
         <source>no catalog</source>
         <translation>katalog yok</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1290"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1293"/>
         <source>%n event(s) kept</source>
         <translation>
             <numerusform>%n olay tutuldu</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1307"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1310"/>
         <source>Save the kept events</source>
         <translation>Tutulan olayları kaydet</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1308"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1311"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1314"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1317"/>
         <source>%n event(s) written to %1.</source>
         <translation>
             <numerusform>%n olay %1 dosyasına yazıldı.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1317"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1320"/>
         <source>Export</source>
         <translation>Dışa aktar</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1352"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1355"/>
         <source>Catalog and area</source>
         <translation>Katalog ve alan</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1353"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1356"/>
         <source>Use the kept events directly in the indicators, or split them into sub-regions first.</source>
         <translation>Tutulan olayları doğrudan göstergelerde kullanın ya da önce alt bölgelere ayırın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1355"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1358"/>
         <source>Use directly → Indicators</source>
         <translation>Doğrudan kullan → Göstergeler</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1356"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1359"/>
         <source>Split into sub-regions</source>
         <translation>Alt bölgelere ayır</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1357"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1360"/>
         <source>Catalog settings</source>
         <translation>Katalog parametreleri</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1358"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1361"/>
         <source>Kept events and preview</source>
         <translation>Tutulan olaylar</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1359"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1362"/>
         <source>Source</source>
         <translation>Kaynak</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1360"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1363"/>
         <source>The study&apos;s catalog</source>
         <translation>Çalışmanın kataloğu</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1361"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1364"/>
         <source>Built-in list</source>
         <translation>Yerleşik liste</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1331"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1334"/>
         <source>None yet. On the Map page, pick provinces or draw a polygon, then press &quot;Use as catalog filter&quot;.</source>
         <translation>Henüz yok. Harita sayfasında il seçin ya da çokgen çizin, sonra &quot;Katalog süzgeci olarak kullan&quot;a basın.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1340"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1343"/>
         <source>%1: %n ring(s)</source>
         <translation>
             <numerusform>%1: %n halka</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1342"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1345"/>
         <source>%n point(s)</source>
         <translation>
             <numerusform>%n nokta</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1344"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1347"/>
         <source>%1–%2° N · %3–%4° E</source>
         <translation>%1–%2° K · %3–%4° D</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1463"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1466"/>
         <source>Your own catalog, read as it is: an AFAD export (CSV or .gz) with Date, Latitude, Longitude, Depth and Magnitude columns, or a Boğaziçi KOERI file (tarih_saat, enlem, boylam, xM, …; its Sm rows, suspected quarry blasts, are left out).</source>
         <translation>Kendi kataloğunuz, olduğu gibi okunur: Date, Latitude, Longitude, Depth ve Magnitude sütunlu bir AFAD dışa aktarımı (CSV ya da .gz) ya da bir Boğaziçi KOERI dosyası (tarih_saat, enlem, boylam, xM, …; olası taş ocağı patlaması olan Sm satırları alınmaz).</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1469"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1472"/>
         <source>The catalogs added with &quot;Add a downloaded catalog…&quot;, kept in the application&apos;s data folder: one for AFAD, one for Boğaziçi KOERI, one for each other kind of file. Their times are UTC.</source>
         <translation>&quot;İndirilmiş bir katalog ekle…&quot; ile eklenen kataloglar, uygulamanın veri klasöründe saklanır: biri AFAD, biri Boğaziçi KOERI için, diğer her dosya türü için de birer tane. Zamanları UTC&apos;dir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1474"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1477"/>
         <source>Adds a catalog file you downloaded (AFAD, Boğaziçi KOERI, or another CSV with time, latitude, longitude and magnitude) to the catalog of its agency: only the events it does not hold yet are added (the same event id nearby, or the same second and place), the catalog before it is kept as a backup, and a line says how many were new. Then the added catalog is read here.</source>
         <translation>İndirdiğiniz bir katalog dosyasını (AFAD, Boğaziçi KOERI ya da zaman, enlem, boylam ve büyüklük sütunlu başka bir CSV) kendi kurumunun kataloğuna ekler: yalnızca katalogda henüz olmayan olaylar eklenir (yakında aynı olay kimliği ya da aynı saniye ve yer), katalogun önceki hâli yedek olarak saklanır ve kaçının yeni olduğu bir satırla söylenir. Sonra eklenen katalog burada okunur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1492"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1495"/>
         <source>Which events of the catalog are kept by place: all, those near the East Anatolian Fault Zone, those near your own fault traces, those within a circle, those inside a rectangle (drawn on the Map page or typed here), or those inside a polygon: provinces picked or a shape drawn on the Map page, a point on its edge included.</source>
         <translation>Kataloğun hangi olaylarının yere göre tutulduğu: hepsi, Doğu Anadolu Fay Zonu yakınındakiler, kendi fay izlerinizin yakınındakiler, bir daire içindekiler, bir dikdörtgenin içindekiler (Harita sayfasında çizilen ya da buraya yazılan) ya da bir çokgenin içindekiler: Harita sayfasında seçilen iller ya da çizilen bir şekil; kenarındaki nokta da dahil.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1513"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1516"/>
         <source>Opens the Map page with this polygon, to pick other provinces or draw another shape.</source>
         <translation>Başka iller seçmek ya da başka bir şekil çizmek için Harita sayfasını bu çokgenle açar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1372"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1375"/>
         <source>Download from a service</source>
         <translation>Bir servisten indir</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1374"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1377"/>
         <source>The earthquakes of a period and an area from an FDSN event service (USGS, or another by its address), written as a file every step reads.</source>
         <translation>Bir dönemin ve bir alanın depremleri, bir FDSN olay servisinden (USGS ya da adresiyle verilen bir başkası) alınır ve her adımın okuduğu bir dosya olarak yazılır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1377"/>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1378"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1380"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1381"/>
         <source>Download a catalog…</source>
         <translation>Katalog indir…</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1379"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1382"/>
         <source>Use my own file…</source>
         <translation>Kendi dosyamı kullan…</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1380"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1383"/>
         <source>Download a fuller catalog…</source>
         <translation>Daha dolu bir katalog indir…</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1382"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1385"/>
         <source>Asks an FDSN event service for the earthquakes of a period and an area. With a study open the file goes into the study folder and becomes the study&apos;s catalog; without one it goes into a folder you choose and is read here. AFAD&apos;s own service returns only the latest 1000 earthquakes: for a dense AFAD catalog, export the period from its website and use the file.</source>
         <translation>Bir FDSN olay servisinden bir dönemin ve bir alanın depremlerini ister. Bir çalışma açıkken dosya çalışma klasörüne gider ve çalışmanın kataloğu olur; çalışma yokken seçtiğiniz klasöre gider ve burada okunur. AFAD&apos;ın kendi servisi yalnızca son 1000 depremi verir: yoğun bir AFAD kataloğu için dönemi web sitesinden dışa aktarın ve dosyayı kullanın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1391"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1394"/>
         <source>Makes a catalog file of your own (an AFAD export as CSV, plain or .gz) the study&apos;s catalog: cases are picked from it and every analysis reads its events from it.</source>
         <translation>Kendi katalog dosyanızı (CSV olarak AFAD dışa aktarımı, düz ya da .gz) çalışmanın kataloğu yapar: vakalar ondan seçilir ve her analiz olaylarını ondan okur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1396"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1399"/>
         <source>M ≥ %1 · since %2. Enough to choose cases, sparse for the indicators.</source>
         <translation>M ≥ %1 · %2 yılından beri. Vaka seçmek için yeterli, göstergeler için seyrek.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1408"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1411"/>
         <source>Times</source>
         <translation>Zamanlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1409"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1412"/>
         <source>Start date</source>
         <translation>Başlangıç tarihi</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1410"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1413"/>
         <source>End date</source>
         <translation>Bitiş tarihi</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1411"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1414"/>
         <source>Smallest magnitude</source>
         <translation>En küçük büyüklük</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1412"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1415"/>
         <source>Largest depth (km)</source>
         <translation>En büyük derinlik (km)</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1413"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1416"/>
         <source>Events</source>
         <translation>Olaylar</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1414"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1417"/>
         <source>Fault GeoJSON</source>
         <translation>Fay GeoJSON</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1415"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1418"/>
         <source>Strands</source>
         <translation>Kollar</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1416"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1419"/>
         <source>Buffer (km)</source>
         <translation>Tampon (km)</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1417"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1420"/>
         <source>Centre lat, lon, radius (km)</source>
         <translation>Merkez enlem, boylam, yarıçap (km)</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1418"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1421"/>
         <source>Area (lat, lon)</source>
         <translation>Alan (enlem, boylam)</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="777"/>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1420"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="780"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1423"/>
         <source>times in UTC</source>
         <translation>zamanlar UTC</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="757"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="760"/>
         <source>%1 is added to one catalog per agency; events the catalog already holds are not added twice. A file of another agency in the wrong catalog, or times in the wrong zone, would list the same earthquakes twice.</source>
         <translation>%1, her kurum için tutulan tek kataloğa eklenir; katalogda zaten bulunan olaylar ikinci kez eklenmez. Başka bir kurumun dosyası yanlış kataloğa eklenirse ya da zamanlar yanlış saat diliminde okunursa aynı depremler iki kez listelenir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="770"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="773"/>
         <source>A catalog of its own (%1)</source>
         <translation>Kendi kataloğu (%1)</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="774"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="777"/>
         <source>Add to</source>
         <translation>Eklenecek katalog</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="778"/>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1421"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="781"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1424"/>
         <source>times in Turkey time (UTC+3)</source>
         <translation>zamanlar Türkiye saati (UTC+3)</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="781"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="784"/>
         <source>The file&apos;s times</source>
         <translation>Dosyadaki zamanlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="786"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="789"/>
         <source>Add</source>
         <translation>Ekle</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1422"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1425"/>
         <source>from the first event</source>
         <translation>ilk olaydan</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1423"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1426"/>
         <source>to the last event</source>
         <translation>son olaya kadar</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1424"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1427"/>
         <source>every magnitude</source>
         <translation>her büyüklük</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1425"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1428"/>
         <source>every depth</source>
         <translation>her derinlik</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1426"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1429"/>
         <source>Whole catalog</source>
         <translation>Tüm katalog</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1427"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1430"/>
         <source>Near the East Anatolian Fault Zone</source>
         <translation>Doğu Anadolu Fay Zonu yakınında</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1428"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1431"/>
         <source>Near a fault trace (GeoJSON file)</source>
         <translation>Bir fay hattı yakınında (GeoJSON dosyası)</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1429"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1432"/>
         <source>Within a circle</source>
         <translation>Bir daire içinde</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1430"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1433"/>
         <source>Within an area drawn on the map</source>
         <translation>Haritada çizilen bir alan içinde</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1434"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1437"/>
         <source>LineString features; &quot;strand&quot; optional</source>
         <translation>LineString öğeleri; &quot;strand&quot; isteğe bağlı</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1435"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1438"/>
         <source>comma-separated, empty = all</source>
         <translation>virgülle ayrılmış, boş = hepsi</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1436"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1439"/>
         <source>N ≥ </source>
         <translation>K ≥ </translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1437"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1440"/>
         <source>N ≤ </source>
         <translation>K ≤ </translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1438"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1441"/>
         <source>E ≥ </source>
         <translation>D ≥ </translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1439"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1442"/>
         <source>E ≤ </source>
         <translation>D ≤ </translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1440"/>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1441"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1443"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1444"/>
         <source>Change on the map →</source>
         <translation>Haritada değiştir →</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1443"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1446"/>
         <source>Drop the aftershocks (Gardner-Knopoff mainshocks only)</source>
         <translation>Artçıları ayıkla (yalnızca Gardner-Knopoff ana şoklar)</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1445"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1448"/>
         <source>Homogenise the magnitudes</source>
         <translation>Büyüklükleri homojenleştir</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1446"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1449"/>
         <source>Apply</source>
         <translation>Uygula</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1447"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1450"/>
         <source>Show on the map</source>
         <translation>Haritada göster</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1448"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1451"/>
         <source>Save as CSV…</source>
         <translation>CSV olarak kaydet…</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1449"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1452"/>
         <source>Kept events</source>
         <translation>Tutulan olaylar</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1450"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1453"/>
         <source>Mc estimate</source>
         <translation>Mc kestirimi</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1451"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1454"/>
         <source>Date range</source>
         <translation>Tarih aralığı</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1454"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1457"/>
         <source>No events kept yet.
 Choose a catalog on the left and apply the selection.</source>
         <translation>Henüz tutulan olay yok.
 Soldan bir katalog seçin ve seçimi uygulayın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1457"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1460"/>
         <source>The earthquake catalog the open study names.</source>
         <translation>Açık çalışmanın belirttiği deprem kataloğu.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1459"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1462"/>
         <source>The list of earthquakes of M 5 and more around Türkiye since 1990 that comes with the application. Enough to choose cases; far too sparse for the indicators.</source>
         <translation>Uygulamayla gelen, 1990&apos;dan bu yana Türkiye ve çevresindeki M 5 ve üzeri depremlerin listesi. Vaka seçmek için yeterli; göstergeler için fazlasıyla seyrek.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1481"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1484"/>
         <source>Whether the times in the catalog file are UTC or Turkey time (UTC+3). AFAD exports are UTC.</source>
         <translation>Katalog dosyasındaki zamanların UTC mi yoksa Türkiye saati mi (UTC+3) olduğu. AFAD dışa aktarımları UTC&apos;dir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1483"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1486"/>
         <source>Drops the events before this day. At the first event: none dropped.</source>
         <translation>Bu günden önceki olayları dışarıda bırakır. İlk olayda: hiçbiri bırakılmaz.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1485"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1488"/>
         <source>Drops the events after this day. At the first possible day: none dropped.</source>
         <translation>Bu günden sonraki olayları dışarıda bırakır. Mümkün olan ilk günde: hiçbiri bırakılmaz.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1487"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1490"/>
         <source>Drops the events below this magnitude. 0 keeps every magnitude.</source>
         <translation>Bu büyüklüğün altındaki olayları dışarıda bırakır. 0 her büyüklüğü tutar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1489"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1492"/>
         <source>Drops the events deeper than this, in km. 0 keeps every depth.</source>
         <translation>Bundan derin olayları dışarıda bırakır, km. 0 her derinliği tutar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1499"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1502"/>
         <source>Your own fault traces: a GeoJSON FeatureCollection of LineString features.</source>
         <translation>Kendi fay izleriniz: LineString öğelerinden oluşan bir GeoJSON FeatureCollection.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1501"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1504"/>
         <source>Uses only the named strands of the fault traces, separated by commas. Empty uses all.</source>
         <translation>Fay izlerinin yalnızca adı verilen kollarını kullanır, virgülle ayrılmış. Boşsa hepsi kullanılır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1503"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1506"/>
         <source>Events within this distance of the fault traces are kept, in km.</source>
         <translation>Fay izlerine bu uzaklık içindeki olaylar tutulur, km.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1506"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1509"/>
         <source>The circle&apos;s centre in degrees and its radius in km.</source>
         <translation>Dairenin merkezi derece, yarıçapı km olarak.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1508"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1511"/>
         <source>The rectangle&apos;s southern and northern latitude and its western and eastern longitude, in degrees.</source>
         <translation>Dikdörtgenin güney ve kuzey enlemi ile batı ve doğu boylamı, derece olarak.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1511"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1514"/>
         <source>Opens the Map page with this rectangle, to draw another one.</source>
         <translation>Başka bir dikdörtgen çizmek için Harita sayfasını bu dikdörtgenle açar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1516"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1519"/>
         <source>Keeps only the Gardner-Knopoff mainshocks and single events, i.e. removes aftershock and foreshock sequences.</source>
         <translation>Yalnızca Gardner-Knopoff ana şoklarını ve tekil olayları tutar, yani artçı ve öncü dizilerini çıkarır.</translation>
     </message>
@@ -3569,73 +3569,73 @@ Soldan bir katalog seçin ve seçimi uygulayın.</translation>
         <translation>Henüz çokgen yok: Harita sayfasında bir çokgen çizin ya da il seçin ve katalog süzgeci olarak kullanın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1519"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1522"/>
         <source>Converts AFAD magnitudes before 2013-11-20 onto the 2014-2019 ML/Mw practice, as the Indicators do.</source>
         <translation>2013-11-20 öncesi AFAD büyüklüklerini, Göstergelerin yaptığı gibi, 2014-2019 ML/Mw uygulamasına dönüştürür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1522"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1525"/>
         <source>Keeps the events the settings above describe and shows them on the right.</source>
         <translation>Yukarıdaki ayarların tarif ettiği olayları tutar ve sağda gösterir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1525"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1528"/>
         <source>Opens the Map page, with the area when one is chosen.</source>
         <translation>Harita sayfasını açar; seçilmiş bir alan varsa onunla.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1527"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1530"/>
         <source>Saves the kept events as a CSV in the AFAD export&apos;s layout, which every tool of the application reads.</source>
         <translation>Tutulan olayları, uygulamanın her aracının okuduğu AFAD dışa aktarım düzeninde bir CSV olarak kaydeder.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1530"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1533"/>
         <source>Opens the Sub-regions step, which splits the kept events into seismic regions.</source>
         <translation>Tutulan olayları sismik bölgelere ayıran Alt bölgeler adımını açar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1362"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1365"/>
         <source>A catalog file (AFAD or KOERI)</source>
         <translation>Katalog dosyası (AFAD ya da KOERI)</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1363"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1366"/>
         <source>Added catalogs</source>
         <translation>Eklenen kataloglar</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1366"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1369"/>
         <source>Downloaded catalogs added here, one per agency; a later download adds only the events that are new.</source>
         <translation>Buraya eklenen indirilmiş kataloglar, her kurum için bir tane; sonraki bir indirme yalnızca yeni olayları ekler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1368"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1371"/>
         <source>None yet. Add a catalog you downloaded (AFAD, Boğaziçi KOERI); it is kept here for every later analysis.</source>
         <translation>Henüz yok. İndirdiğiniz bir kataloğu (AFAD, Boğaziçi KOERI) ekleyin; sonraki bütün analizler için burada saklanır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1370"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1373"/>
         <source>Add a downloaded catalog…</source>
         <translation>İndirilmiş bir katalog ekle…</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1400"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1403"/>
         <source>Read as it is: an AFAD export (Date, Latitude, Longitude, Magnitude) or a KOERI file, CSV or .csv.gz.</source>
         <translation>Olduğu gibi okunur: bir AFAD dışa aktarımı (Date, Latitude, Longitude, Magnitude) ya da bir KOERI dosyası, CSV ya da .csv.gz.</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1403"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1406"/>
         <source>AFAD or KOERI catalog, CSV or .gz</source>
         <translation>AFAD ya da KOERI kataloğu, CSV ya da .gz</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1341"/>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1419"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1344"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1422"/>
         <source>Polygon</source>
         <translation>Çokgen</translation>
     </message>
     <message>
-        <location filename="../src/modules/analysis/catalogstep.cpp" line="1431"/>
+        <location filename="../src/modules/analysis/catalogstep.cpp" line="1434"/>
         <source>Within a polygon</source>
         <translation>Bir çokgen içinde</translation>
     </message>
@@ -3884,15 +3884,15 @@ Soldan bir katalog seçin ve seçimi uygulayın.</translation>
 <context>
     <name>skg::ComparePage</name>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1478"/>
-        <location filename="../src/modules/study/comparepage.cpp" line="1545"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1479"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1546"/>
         <source>No study is open.
 A study is a folder that holds the cases, the recipes and every result. Start or open one with the buttons above.</source>
         <translation>Açık çalışma yok.
 Çalışma; vakaları, tarifleri ve bütün sonuçları tutan bir klasördür. Yukarıdaki düğmelerle bir çalışma başlatın ya da açın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="743"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="744"/>
         <source>Written: %1 · &lt;a href=&quot;%2&quot;&gt;Open file&lt;/a&gt; · &lt;a href=&quot;%3&quot;&gt;Open folder&lt;/a&gt;</source>
         <translation>Yazıldı: %1 · &lt;a href=&quot;%2&quot;&gt;Dosyayı aç&lt;/a&gt; · &lt;a href=&quot;%3&quot;&gt;Klasörü aç&lt;/a&gt;</translation>
     </message>
@@ -3900,57 +3900,57 @@ A study is a folder that holds the cases, the recipes and every result. Start or
 <context>
     <name>skg::CompareScores</name>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="880"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="881"/>
         <source>Scores</source>
         <translation>Skorlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="881"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="882"/>
         <source>Scores of</source>
         <translation>Skorlar:</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="883"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="884"/>
         <source>Test days. The model is the one that did best on the validation days; the baseline is the best of logistic regression and the SVMs, chosen the same way.</source>
         <translation>Test günleri. Model, doğrulama günlerinde en iyi sonucu verendir; temel ise lojistik regresyon ve SVM&apos;lerin aynı yolla seçilen en iyisidir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="886"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="887"/>
         <source>Export table…</source>
         <translation>Tabloyu dışa aktar…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="887"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="888"/>
         <source>Copy table</source>
         <translation>Tabloyu kopyala</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="889"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="890"/>
         <source>Copies the score table as it is shown, with a heading line and tabs between the columns, ready to paste into a spreadsheet. Numbers are written with a decimal point.</source>
         <translation>Skor tablosunu göründüğü gibi, bir başlık satırı ve sütunlar arasında sekmelerle kopyalar; bir hesap tablosuna yapıştırmaya hazırdır. Sayılar ondalık noktayla yazılır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="892"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="893"/>
         <source>◔  reading the results…</source>
         <translation>◔  sonuçlar okunuyor…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="894"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="895"/>
         <source>The classification recipe whose scores are listed: one row per case and station, with the baseline beside the best model.</source>
         <translation>Skorları listelenen sınıflandırma tarifi: her vaka ve istasyon için bir satır; en iyi modelin yanında temel model.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="898"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="899"/>
         <source>Writes the score rows as shown to a CSV file, by default in the study&apos;s exports folder.</source>
         <translation>Skor satırlarını göründüğü gibi bir CSV dosyasına yazar; varsayılan yer çalışmanın exports klasörüdür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="901"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="902"/>
         <source>Click a heading to sort; double-click a row to open its run folder. With the keyboard: Left and Right choose the sort column, Space turns the order, Up and Down choose a row, Enter opens it.</source>
         <translation>Sıralamak için bir başlığa tıklayın; koşu klasörünü açmak için bir satıra çift tıklayın. Klavyeyle: Sol ve Sağ sıralama sütununu seçer, Boşluk sırayı çevirir, Yukarı ve Aşağı satır seçer, Enter açar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="905"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="906"/>
         <source>Opens the page where what is missing is done.</source>
         <translation>Eksik olanın yapıldığı sayfayı açar.</translation>
     </message>
@@ -3994,24 +3994,24 @@ A study is a folder that holds the cases, the recipes and every result. Start or
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/comparepage.cpp" line="964"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="965"/>
         <source>Copied: %n row(s) of the score table, ready to paste.</source>
         <translation>
             <numerusform>Kopyalandı: skor tablosunun %n satırı, yapıştırmaya hazır.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="975"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="976"/>
         <source>Export the score table</source>
         <translation>Skor tablosunu dışa aktar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="975"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="976"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="981"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="982"/>
         <source>Export</source>
         <translation>Dışa aktar</translation>
     </message>
@@ -4019,134 +4019,134 @@ A study is a folder that holds the cases, the recipes and every result. Start or
 <context>
     <name>skg::CompareSeries</name>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1212"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1213"/>
         <source>Comparison: one recipe across every case</source>
         <translation>Karşılaştırma: bir tarif bütün vakalarda</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1213"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1214"/>
         <source>Each case is placed on the days before its own event, so the curves can be read side by side.</source>
         <translation>Her vaka kendi olayından önceki günlere yerleştirilir; böylece eğriler yan yana okunabilir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1216"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1217"/>
         <source>Scores: results and comparison →</source>
         <translation>Skorlar: sonuçlar ve karşılaştırma →</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1217"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1218"/>
         <source>◔  reading the results…</source>
         <translation>◔  sonuçlar okunuyor…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1218"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1219"/>
         <source>Read again</source>
         <translation>Yeniden oku</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1220"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1221"/>
         <source>Reads the runs from the disk again. Offered when a finished run could not be read (its files may have been open elsewhere, or still being written).</source>
         <translation>Koşuları diskten yeniden okur. Biten bir koşu okunamadığında önerilir (dosyaları başka yerde açık ya da hâlâ yazılıyor olabilir).</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1224"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1225"/>
         <source>Point at the plot to read each series&apos; value on a day: a guide follows the pointer to the nearest day with a value. With the plot selected (Tab, or a click), Left and Right move the guide point by point and Escape removes it. A click on a name in the legend hides that series or shows it again.</source>
         <translation>Her serinin bir gündeki değerini okumak için imleci çizimin üzerine getirin: bir kılavuz çizgi imleci değeri olan en yakın güne dek izler. Çizim seçiliyken (Tab ya da bir tıklama) Sol ve Sağ kılavuzu nokta nokta taşır, Escape kaldırır. Açıklamadaki bir ada tıklamak o seriyi gizler ya da yeniden gösterir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1229"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1230"/>
         <source>Series of</source>
         <translation>Seri:</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1230"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1231"/>
         <source>column</source>
         <translation>sütun</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1231"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1232"/>
         <source>Aligned by days before each case&apos;s event</source>
         <translation>Her vakanın olayından önceki güne göre hizalı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1232"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1233"/>
         <source>Export figure…</source>
         <translation>Şekli dışa aktar…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1233"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1234"/>
         <source>Series</source>
         <translation>Seriler</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1234"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1235"/>
         <source>Where</source>
         <translation>Nerede</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1235"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1236"/>
         <source>Fitted per case</source>
         <translation>Vakaya göre uydurulan</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1237"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1238"/>
         <source>Shows or hides the map of the cases. Each case has the colour of its curve and its row; a reference date is a hollow diamond.</source>
         <translation>Vakaların haritasını gösterir ya da gizler. Her vaka, eğrisinin ve satırının rengindedir; referans tarih içi boş bir eşkenar dörtgendir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1239"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1240"/>
         <source>marker size: magnitude · ◇ reference date</source>
         <translation>işaret boyutu: büyüklük · ◇ referans tarih</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1240"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1241"/>
         <source>The cases of the study appear here.</source>
         <translation>Çalışmanın vakaları burada görünür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1241"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1242"/>
         <source>What each case fitted for itself in this recipe; everything else in the recipe is identical.</source>
         <translation>Bu tarifte her vakanın kendisi için uydurdukları; tarifin geri kalanı aynıdır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1244"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1245"/>
         <source>The indicators or features recipe whose values are drawn below, one line per case.</source>
         <translation>Değerleri aşağıda çizilen göstergeler veya öznitelikler tarifi; her vaka bir çizgi.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1247"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1248"/>
         <source>The column that is drawn: an indicator such as the b-value, or a feature (the median of each day). Every case is placed on days before its own event.</source>
         <translation>Çizilen sütun: b-değeri gibi bir gösterge ya da bir öznitelik (her günün ortancası). Her vaka kendi olayından önceki günlere yerleştirilir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1251"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1252"/>
         <source>Which series are drawn when there are more than eight (the figure has eight colours). Untick one to tick another.</source>
         <translation>Sekizden fazla seri olduğunda hangilerinin çizileceği (şeklin sekiz rengi var). Birini işaretlemek için bir başkasının işaretini kaldırın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1254"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1255"/>
         <source>Writes the series figure to a PNG or an SVG file, by default in the study&apos;s exports folder. The file is always on a white background, whatever the theme.</source>
         <translation>Seri şeklini PNG ya da SVG dosyasına yazar; varsayılan yer çalışmanın exports klasörüdür. Tema ne olursa olsun dosya her zaman beyaz zeminlidir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1295"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1296"/>
         <source>Case</source>
         <translation>Vaka</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1297"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1298"/>
         <source>Station</source>
         <translation>İstasyon</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/comparepage.cpp" line="1326"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1327"/>
         <source>⚠  Not drawn (%n run(s)): %1</source>
         <translation>
             <numerusform>⚠  Çizilmedi (%n koşu): %1</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1351"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1352"/>
         <source>Series: %1 of %2</source>
         <translation>Seriler: %1 / %2</translation>
     </message>
@@ -4171,17 +4171,17 @@ A study is a folder that holds the cases, the recipes and every result. Start or
         <translation>görüntü yazılamadı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1379"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1380"/>
         <source>Export the figure</source>
         <translation>Şekli dışa aktar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1380"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1381"/>
         <source>PNG image (*.png);;SVG drawing (*.svg)</source>
         <translation>PNG görüntüsü (*.png);;SVG çizimi (*.svg)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="1387"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="1388"/>
         <source>Export</source>
         <translation>Dışa aktar</translation>
     </message>
@@ -4735,54 +4735,54 @@ A study is a folder that holds the cases, the recipes and every result. Start or
 <context>
     <name>skg::ContextBar</name>
     <message>
-        <location filename="../src/studyui/contextbar.cpp" line="121"/>
+        <location filename="../src/studyui/contextbar.cpp" line="124"/>
         <source>%1 (reference)</source>
         <translation>%1 (referans)</translation>
     </message>
     <message>
-        <location filename="../src/studyui/contextbar.cpp" line="125"/>
+        <location filename="../src/studyui/contextbar.cpp" line="128"/>
         <source>No cases yet</source>
         <translation>Henüz vaka yok</translation>
     </message>
     <message>
-        <location filename="../src/studyui/contextbar.cpp" line="139"/>
+        <location filename="../src/studyui/contextbar.cpp" line="142"/>
         <source>none ticked</source>
         <translation>işaretli yok</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/studyui/contextbar.cpp" line="141"/>
+        <location filename="../src/studyui/contextbar.cpp" line="144"/>
         <source>%1 UTC · %n day(s) before</source>
         <translation>
             <numerusform>%1 UTC · %n gün öncesi</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/studyui/contextbar.cpp" line="155"/>
+        <location filename="../src/studyui/contextbar.cpp" line="158"/>
         <source>Active case</source>
         <translation>Aktif vaka</translation>
     </message>
     <message>
-        <location filename="../src/studyui/contextbar.cpp" line="156"/>
+        <location filename="../src/studyui/contextbar.cpp" line="159"/>
         <source>Time · span</source>
         <translation>Zaman · süre</translation>
     </message>
     <message>
-        <location filename="../src/studyui/contextbar.cpp" line="157"/>
+        <location filename="../src/studyui/contextbar.cpp" line="160"/>
         <source>Station</source>
         <translation>İstasyon</translation>
     </message>
     <message>
-        <location filename="../src/studyui/contextbar.cpp" line="158"/>
+        <location filename="../src/studyui/contextbar.cpp" line="161"/>
         <source>Status</source>
         <translation>Durum</translation>
     </message>
     <message>
-        <location filename="../src/studyui/contextbar.cpp" line="159"/>
+        <location filename="../src/studyui/contextbar.cpp" line="162"/>
         <source>The case the steps of this page work on. Choosing another here chooses it on every page.</source>
         <translation>Bu sayfanın adımlarının üzerinde çalıştığı vaka. Burada başkasını seçmek onu her sayfada seçer.</translation>
     </message>
     <message>
-        <location filename="../src/studyui/contextbar.cpp" line="161"/>
+        <location filename="../src/studyui/contextbar.cpp" line="164"/>
         <source>The station of that case the steps work on.</source>
         <translation>Adımların üzerinde çalıştığı, o vakanın istasyonu.</translation>
     </message>
@@ -5075,369 +5075,369 @@ A study is a folder that holds the cases, the recipes and every result. Start or
 <context>
     <name>skg::DatasetStep</name>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="378"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="379"/>
         <source>Band</source>
         <translation>Bant</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="410"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="411"/>
         <source>Project folder</source>
         <translation>Proje klasörü</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="411"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="412"/>
         <source>Labelled windows</source>
         <translation>Etiketli pencereler</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="412"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="413"/>
         <source>Station</source>
         <translation>İstasyon</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="413"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="414"/>
         <source>Event name</source>
         <translation>Deprem adı</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="414"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="415"/>
         <source>Event time (UTC)</source>
         <translation>Deprem zamanı (UTC)</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="444"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="445"/>
         <source>Merge labels into classes</source>
         <translation>Etiketleri sınıflara birleştir</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="445"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="446"/>
         <source>Months per class</source>
         <translation>Sınıf başına aylar</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="502"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="503"/>
         <source>Train share of days</source>
         <translation>Eğitim gün payı</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="503"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="504"/>
         <source>Validation share of days</source>
         <translation>Doğrulama gün payı</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="504"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="505"/>
         <source>Test (the rest)</source>
         <translation>Test (kalan)</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="567"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="568"/>
         <source>Project folder (project.toml lives here)</source>
         <translation>Proje klasörü (project.toml burada)</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="582"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="583"/>
         <source>Labelled windows or a feature table</source>
         <translation>Etiketli pencereler ya da bir öznitelik tablosu</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="583"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="584"/>
         <source>sfc feature tables (*_features_labeled.csv);;fx feature tables (*.npy *.csv);;All files (*)</source>
         <translation>sfc öznitelik tabloları (*_features_labeled.csv);;fx öznitelik tabloları (*.npy *.csv);;Tüm dosyalar (*)</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="697"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="698"/>
         <source>%1 of %2 ticked</source>
         <translation>%2 tanesinden %1 işaretli</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="720"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="721"/>
         <source>class table row %1: label, first day, last day and days must be numbers</source>
         <translation>sınıf tablosu satır %1: etiket, ilk gün, son gün ve gün sayısı sayı olmalı</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="737"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="738"/>
         <source>merge: one class per label of the class table (%1 numbers)</source>
         <translation>birleştirme: sınıf tablosunun her etiketi için bir sınıf (%1 sayı)</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="764"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="765"/>
         <source>choose at least one feature column</source>
         <translation>en az bir öznitelik sütunu seçin</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="784"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="785"/>
         <source>every band</source>
         <translation>her bant</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="806"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="807"/>
         <source>Case-stations · %n without features</source>
         <translation>
             <numerusform>Vaka-istasyon · %n tanesinde öznitelik yok</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="808"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="809"/>
         <source>Case-stations with feature tables</source>
         <translation>Öznitelik tablosu olan vaka-istasyonlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="812"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="813"/>
         <source>The feature tables of the features recipe &quot;%1&quot; (revision %2), one for each case and station; the active case&apos;s station is read here.</source>
         <translation>&quot;%1&quot; öznitelik tarifinin (sürüm %2) öznitelik tabloları, her vaka ve istasyon için bir tane; burada aktif vakanın istasyonu okunur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="817"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="818"/>
         <source>The study has no features recipe yet: add one on Home&apos;s Runs tab, run it, and its tables are read here.</source>
         <translation>Çalışmanın henüz öznitelik tarifi yok: Ana Sayfa&apos;nın Koşular sekmesinde bir tane ekleyip çalıştırın; tabloları burada okunur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="821"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="822"/>
         <source>Table: %1</source>
         <translation>Tablo: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="843"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="844"/>
         <source>Days · per class %1</source>
         <translation>Gün · sınıf başına %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="844"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="845"/>
         <source>Days planned · per class %1</source>
         <translation>Planlanan gün · sınıf başına %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="847"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="848"/>
         <source>Windows · about %1 a day</source>
         <translation>Pencere · günde yaklaşık %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="849"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="850"/>
         <source>Windows</source>
         <translation>Pencereler</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="850"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="851"/>
         <source>Features</source>
         <translation>Öznitelikler</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="853"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="854"/>
         <source>The class balance is known once the windows are read.</source>
         <translation>Sınıf dengesi pencereler okununca belli olur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="859"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="860"/>
         <source>class %1: %2</source>
         <translation>sınıf %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="861"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="862"/>
         <source>Balanced class weights are on.</source>
         <translation>Dengeli sınıf ağırlıkları açık.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="862"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="863"/>
         <source>Balanced class weights are off (Models).</source>
         <translation>Dengeli sınıf ağırlıkları kapalı (Modeller).</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="864"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="865"/>
         <source>The classes are about the same size (%1). %2</source>
         <translation>Sınıflar aşağı yukarı aynı büyüklükte (%1). %2</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="867"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="868"/>
         <source>⚠ The classes differ in size: the largest has %1 times the windows of the smallest (%2). %3</source>
         <translation>⚠ Sınıfların büyüklükleri farklı: en büyüğünde en küçüğün %1 katı pencere var (%2). %3</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="880"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="881"/>
         <source>class %1: %2 / %3 / %4</source>
         <translation>sınıf %1: %2 / %3 / %4</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="887"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="888"/>
         <source>Days in training / validation / test, from the windows read: %1. Per station %2 / %3 / %4 days.</source>
         <translation>Okunan pencerelere göre eğitim / doğrulama / test günleri: %1. İstasyon başına %2 / %3 / %4 gün.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="889"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="890"/>
         <source>Days in training / validation / test, as the class table plans them: %1. Per station %2 / %3 / %4 days.</source>
         <translation>Sınıf tablosunun planladığı eğitim / doğrulama / test günleri: %1. İstasyon başına %2 / %3 / %4 gün.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="896"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="897"/>
         <source>A day&apos;s windows always stay in one set: days are never split, and windows are not shuffled across the sets. Which days go to which set is drawn within each label with the random seed (Tuning), the same shares from every label.</source>
         <translation>Bir günün pencereleri her zaman tek bir kümede kalır: günler hiç bölünmez, pencereler kümeler arasında karıştırılmaz. Hangi günün hangi kümeye gideceği her etiketin içinde rastgele tohumla (Ayarlama) çekilir; her etiketten aynı paylarla.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="901"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="902"/>
         <source>⚠ Training and validation take every day: no test day is left. Lower one of the shares.</source>
         <translation>⚠ Eğitim ve doğrulama bütün günleri alıyor: test günü kalmıyor. Paylardan birini düşürün.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="910"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="911"/>
         <source>Dataset and classes</source>
         <translation>Veri seti ve sınıflar</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="911"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="912"/>
         <source>Choose what the models learn from and the classes; training, validation and test are split by day.</source>
         <translation>Modellerin neyden öğreneceğini ve sınıfları seçin; eğitim, doğrulama ve test güne göre bölünür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="913"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="914"/>
         <source>Data source</source>
         <translation>Veri kaynağı</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="914"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="915"/>
         <source>Classes (days before the event)</source>
         <translation>Sınıflar (olaydan önceki günler)</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="915"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="916"/>
         <source>Feature columns</source>
         <translation>Öznitelik sütunları</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="916"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="917"/>
         <source>The dataset</source>
         <translation>Veri seti</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="917"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="918"/>
         <source>Split by day</source>
         <translation>Günlere göre bölme</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="919"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="920"/>
         <source>Label</source>
         <translation>Etiket</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="919"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="920"/>
         <source>First day</source>
         <translation>İlk gün</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="919"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="920"/>
         <source>Last day</source>
         <translation>Son gün</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="919"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="920"/>
         <source>Step</source>
         <translation>Adım</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="919"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="920"/>
         <source>Days</source>
         <translation>Gün</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="920"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="921"/>
         <source>Add label</source>
         <translation>Etiket ekle</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="921"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="922"/>
         <source>Remove label</source>
         <translation>Etiketi kaldır</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="923"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="924"/>
         <source>class per label, e.g. 0,1,1,2; empty = no merging</source>
         <translation>etiket başına sınıf, örn. 0,1,1,2; boş = birleştirme yok</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="925"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="926"/>
         <source>e.g. 1: 10 11 12 1 2 3; empty = all months</source>
         <translation>örn. 1: 10 11 12 1 2 3; boş = tüm aylar</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="927"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="928"/>
         <source>the folder with project.toml; results/ is written under it</source>
         <translation>project.toml’un bulunduğu klasör; results/ altına yazılır</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="928"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="929"/>
         <source>&lt;STATION&gt;_N_features_labeled.csv from sfc, or an fx feature table (.npy/.csv)</source>
         <translation>sfc’den &lt;İSTASYON&gt;_N_features_labeled.csv ya da bir fx öznitelik tablosu (.npy/.csv)</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="931"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="932"/>
         <source>The folder that holds project.toml. Results are written under results/&lt;station&gt;/&lt;event&gt;/ inside it. A new folder starts from the defaults.</source>
         <translation>project.toml dosyasının bulunduğu klasör. Sonuçlar bunun içinde results/&lt;istasyon&gt;/&lt;olay&gt;/ altına yazılır. Yeni bir klasör varsayılanlarla başlar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="935"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="936"/>
         <source>The table of windows to classify: sfc&apos;s labelled CSV, or a feature table from the Features page, which is then labelled by the class table.</source>
         <translation>Sınıflandırılacak pencerelerin tablosu: sfc&apos;nin etiketli CSV&apos;si ya da Öznitelikler adımlarından bir öznitelik tablosu; bu durumda sınıf tablosuyla etiketlenir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="939"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="940"/>
         <source>Which table of the features run is read: every band&apos;s features together, or one band&apos;s. A recipe saved from here keeps the choice.</source>
         <translation>Öznitelik koşusunun hangi tablosunun okunduğu: her bandın öznitelikleri bir arada ya da tek bir bandınki. Buradan kaydedilen tarif bu seçimi korur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="942"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="943"/>
         <source>The station code. It names the results folder and the labelled table.</source>
         <translation>İstasyon kodu. Sonuç klasörüne ve etiketli tabloya adını verir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="944"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="945"/>
         <source>A short name for the earthquake. It names the results folder.</source>
         <translation>Deprem için kısa bir ad. Sonuç klasörüne adını verir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="947"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="948"/>
         <source>The earthquake&apos;s origin time in UTC. Days are counted back from it, and on the event day only the hours before it are used.</source>
         <translation>Depremin UTC oluş zamanı. Günler bundan geriye doğru sayılır; olay gününde yalnızca bundan önceki saatler kullanılır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="951"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="952"/>
         <source>How the days before the event become classes. Each row is one label: the range of days before the event (first to last), the step (1 = every day, 2 = every second day) and how many days are taken. A planned day without data is replaced by the nearest day that has some.</source>
         <translation>Olaydan önceki günlerin sınıflara nasıl dönüştüğü. Her satır bir etikettir: olaydan önceki gün aralığı (ilk ve son), adım (1 = her gün, 2 = iki günde bir) ve kaç gün alındığı. Verisi olmayan planlı bir günün yerine verisi olan en yakın gün alınır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="957"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="958"/>
         <source>Adds a label row to the class table.</source>
         <translation>Sınıf tablosuna bir etiket satırı ekler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="959"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="960"/>
         <source>Removes the selected label row.</source>
         <translation>Seçili etiket satırını kaldırır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="961"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="962"/>
         <source>Joins labels into fewer classes: one class number per label, in label order. 0,1,1,2 puts labels 1 and 2 into one class. Empty keeps every label a class of its own.</source>
         <translation>Etiketleri daha az sınıfta birleştirir: etiket sırasıyla her etiket için bir sınıf numarası. 0,1,1,2, etiket 1 ile 2&apos;yi tek sınıfa koyar. Boş bırakılırsa her etiket ayrı bir sınıf kalır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="965"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="966"/>
         <source>A seasonal control: restricts a class to windows recorded in the listed calendar months, written as class: months, e.g. 1: 10 11 12 1 2 3. Empty uses all months.</source>
         <translation>Mevsimsel denetim: bir sınıfı, listelenen takvim aylarında kaydedilmiş pencerelerle sınırlar; sınıf: aylar biçiminde yazılır, örn. 1: 10 11 12 1 2 3. Boş bırakılırsa bütün aylar kullanılır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="970"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="971"/>
         <source>The columns of the table given to the models. Tick the ones to use; the list is the source&apos;s numeric columns.</source>
         <translation>Tablonun modellere verilen sütunları. Kullanılacakları işaretleyin; liste, kaynağın sayısal sütunlarıdır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="973"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="974"/>
         <source>Share of each label&apos;s days used to train the models (0 to 1). Whole days go to one set, never single windows.</source>
         <translation>Her etiketin günlerinden modelleri eğitmek için kullanılan pay (0 ile 1 arası). Günler bütün olarak tek bir kümeye gider; pencereler tek tek dağıtılmaz.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="977"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="978"/>
         <source>Share of each label&apos;s days used to choose parameters and compare models. What remains after training and validation is the test set.</source>
         <translation>Her etiketin günlerinden parametreleri seçmek ve modelleri karşılaştırmak için kullanılan pay. Eğitim ve doğrulamadan kalan test kümesidir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="980"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="981"/>
         <source>What is left for the test: the days no model sees until the scores are made.</source>
         <translation>Test için kalan: skorlar hesaplanana kadar hiçbir modelin görmediği günler.</translation>
     </message>
@@ -5944,454 +5944,454 @@ A study is a folder that holds the cases, the recipes and every result. Start or
 <context>
     <name>skg::EarlyWarningWidget</name>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="375"/>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="382"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="383"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="390"/>
         <source>CSV files (*.csv);;All files (*)</source>
         <translation>CSV dosyaları (*.csv);;Tüm dosyalar (*)</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="407"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="415"/>
         <source>ayzek:</source>
         <translation>ayzek:</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="408"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="416"/>
         <source>Choose executable...</source>
         <translation>Çalıştırılabilir dosyayı seç...</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="409"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="417"/>
         <source>Use the shipped copy</source>
         <translation>Uygulamayla gelen kopyayı kullan</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="410"/>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="490"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="418"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="498"/>
         <source>Run</source>
         <translation>Çalıştır</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="411"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="419"/>
         <source>Results</source>
         <translation>Sonuçlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="412"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="420"/>
         <source>Input</source>
         <translation>Giriş</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="413"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="421"/>
         <source>Replay miniSEED files</source>
         <translation>miniSEED dosyalarını yeniden oynat</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="414"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="422"/>
         <source>Live SeedLink stream</source>
         <translation>Canlı SeedLink akışı</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="415"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="423"/>
         <source>Replay</source>
         <translation>Yeniden oynatma</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="416"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="424"/>
         <source>Add files...</source>
         <translation>Dosya ekle...</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="417"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="425"/>
         <source>Remove</source>
         <translation>Kaldır</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="418"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="426"/>
         <source>One miniSEED file per station, HH? channels; the station code is read from the records and its position from the station table.</source>
         <translation>İstasyon başına bir miniSEED dosyası, HH? kanalları; istasyon kodu kayıtlardan, konumu istasyon tablosundan okunur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="421"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="429"/>
         <source>Speed</source>
         <translation>Hız</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="422"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="430"/>
         <source>1 = real time, 10 = ten times faster, 0 = as fast as the machine allows</source>
         <translation>1 = gerçek zaman, 10 = on kat hızlı, 0 = makinenin izin verdiği kadar hızlı</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="424"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="432"/>
         <source>as fast as possible</source>
         <translation>olabildiğince hızlı</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="425"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="433"/>
         <source>Detect from (UTC)</source>
         <translation>Şu andan itibaren algıla (UTC)</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="426"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="434"/>
         <source>No triggers before this time; earlier data still warms up the filters. Empty: from the start.</source>
         <translation>Bu zamandan önce tetikleme yok; önceki veri yine de süzgeçleri ısıtır. Boş: baştan itibaren.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="428"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="436"/>
         <source>Earthquake catalog</source>
         <translation>Deprem kataloğu</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="429"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="437"/>
         <source>An AFAD catalog export (CSV). Each alarm is compared with it; without one, alarms are reported but not scored.</source>
         <translation>Bir AFAD katalog dışa aktarımı (CSV). Her alarm bununla karşılaştırılır; katalog yoksa alarmlar bildirilir ama skorlanmaz.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="433"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="441"/>
         <source>Live</source>
         <translation>Canlı</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="434"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="442"/>
         <source>SeedLink server</source>
         <translation>SeedLink sunucusu</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="435"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="443"/>
         <source>Streams</source>
         <translation>Akışlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="436"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="444"/>
         <source>NET.STA or NET.STA.LOC, comma-separated; every station needs coordinates in the station table</source>
         <translation>AĞ.İST ya da AĞ.İST.KONUM, virgülle ayrılmış; her istasyonun istasyon tablosunda koordinatı olmalı</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="438"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="446"/>
         <source>Archive to</source>
         <translation>Arşivle</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="439"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="447"/>
         <source>Every record received is appended to DIR/STATION.mseed, which replays like any file</source>
         <translation>Alınan her kayıt KLASÖR/İSTASYON.mseed dosyasına eklenir; bu dosya herhangi bir dosya gibi yeniden oynatılır</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="442"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="450"/>
         <source>Duration (s)</source>
         <translation>Süre (s)</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="443"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="451"/>
         <source>until stopped</source>
         <translation>durdurulana kadar</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="444"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="452"/>
         <source>Detection</source>
         <translation>Algılama</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="445"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="453"/>
         <source>Detector</source>
         <translation>Algılayıcı</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="446"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="454"/>
         <source>6 s window detector (3-seed ensemble)</source>
         <translation>6 s pencere algılayıcısı (3 tohumlu topluluk)</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="447"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="455"/>
         <source>Streaming onset transformer</source>
         <translation>Akışlı başlangıç dönüştürücüsü</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="448"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="456"/>
         <source>STA/LTA (reference)</source>
         <translation>STA/LTA (karşılaştırma)</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="449"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="457"/>
         <source>FilterPicker (reference)</source>
         <translation>FilterPicker (karşılaştırma)</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="450"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="458"/>
         <source>Stations to declare</source>
         <translation>İlan için istasyon sayısı</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="451"/>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="456"/>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="458"/>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="460"/>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="462"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="459"/>
         <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="464"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="466"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="468"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="470"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="472"/>
         <source>default</source>
         <translation>varsayılan</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="452"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="460"/>
         <source>Station detections needed to declare an event; ayzek&apos;s default is 2 (3 for the transformer)</source>
         <translation>Bir olayı ilan etmek için gereken istasyon algılaması; ayzek&apos;in varsayılanı 2 (dönüştürücü için 3)</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="455"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="463"/>
         <source>Trigger threshold</source>
         <translation>Tetikleme eşiği</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="457"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="465"/>
         <source>Trigger windows</source>
         <translation>Tetikleme penceresi sayısı</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="459"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="467"/>
         <source>Instant threshold</source>
         <translation>Anlık eşik</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="461"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="469"/>
         <source>Release</source>
         <translation>Bırakma</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="463"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="471"/>
         <source>Location</source>
         <translation>Konumlama</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="465"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="473"/>
         <source>geometry head of the transformer</source>
         <translation>dönüştürücünün geometri başlığı</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="466"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="474"/>
         <source>P and S picks</source>
         <translation>P ve S seçimleri</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="467"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="475"/>
         <source>Assess every alarm from its S-P picks (writes assess.csv in the output folder)</source>
         <translation>Her alarmı S-P seçimlerinden değerlendir (çıktı klasörüne assess.csv yazar)</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="469"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="477"/>
         <source>Write every window&apos;s detector probability (scores/ in the output folder)</source>
         <translation>Her pencerenin algılayıcı olasılığını yaz (çıktı klasöründe scores/)</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="471"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="479"/>
         <source>No magnitude estimate</source>
         <translation>Büyüklük kestirimi yok</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="472"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="480"/>
         <source>Verbose: every station detection, pick and Pd</source>
         <translation>Ayrıntılı: her istasyon algılaması, seçim ve Pd</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="473"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="481"/>
         <source>Output folder</source>
         <translation>Çıktı klasörü</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="474"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="482"/>
         <source>Working directory of the run; the assessment table and the scores go here</source>
         <translation>Koşunun çalışma klasörü; değerlendirme tablosu ve puanlar buraya yazılır</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="477"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="485"/>
         <source>Warning sites</source>
         <translation>Uyarı yerleri</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="478"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="486"/>
         <source>One place per line as NAME,LAT,LON; the S-wave warning time at each is reported</source>
         <translation>Her satıra bir yer, AD,ENLEM,BOYLAM biçiminde; her birinde S dalgası uyarı süresi bildirilir</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="480"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="488"/>
         <source>Station table</source>
         <translation>İstasyon tablosu</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="481"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="489"/>
         <source>code,lat,lon[,...] in place of the shipped table (TU and KO stations), for another network</source>
         <translation>Başka bir ağ için, uygulamayla gelen tablonun (TU ve KO istasyonları) yerine kod,enlem,boylam[,...]</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="485"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="493"/>
         <source>Models folder</source>
         <translation>Model klasörü</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="486"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="494"/>
         <source>Weights directory; empty uses the shipped models</source>
         <translation>Ağırlık klasörü; boş bırakılırsa uygulamayla gelen modeller kullanılır</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="488"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="496"/>
         <source>Extra options</source>
         <translation>Ek seçenekler</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="489"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="497"/>
         <source>Any other ayzek option, as on the command line</source>
         <translation>Komut satırındaki gibi, başka herhangi bir ayzek seçeneği</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="492"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="500"/>
         <source>The run log appears here.</source>
         <translation>Koşu günlüğü burada görünür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="493"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="501"/>
         <source>Stop</source>
         <translation>Durdur</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="494"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="502"/>
         <source>Open output folder</source>
         <translation>Çıktı klasörünü aç</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="496"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="504"/>
         <source>ayzek is a separate program, GPL-3.0-or-later, by H. Oğuz Bolat, Sibel Çimen, Bülent Bolat and Tülay Yıldırım (Yıldız Technical University), shipped beside this application with its source (third_party/ayzek) and models. Please cite it: &lt;a href=&quot;https://doi.org/10.5281/zenodo.23672495&quot;&gt;doi:10.5281/zenodo.23672495&lt;/a&gt;; &lt;a href=&quot;https://github.com/hogib/ayzek&quot;&gt;github.com/hogib/ayzek&lt;/a&gt;.</source>
         <translation>ayzek ayrı bir programdır, GPL-3.0-or-later lisanslıdır; H. Oğuz Bolat, Sibel Çimen, Bülent Bolat ve Tülay Yıldırım (Yıldız Teknik Üniversitesi) tarafından yazılmıştır ve kaynak kodu (third_party/ayzek) ile modelleriyle birlikte bu uygulamanın yanında dağıtılır. Lütfen atıf verin: &lt;a href=&quot;https://doi.org/10.5281/zenodo.23672495&quot;&gt;doi:10.5281/zenodo.23672495&lt;/a&gt;; &lt;a href=&quot;https://github.com/hogib/ayzek&quot;&gt;github.com/hogib/ayzek&lt;/a&gt;.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="505"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="513"/>
         <source>No run yet.</source>
         <translation>Henüz koşu yok.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="508"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="516"/>
         <source>Runs another copy of ayzek instead of the one shipped with the application.</source>
         <translation>Uygulamayla gelen kopya yerine başka bir ayzek kopyasını çalıştırır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="511"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="519"/>
         <source>Forgets the chosen executable and goes back to the shipped copy.</source>
         <translation>Seçilen çalıştırılabilir dosyayı unutur ve uygulamayla gelen kopyaya döner.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="514"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="522"/>
         <source>Where the waveforms come from: recorded miniSEED files played back, or a live stream from a SeedLink server (not available in the Windows build of ayzek).</source>
         <translation>Dalga formlarının nereden geldiği: yeniden oynatılan kayıtlı miniSEED dosyaları ya da bir SeedLink sunucusundan canlı akış (ayzek&apos;in Windows derlemesinde yoktur).</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="518"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="526"/>
         <source>Adds miniSEED files to replay, one per station.</source>
         <translation>Yeniden oynatılacak miniSEED dosyalarını ekler; istasyon başına bir dosya.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="520"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="528"/>
         <source>Takes the selected files off the list.</source>
         <translation>Seçili dosyaları listeden çıkarır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="521"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="529"/>
         <source>The SeedLink server to read from, as HOST:PORT.</source>
         <translation>Okunacak SeedLink sunucusu, HOST:PORT biçiminde.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="523"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="531"/>
         <source>Stops the live input after this many seconds. 0 runs until you press Stop.</source>
         <translation>Canlı girişi bu kadar saniye sonra durdurur. 0, Durdur&apos;a basana kadar çalışır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="526"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="534"/>
         <source>What decides at each station that an earthquake has started: the 6 s window detector (ayzek&apos;s default), the streaming onset transformer, or the classic STA/LTA and FilterPicker methods as references.</source>
         <translation>Her istasyonda bir depremin başladığına neyin karar verdiği: 6 s pencere algılayıcısı (ayzek&apos;in varsayılanı), akış halinde çalışan başlangıç dönüştürücüsü (transformer) ya da başvuru olarak klasik STA/LTA ve FilterPicker yöntemleri.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="531"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="539"/>
         <source>A station triggers when the detector&apos;s probability reaches this value in a run of consecutive windows (see Trigger windows). ayzek&apos;s default is 0.8. Lower triggers sooner and more often falsely.</source>
         <translation>Algılayıcının olasılığı art arda gelen pencerelerde bu değere ulaştığında istasyon tetiklenir (bkz. Tetikleme penceresi sayısı). ayzek&apos;in varsayılanı 0,8&apos;dir. Düşürülürse daha erken ve daha sık yanlış tetikler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="536"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="544"/>
         <source>How many consecutive windows must reach the trigger threshold. ayzek&apos;s default is 8, which adds 3.5 s to a trigger; fewer is faster and less certain.</source>
         <translation>Kaç ardışık pencerenin tetikleme eşiğine ulaşması gerektiği. ayzek&apos;in varsayılanı 8&apos;dir; bu, tetiklemeye 3,5 s ekler. Azı daha hızlı ve daha az kesindir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="540"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="548"/>
         <source>A station also triggers on a single window at or above this probability. ayzek&apos;s default is 0.9; a value above 1 turns this off.</source>
         <translation>İstasyon, olasılığı bu değerde veya üstünde olan tek bir pencereyle de tetiklenir. ayzek&apos;in varsayılanı 0,9&apos;dur; 1&apos;den büyük bir değer bunu kapatır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="544"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="552"/>
         <source>After a trigger, the station can trigger again once two windows have fallen below this probability. ayzek&apos;s default is 0.3.</source>
         <translation>Bir tetiklemeden sonra istasyon, iki pencere bu olasılığın altına düştüğünde yeniden tetiklenebilir. ayzek&apos;in varsayılanı 0,3&apos;tür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="548"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="556"/>
         <source>How the event is located: from the transformer&apos;s geometry head as soon as it triggers, or from P and S picks. &quot;default&quot; leaves the choice to ayzek.</source>
         <translation>Olayın konumunun nasıl bulunduğu: tetiklenir tetiklenmez dönüştürücünün geometri başlığından ya da P ve S okumalarından. &quot;varsayılan&quot; seçimi ayzek&apos;e bırakır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="552"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="560"/>
         <source>Judges every alarm from the S-P times picked at its stations and writes the verdicts to assess.csv in the output folder.</source>
         <translation>Her alarmı istasyonlarında okunan S-P sürelerinden değerlendirir ve sonuçları çıktı klasöründeki assess.csv dosyasına yazar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="556"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="564"/>
         <source>Writes the detector&apos;s probability for every window of every station into scores/ in the output folder, for looking at afterwards.</source>
         <translation>Algılayıcının her istasyonun her penceresi için verdiği olasılığı, sonradan bakmak üzere çıktı klasöründeki scores/ altına yazar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="559"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="567"/>
         <source>Prints every station detection, pick and peak displacement (Pd) value, not only the alarms.</source>
         <translation>Yalnızca alarmları değil, her istasyon algılamasını, okumasını ve en büyük yer değiştirme (Pd) değerini yazdırır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="562"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="570"/>
         <source>Skips the magnitude estimate from the peak P displacement.</source>
         <translation>En büyük P yer değiştirmesinden büyüklük kestirimini atlar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="565"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="573"/>
         <source>Starts ayzek with these settings as a job. Its output appears on the Results tab.</source>
         <translation>ayzek&apos;i bu ayarlarla bir iş olarak başlatır. Çıktısı Sonuçlar sekmesinde görünür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="567"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="575"/>
         <source>Stops ayzek.</source>
         <translation>ayzek&apos;i durdurur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="569"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="577"/>
         <source>Opens the run&apos;s working directory in the file manager.</source>
         <translation>Koşunun çalışma dizinini dosya yöneticisinde açar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="583"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="591"/>
         <source>ayzek was not found beside the application or on the PATH; choose its executable</source>
         <translation>ayzek uygulamanın yanında ya da PATH üzerinde bulunamadı; çalıştırılabilir dosyasını seçin</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="592"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="600"/>
         <source>models: %1</source>
         <translation>modeller: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="595"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="603"/>
         <source>no models/ beside it; set the models folder below</source>
         <translation>yanında models/ yok; aşağıda model klasörünü belirtin</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="602"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="610"/>
         <source>ayzek executable</source>
         <translation>ayzek çalıştırılabilir dosyası</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="611"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="619"/>
         <source>miniSEED files, one per station</source>
         <translation>miniSEED dosyaları, istasyon başına bir tane</translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="613"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="621"/>
         <source>miniSEED (*.mseed *.msd *.seed);;All files (*)</source>
         <translation>miniSEED (*.mseed *.msd *.seed);;Tüm dosyalar (*)</translation>
     </message>
@@ -6423,7 +6423,7 @@ A study is a folder that holds the cases, the recipes and every result. Start or
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="721"/>
+        <location filename="../src/modules/earlywarning/earlywarningmodule.cpp" line="729"/>
         <source>Running...</source>
         <translation>Çalışıyor...</translation>
     </message>
@@ -10107,420 +10107,420 @@ Bir iş, içinde bulunduğu adımın sonunda durur. Çoğu adım saniyeler için
         <translation>Haritanın kataloğunu oku</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/map/mappage.cpp" line="708"/>
+        <location filename="../src/modules/map/mappage.cpp" line="713"/>
         <source>%n earthquake(s)</source>
         <translation>
             <numerusform>%n deprem</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/map/mappage.cpp" line="709"/>
+        <location filename="../src/modules/map/mappage.cpp" line="714"/>
         <source>%n station(s) shown</source>
         <translation>
             <numerusform>%n istasyon gösteriliyor</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="842"/>
+        <location filename="../src/modules/map/mappage.cpp" line="847"/>
         <source>(%1)</source>
         <translation>(%1)</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="858"/>
+        <location filename="../src/modules/map/mappage.cpp" line="863"/>
         <source>M %1</source>
         <translation>M %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="863"/>
+        <location filename="../src/modules/map/mappage.cpp" line="868"/>
         <source>(no place name)</source>
         <translation>(yer adı yok)</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="867"/>
+        <location filename="../src/modules/map/mappage.cpp" line="872"/>
         <source>%1 UTC · %2 km · operating stations within 100 km: %3</source>
         <translation>%1 UTC · %2 km · 100 km içinde çalışan istasyonlar: %3</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="879"/>
-        <location filename="../src/modules/map/mappage.cpp" line="880"/>
+        <location filename="../src/modules/map/mappage.cpp" line="884"/>
+        <location filename="../src/modules/map/mappage.cpp" line="885"/>
         <source>Remove from the selection</source>
         <translation>Seçimden çıkar</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="908"/>
-        <location filename="../src/modules/map/mappage.cpp" line="1006"/>
+        <location filename="../src/modules/map/mappage.cpp" line="913"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1011"/>
         <source>Rectangle</source>
         <translation>Dikdörtgen</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="911"/>
+        <location filename="../src/modules/map/mappage.cpp" line="916"/>
         <source>Circle: %1 km around %2° N, %3° E</source>
         <translation>Daire: %2° K, %3° D çevresinde %1 km</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/map/mappage.cpp" line="919"/>
+        <location filename="../src/modules/map/mappage.cpp" line="924"/>
         <source>Polygon of %n vertices</source>
         <translation>
             <numerusform>%n köşeli çokgen</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="923"/>
+        <location filename="../src/modules/map/mappage.cpp" line="928"/>
         <source>Provinces (%1): %2</source>
         <translation>İller (%1): %2</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="929"/>
+        <location filename="../src/modules/map/mappage.cpp" line="934"/>
         <source>%1–%2° N</source>
         <translation>%1–%2° K</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="931"/>
+        <location filename="../src/modules/map/mappage.cpp" line="936"/>
         <source>%1–%2° E</source>
         <translation>%1–%2° D</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="960"/>
+        <location filename="../src/modules/map/mappage.cpp" line="965"/>
         <source>The %1 largest of %2 are listed. </source>
         <translation>%2 depremin en büyük %1 tanesi listeleniyor. </translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="962"/>
+        <location filename="../src/modules/map/mappage.cpp" line="967"/>
         <source>The list holds the earthquakes the time bar shows that pass the magnitude filter.</source>
         <translation>Liste, zaman çubuğunun gösterdiği aralıktaki ve M filtresini geçen depremlerdir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="977"/>
+        <location filename="../src/modules/map/mappage.cpp" line="982"/>
         <source>Add as cases</source>
         <translation>Vaka olarak ekle</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="978"/>
+        <location filename="../src/modules/map/mappage.cpp" line="983"/>
         <source>Cases belong to a study. Make a new study (or open one) first; then pick the earthquakes again and add them.</source>
         <translation>Vakalar bir çalışmaya aittir. Önce yeni bir çalışma oluşturun (ya da birini açın); sonra depremleri yeniden seçip ekleyin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="982"/>
+        <location filename="../src/modules/map/mappage.cpp" line="987"/>
         <source>New study…</source>
         <translation>Yeni çalışma…</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1002"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1007"/>
         <source>Earthquakes and stations</source>
         <translation>Depremler ve istasyonlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1003"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1008"/>
         <source>Reading the study&apos;s catalog…</source>
         <translation>Çalışmanın kataloğu okunuyor…</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1004"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1009"/>
         <source>Catalog: %1</source>
         <translation>Katalog: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1005"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1010"/>
         <source>Pick one by one</source>
         <translation>Tek tek seç</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1043"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1048"/>
         <source>No area yet. Choose a tool above the map: drag a rectangle, drag a circle from its centre, click the corners of a polygon, or click provinces. The area becomes a bound on the catalog in the Catalog step, the Indicators and the Density maps.</source>
         <translation>Henüz alan yok. Haritanın üstünden bir araç seçin: dikdörtgen sürükleyin, merkezinden daire sürükleyin, bir çokgenin köşelerine tıklayın ya da illere tıklayın. Alan, Katalog adımında, Göstergelerde ve Haritalandırmada kataloğa sınır olur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1083"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1088"/>
         <source>A click on an earthquake adds it to the selection below, or takes it out again; a click on a station shows what is known about it. Drag to move the map, turn the wheel to zoom.</source>
         <translation>Bir depreme tıklamak onu aşağıdaki seçime ekler ya da yeniden çıkarır; bir istasyona tıklamak onun hakkında bilinenleri gösterir. Haritayı kaydırmak için sürükleyin, yakınlaştırmak için tekerleği çevirin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1091"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1096"/>
         <source>Press at the centre and drag out the radius (shown in km while you drag). The right button moves the map meanwhile.</source>
         <translation>Merkeze basın ve yarıçapı sürükleyin (sürüklerken km olarak gösterilir). Bu sırada sağ düğme haritayı taşır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1095"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1100"/>
         <source>Click to add corners; a double click, or a click on the first corner, closes the polygon. Backspace or &quot;Undo vertex&quot; takes the last corner back, Esc drops the polygon. Drag to move the map.</source>
         <translation>Köşe eklemek için tıklayın; çift tıklama ya da ilk köşeye tıklama çokgeni kapatır. Backspace ya da &quot;Köşeyi geri al&quot; son köşeyi geri alır, Esc çokgeni bırakır. Haritayı taşımak için sürükleyin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1100"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1105"/>
         <source>Click a province to add it to the area, click it again to take it out; several can be picked and the area is their union. Drag to move the map.</source>
         <translation>Bir ili alana eklemek için tıklayın, çıkarmak için yeniden tıklayın; birden çok il seçilebilir ve alan bunların birleşimidir. Haritayı taşımak için sürükleyin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1104"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1109"/>
         <source>Takes the polygon&apos;s last corner back (Backspace).</source>
         <translation>Çokgenin son köşesini geri alır (Backspace).</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1113"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1118"/>
         <source>Shows or hides the outlines of Turkey&apos;s 81 provinces (Natural Earth); their names appear once the map is zoomed in to about %1 km across.</source>
         <translation>Türkiye&apos;nin 81 ilinin sınırlarını (Natural Earth) gösterir ya da gizler; adları harita yaklaşık %1 km genişliğe yakınlaşınca görünür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1120"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1125"/>
         <source>Takes every earthquake out of the selection and removes the area.</source>
         <translation>Bütün depremleri seçimden çıkarır ve alanı kaldırır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1135"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1140"/>
         <source>Opens the Catalog step with this area (rectangle, circle, polygon or provinces): only the catalog&apos;s earthquakes inside it are kept.</source>
         <translation>Katalog adımını bu alanla (dikdörtgen, daire, çokgen ya da iller) açar: kataloğun yalnızca içindeki depremleri tutulur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1007"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1012"/>
         <source>Circle</source>
         <translation>Daire</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1008"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1013"/>
         <source>Polygon</source>
         <translation>Çokgen</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1009"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1014"/>
         <source>Province</source>
         <translation>İl</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1010"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1015"/>
         <source>Undo vertex</source>
         <translation>Köşeyi geri al</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1011"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1016"/>
         <source>● Earthquakes</source>
         <translation>● Depremler</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1012"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1017"/>
         <source>▲ Stations</source>
         <translation>▲ İstasyonlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="594"/>
+        <location filename="../src/modules/map/mappage.cpp" line="599"/>
         <source>― Faults</source>
         <translation>― Faylar</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="594"/>
+        <location filename="../src/modules/map/mappage.cpp" line="599"/>
         <source>― Faults (MTA)</source>
         <translation>― Faylar (MTA)</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="596"/>
+        <location filename="../src/modules/map/mappage.cpp" line="601"/>
         <source>Shows or hides the faults of the MTA Active Fault Map (2013), read from the file chosen in the Settings: drawn by activity, named under the pointer, described on a click.</source>
         <translation>Ayarlar&apos;da seçilen dosyadan okunan MTA Diri Fay Haritası (2013) faylarını gösterir ya da gizler: aktiviteye göre çizilir, imlecin altında adı görünür, tıklayınca açıklanır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="599"/>
+        <location filename="../src/modules/map/mappage.cpp" line="604"/>
         <source>Shows or hides the fault layer shipped with the application (EFSM20 seismogenic sources). Choose your copy of the MTA Active Fault Map in the Settings to draw it instead.</source>
         <translation>Uygulamayla gelen fay katmanını (EFSM20 sismojenik kaynakları) gösterir ya da gizler. Onun yerine çizmek için MTA Diri Fay Haritası kopyanızı Ayarlar&apos;da seçin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="604"/>
+        <location filename="../src/modules/map/mappage.cpp" line="609"/>
         <source>The MTA file chosen in the Settings could not be read: %1</source>
         <translation>Ayarlar&apos;da seçilen MTA dosyası okunamadı: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1013"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1018"/>
         <source>Countries</source>
         <translation>Ülkeler</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1015"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1020"/>
         <source>M ≥</source>
         <translation>M ≥</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1016"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1021"/>
         <source>Clear the selection</source>
         <translation>Seçimi temizle</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1017"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1022"/>
         <source>Show all</source>
         <translation>Tümünü göster</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1018"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1023"/>
         <source>Shown</source>
         <translation>Gösterilen</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1019"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1024"/>
         <source>last year</source>
         <translation>son 1 yıl</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1020"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1025"/>
         <source>last 5 years</source>
         <translation>son 5 yıl</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1021"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1026"/>
         <source>since the beginning</source>
         <translation>başından beri</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1022"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1027"/>
         <source>Speed</source>
         <translation>Hız</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1023"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1028"/>
         <source>3 months / s</source>
         <translation>3 ay / sn</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1024"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1029"/>
         <source>1 year / s</source>
         <translation>1 yıl / sn</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1025"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1030"/>
         <source>3 years / s</source>
         <translation>3 yıl / sn</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1030"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1035"/>
         <source>Pause</source>
         <translation>Duraklat</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1030"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1035"/>
         <source>Play</source>
         <translation>Oynat</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1032"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1037"/>
         <source>Selected earthquakes</source>
         <translation>Seçili depremler</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1033"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1038"/>
         <source>Add as cases →</source>
         <translation>Vaka olarak ekle →</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1035"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1040"/>
         <source>Click an earthquake on the map, or draw an area and tick its earthquakes in the list. Each selected earthquake becomes a case of the study on the Cases page, where the stations near it that were operating that day are offered.</source>
         <translation>Haritada bir depreme tıklayın ya da bir alan çizip depremlerini listede işaretleyin. Seçilen her deprem Vakalar sayfasında çalışmanın bir vakası olur; orada yakınında o gün çalışan istasyonlar önerilir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1039"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1044"/>
         <source>Selected area</source>
         <translation>Seçili alan</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1041"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1046"/>
         <source>Use as catalog filter →</source>
         <translation>Katalog filtresi yap →</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1047"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1052"/>
         <source>Latitude</source>
         <translation>Enlem</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1047"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1052"/>
         <source>Longitude</source>
         <translation>Boylam</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1048"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1053"/>
         <source>Earthquakes</source>
         <translation>Depremler</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1048"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1053"/>
         <source>Stations</source>
         <translation>İstasyonlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1052"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1057"/>
         <source>Stations and their operating dates: the application&apos;s AFAD list. Earthquakes: the built-in list, or the study&apos;s catalog when it names one.</source>
         <translation>İstasyonlar ve çalışma tarihleri: uygulamanın AFAD listesi. Depremler: yerleşik liste ya da çalışma bir katalog belirtiyorsa onun kataloğu.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1063"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1068"/>
         <source>last 3 months</source>
         <translation>son 3 ay</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1066"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1071"/>
         <source>older</source>
         <translation>daha eski</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1072"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1077"/>
         <source>station operating on that date</source>
         <translation>o tarihte çalışan istasyon</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1075"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1080"/>
         <source>operating dates not known</source>
         <translation>çalışma tarihleri bilinmiyor</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1079"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1084"/>
         <source>circle size by magnitude</source>
         <translation>daire boyu büyüklüğe göre</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1087"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1092"/>
         <source>Drag a rectangle on the map: its earthquakes are listed below and it can bound the catalog. The right button moves the map meanwhile.</source>
         <translation>Haritada bir dikdörtgen sürükleyin: depremleri aşağıda listelenir ve kataloğa sınır olabilir. Bu sırada sağ düğme haritayı kaydırır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1105"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1110"/>
         <source>Shows or hides the earthquakes.</source>
         <translation>Depremleri gösterir ya da gizler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1107"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1112"/>
         <source>Shows or hides the stations: those operating at the time bar&apos;s date, filled; those whose dates are not known, hollow.</source>
         <translation>İstasyonları gösterir ya da gizler: zaman çubuğunun tarihinde çalışanlar dolu, tarihleri bilinmeyenler içi boş.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1111"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1116"/>
         <source>Shows or hides the country outlines.</source>
         <translation>Ülke sınırlarını gösterir ya da gizler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1117"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1122"/>
         <source>Only earthquakes of at least this magnitude are drawn, counted and listed.</source>
         <translation>Yalnızca en az bu büyüklükteki depremler çizilir, sayılır ve listelenir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1123"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1128"/>
         <source>Shows every earthquake of the catalog (a double click on the map does the same).</source>
         <translation>Kataloğun bütün depremlerini gösterir (haritaya çift tıklamak da aynısını yapar).</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1125"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1130"/>
         <source>Which earthquakes are drawn behind the time bar&apos;s date: those of the last year, of the last five years, or all since the catalog begins.</source>
         <translation>Zaman çubuğunun tarihinden geriye hangi depremlerin çizildiği: son bir yılınkiler, son beş yılınkiler ya da kataloğun başından beri hepsi.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1128"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1133"/>
         <source>How much time passes per second while playing.</source>
         <translation>Oynatırken saniyede ne kadar zaman geçtiği.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1129"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1134"/>
         <source>The date the map shows. Drag it, or press play to watch the catalog unfold.</source>
         <translation>Haritanın gösterdiği tarih. Sürükleyin ya da kataloğun açılışını izlemek için oynatın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1132"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1137"/>
         <source>Opens the Cases page with the selected earthquakes, to add them as cases after you confirm their names, spans and stations.</source>
         <translation>Seçilen depremlerle Vakalar sayfasını açar; adlarını, sürelerini ve istasyonlarını onayladıktan sonra vaka olarak eklemek için.</translation>
     </message>
     <message>
-        <location filename="../src/modules/map/mappage.cpp" line="1014"/>
+        <location filename="../src/modules/map/mappage.cpp" line="1019"/>
         <source>Provinces</source>
         <translation>İller</translation>
     </message>
@@ -10528,37 +10528,37 @@ Bir iş, içinde bulunduğu adımın sonunda durur. Çoğu adım saniyeler için
 <context>
     <name>skg::MlStep</name>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="161"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="162"/>
         <source>Next: models →</source>
         <translation>Sonraki: modeller →</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="163"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="164"/>
         <source>Next: tuning →</source>
         <translation>Sonraki: ayarlama →</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="164"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="165"/>
         <source>Next: results →</source>
         <translation>Sonraki: sonuçlar →</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="170"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="171"/>
         <source>Runs the classification recipe on the active case&apos;s station, through the Runs page; you stay here, and the strip at the bottom shows the run.</source>
         <translation>Sınıflandırma tarifini aktif vakanın istasyonunda Koşular sayfası üzerinden çalıştırır; siz burada kalırsınız, alttaki şerit koşuyu gösterir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="173"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="174"/>
         <source>Runs the classification recipe on every case and station where it is missing, stale or failed, through the Runs page (as its &quot;Run missing and stale&quot; does); you stay here, and the strip at the bottom shows the runs.</source>
         <translation>Sınıflandırma tarifini eksik, eskimiş ya da başarısız olduğu her vaka ve istasyonda Koşular sayfası üzerinden çalıştırır (oradaki &quot;Eksik ve eskimişleri çalıştır&quot; gibi); siz burada kalırsınız, alttaki şerit koşuları gösterir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="198"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="199"/>
         <source>Run this cell</source>
         <translation>Bu hücreyi çalıştır</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="201"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="202"/>
         <source>Run missing and stale (%1)</source>
         <translation>Eksik ve eskimişleri çalıştır (%1)</translation>
     </message>
@@ -10566,59 +10566,59 @@ Bir iş, içinde bulunduğu adımın sonunda durur. Çoğu adım saniyeler için
 <context>
     <name>skg::ModelsStep</name>
     <message numerus="yes">
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1139"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1141"/>
         <source>Models · %n selected</source>
         <translation>
             <numerusform>Modeller · %n seçili</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1140"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1142"/>
         <source>%1 of %2</source>
         <translation>%1 / %2</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1144"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1146"/>
         <source>The baseline in the scores is the best of logistic regression and the SVMs on the validation days.</source>
         <translation>Skorlardaki temel, doğrulama günlerinde lojistik regresyon ve SVM&apos;lerin en iyisidir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1146"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1148"/>
         <source>Models to train</source>
         <translation>Eğitilecek modeller</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1147"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1149"/>
         <source>Scaling and weights</source>
         <translation>Ölçekleme ve ağırlıklar</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1148"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1150"/>
         <source>Baseline models</source>
         <translation>Temel modeller</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1149"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1151"/>
         <source>the scores&apos; baseline is chosen from these</source>
         <translation>skorların temeli bunlardan seçilir</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1150"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1152"/>
         <source>Tree models</source>
         <translation>Ağaç modelleri</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1151"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1153"/>
         <source>XGBoost through its C library, built in</source>
         <translation>XGBoost, C kütüphanesiyle, yerleşik</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1152"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1154"/>
         <source>Neural network</source>
         <translation>Sinir ağı</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1154"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1156"/>
         <source>the application&apos;s own small network; no GPU needed</source>
         <translation>uygulamanın kendi küçük ağı; GPU gerekmez</translation>
     </message>
@@ -10703,62 +10703,62 @@ Bir iş, içinde bulunduğu adımın sonunda durur. Çoğu adım saniyeler için
         <translation>Gizli katmanlar (16) ya da (32, 16); erken durur. Adımı (ann) Ayarlama&apos;da da işaretlenir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1161"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1163"/>
         <source>Baseline models are trained in the baseline step, tree models in the trees step, the network in the ann step.</source>
         <translation>Temel modeller baseline adımında, ağaç modelleri trees adımında, ağ ann adımında eğitilir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1164"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1166"/>
         <source>Baseline models trained in the baseline step: logistic regression and support vector machines with a linear, polynomial or RBF kernel. Tick the ones to train.</source>
         <translation>baseline adımında eğitilen temel modeller: lojistik regresyon ve doğrusal, polinom ya da RBF çekirdekli destek vektör makineleri. Eğitilecekleri işaretleyin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1168"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1170"/>
         <source>Tree models trained in the trees step: random forest, gradient boosting and XGBoost. Tick the ones to train.</source>
         <translation>trees adımında eğitilen ağaç modelleri: rastgele orman, gradyan artırma ve XGBoost. Eğitilecekleri işaretleyin.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1174"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1176"/>
         <source>The neural network, trained in the ann step. Ticking it here ticks that step.</source>
         <translation>ann adımında eğitilen sinir ağı. Burada işaretlemek o adımı da işaretler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1181"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1183"/>
         <source>Scaler</source>
         <translation>Ölçekleyici</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1182"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1184"/>
         <source>limit scaled values to ±</source>
         <translation>ölçeklenmiş değerleri ± ile sınırla</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1183"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1185"/>
         <source>balanced class weights</source>
         <translation>dengeli sınıf ağırlıkları</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1184"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1186"/>
         <source>save the trained models</source>
         <translation>eğitilen modelleri kaydet</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1186"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1188"/>
         <source>How feature values are brought to a common scale, fitted on the training days only: robust (median and quartiles, least affected by outliers), standard (mean and standard deviation) or minmax (smallest to largest).</source>
         <translation>Öznitelik değerlerinin yalnızca eğitim günlerine uydurularak ortak ölçeğe nasıl getirildiği: robust (ortanca ve çeyrekler; aykırı değerlerden en az etkilenen), standard (ortalama ve standart sapma) ya da minmax (en küçükten en büyüğe).</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1192"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1194"/>
         <source>After scaling, cuts every value off at plus and minus this limit, so that a few extreme windows do not dominate.</source>
         <translation>Ölçeklemeden sonra her değeri artı ve eksi bu sınırda keser; böylece birkaç aşırı pencere baskın çıkmaz.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1196"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1198"/>
         <source>Weights each class inversely to its number of windows, so that a class with few windows counts as much as a large one.</source>
         <translation>Her sınıfı pencere sayısıyla ters orantılı ağırlıklandırır; böylece az pencereli bir sınıf büyük bir sınıf kadar sayılır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1199"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1201"/>
         <source>Also writes the trained models into the run&apos;s folder. Unticked, only the scores, reports and figures are kept.</source>
         <translation>Eğitilmiş modelleri de koşunun klasörüne yazar. İşaretli değilse yalnızca skorlar, raporlar ve şekiller tutulur.</translation>
     </message>
@@ -11779,52 +11779,52 @@ numpy: np.memmap(path, dtype=&apos;&lt;f4&apos;, mode=&apos;r&apos;).reshape(-1,
 <context>
     <name>skg::ResultsStep</name>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1644"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1646"/>
         <source>Results and comparison</source>
         <translation>Sonuçlar ve karşılaştırma</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1645"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1647"/>
         <source>Every case&apos;s test scores beside the baseline, then the experiments with their models, figures and report.</source>
         <translation>Her vakanın test skorları temelin yanında, ardından modelleri, grafikleri ve raporuyla deneyler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1647"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1649"/>
         <source>Save project.toml</source>
         <translation>project.toml kaydet</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1648"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1650"/>
         <source>Run</source>
         <translation>Çalıştır</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1649"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1651"/>
         <source>Stop</source>
         <translation>Durdur</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1650"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1652"/>
         <source>Run log</source>
         <translation>Koşu günlüğü</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1651"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1653"/>
         <source>The run log appears here.</source>
         <translation>Koşu günlüğü burada görünür.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1653"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1655"/>
         <source>Writes the settings of the four steps to project.toml in the project folder.</source>
         <translation>Dört adımın ayarlarını proje klasöründeki project.toml dosyasına yazar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1656"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1658"/>
         <source>Runs the ticked steps (Tuning) as a job. The log shows every parameter combination with its validation score.</source>
         <translation>İşaretli adımları (Ayarlama) bir iş olarak çalıştırır. Günlük her parametre birleşimini doğrulama skoruyla gösterir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1658"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1660"/>
         <source>Stops the run.</source>
         <translation>Koşuyu durdurur.</translation>
     </message>
@@ -12107,460 +12107,460 @@ numpy: np.memmap(path, dtype=&apos;&lt;f4&apos;, mode=&apos;r&apos;).reshape(-1,
         <translation>Sınıflandırma</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1250"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1254"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1677"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1252"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1256"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1679"/>
         <source>Run the selected cell</source>
         <translation>Seçili hücreyi çalıştır</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1298"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1300"/>
         <source>New recipe  ▾</source>
         <translation>Yeni tarif  ▾</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1299"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1654"/>
-        <location filename="../src/modules/study/runspage.cpp" line="2084"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1301"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1656"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2086"/>
         <source>Edit recipe…</source>
         <translation>Tarifi düzenle…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1300"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1806"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1302"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1808"/>
         <source>Remove recipe</source>
         <translation>Tarifi kaldır</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1302"/>
-        <location filename="../src/modules/study/runspage.cpp" line="2043"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1304"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2045"/>
         <source>Open folder</source>
         <translation>Klasörü aç</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1303"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1305"/>
         <source>A recipe is one tool&apos;s saved settings; the same recipe on every case is the same analysis.</source>
         <translation>Tarif, bir aracın kayıtlı ayarlarıdır; aynı tarif her vakada aynı analizdir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1236"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1238"/>
         <source>No study is open.
 A study is a folder that holds the cases, the recipes and every result. Start or open one with the buttons above.</source>
         <translation>Açık çalışma yok.
 Çalışma; vakaları, tarifleri ve bütün sonuçları tutan bir klasördür. Yukarıdaki düğmelerle bir çalışma başlatın ya da açın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1239"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1241"/>
         <source>Stop</source>
         <translation>Durdur</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1301"/>
-        <location filename="../src/modules/study/runspage.cpp" line="2040"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1303"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2042"/>
         <source>Show log</source>
         <translation>Günlüğü göster</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1323"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1325"/>
         <source>Adds a recipe: one tool&apos;s settings under a name, run on every case. Indicators run once per case; Features and Classification once per station. A classification needs a features recipe.</source>
         <translation>Tarif ekler: bir aracın bir ad altındaki ayarları, her vakada çalıştırılır. Göstergeler vaka başına bir kez; Öznitelikler ve Sınıflandırma istasyon başına bir kez çalışır. Sınıflandırma bir öznitelik tarifi ister.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1327"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1329"/>
         <source>Changes the settings of the selected column&apos;s recipe. A changed setting raises the revision and marks its finished runs stale; you are asked first when there are any.</source>
         <translation>Seçili sütunun tarifinin ayarlarını değiştirir. Değişen bir ayar sürümü artırır ve bitmiş koşularını eskitir; böyle koşu varsa önce size sorulur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1331"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1333"/>
         <source>Takes the selected column&apos;s recipe out of the study. The result folders stay on disk.</source>
         <translation>Seçili sütunun tarifini çalışmadan çıkarır. Sonuç klasörleri diskte kalır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1334"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1336"/>
         <source>Shows what the selected cell&apos;s last run wrote (run.log in its folder), also for a run that failed.</source>
         <translation>Seçili hücrenin son koşusunun yazdıklarını (klasöründeki run.log) gösterir; başarısız bir koşu için de.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1337"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1339"/>
         <source>Opens the selected cell&apos;s result folder in the file manager.</source>
         <translation>Seçili hücrenin sonuç klasörünü dosya yöneticisinde açar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1339"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1341"/>
         <source>Opens the page where the next step is done.</source>
         <translation>Sonraki adımın yapıldığı sayfayı açar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1341"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1343"/>
         <source>Setting</source>
         <translation>Ayar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1341"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1343"/>
         <source>Value</source>
         <translation>Değer</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1341"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1343"/>
         <source>Across cases</source>
         <translation>Vakalar arasında</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1500"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1502"/>
         <source>Run missing and stale (%1)</source>
         <translation>Eksik ve eskimişleri çalıştır (%1)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1517"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1519"/>
         <source>%1 running, %2 queued (%3 at a time; the number is on the Settings page).</source>
         <translation>%1 çalışıyor, %2 sırada (aynı anda %3; sayı Ayarlar sayfasında).</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1542"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1544"/>
         <source>This study has no cases yet. A case is an earthquake (or a reference date) and the stations it is studied from.</source>
         <translation>Bu çalışmada henüz vaka yok. Vaka, bir deprem (ya da bir referans tarih) ve incelendiği istasyonlardır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1545"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1547"/>
         <source>Add cases…</source>
         <translation>Vaka ekle…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1547"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1549"/>
         <source>No recipes yet. Use New recipe to save one tool&apos;s settings; the recipe is then run on every case.</source>
         <translation>Henüz tarif yok. Bir aracın ayarlarını kaydetmek için Yeni tarif&apos;i kullanın; tarif sonra her vakada çalıştırılır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1550"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1552"/>
         <source>Every cell has a finished run.</source>
         <translation>Her hücrenin bitmiş bir koşusu var.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1552"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1554"/>
         <source>Compare the results</source>
         <translation>Sonuçları karşılaştır</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/runspage.cpp" line="1554"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1556"/>
         <source>%n cell(s) are waiting for something. Select one to see what it needs and where that is set.</source>
         <translation>
             <numerusform>%n hücre bir şey bekliyor. Neye ihtiyacı olduğunu ve bunun nerede ayarlandığını görmek için birini seçin.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1598"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1600"/>
         <source>⋯  Queued, number %1 of %2: it starts when a run before it has ended (%3 run at a time)</source>
         <translation>⋯  Sırada, %2 içinde %1.: önündeki bir koşu bitince başlar (aynı anda %3 çalışır)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1639"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1641"/>
         <source>No recipes yet. Use New recipe to add one.</source>
         <translation>Henüz tarif yok. Eklemek için Yeni tarif düğmesini kullanın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1641"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1643"/>
         <source>No cases yet: the rows of this table are the study&apos;s cases.</source>
         <translation>Henüz vaka yok: bu tablonun satırları çalışmanın vakalarıdır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1643"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1645"/>
         <source>Select a cell to see why it is waiting, what its last run said, or where its files are. The arrow keys move, Enter runs.</source>
         <translation>Neden beklediğini, son koşusunun ne dediğini ya da dosyalarının nerede olduğunu görmek için bir hücre seçin. Ok tuşları gezdirir, Enter çalıştırır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1514"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1649"/>
-        <location filename="../src/modules/study/runspage.cpp" line="2054"/>
-        <location filename="../src/modules/study/runspage.cpp" line="2071"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1516"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1651"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2056"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2073"/>
         <source>Go to Cases</source>
         <translation>Vakalara git</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1650"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1652"/>
         <source>Opens the Cases page, where the catalog, the stations and the waveform folder are set.</source>
         <translation>Kataloğun, istasyonların ve dalga formu klasörünün ayarlandığı Vakalar sayfasını açar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1655"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1657"/>
         <source>Opens this recipe&apos;s settings, where what it waits for is chosen.</source>
         <translation>Bu tarifin, beklediği şeyin seçildiği ayarlarını açar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1659"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1661"/>
         <source>Select the cell it needs</source>
         <translation>Gereken hücreyi seç</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1660"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1662"/>
         <source>Selects the features cell this classification waits for, so that it can be run or looked at.</source>
         <translation>Bu sınıflandırmanın beklediği öznitelik hücresini seçer; böylece çalıştırılabilir ya da incelenebilir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1776"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1778"/>
         <source>Edit recipe</source>
         <translation>Tarifi düzenle</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1798"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1800"/>
         <source>Remove the recipe &quot;%1&quot;? The folders of its runs stay on disk.</source>
         <translation>&quot;%1&quot; tarifi kaldırılsın mı? Koşularının klasörleri diskte kalır.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/runspage.cpp" line="1802"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1804"/>
         <source>%n recipe(s) take their feature table from it and will wait until they are given another features recipe: %1.</source>
         <translation>
             <numerusform>%n tarif öznitelik tablosunu bundan alıyor ve başka bir öznitelik tarifi verilene kadar bekleyecek: %1.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1815"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1817"/>
         <source>Run again</source>
         <translation>Yeniden çalıştır</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1693"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1695"/>
         <source>RECIPE</source>
         <translation>TARİF</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1242"/>
-        <location filename="../src/modules/study/runspage.cpp" line="2034"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1244"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2036"/>
         <source>Recalibrate</source>
         <translation>Yeniden kalibre et</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1240"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1242"/>
         <source>Runs: which recipe on which case</source>
         <translation>Koşular: hangi tarif hangi vakada</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1241"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1243"/>
         <source>Selected cell</source>
         <translation>Seçili hücre</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1244"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1246"/>
         <source>Runs the selected features cell with a new calibration. A features run keeps its calibration (the chaos parameters fitted on the station&apos;s quiet periods) and a later run of the same cell uses it again as long as the data, the catalog, the station, the span and the calibration settings are the same; this button makes it afresh all the same.</source>
         <translation>Seçili öznitelik hücresini yeni bir kalibrasyonla çalıştırır. Bir öznitelik koşusu kalibrasyonunu (istasyonun sakin dönemlerinde uydurulan kaos parametreleri) saklar; veri, katalog, istasyon, süre ve kalibrasyon ayarları aynı kaldıkça aynı hücrenin sonraki koşusu onu yeniden kullanır. Bu düğme kalibrasyonu yine de baştan yapar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1256"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1676"/>
-        <location filename="../src/modules/study/runspage.cpp" line="2027"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1258"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1678"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2029"/>
         <source>Take out of the queue</source>
         <translation>Sıradan çıkar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1257"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1675"/>
-        <location filename="../src/modules/study/runspage.cpp" line="2024"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1259"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1677"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2026"/>
         <source>Stop this run</source>
         <translation>Bu koşuyu durdur</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/runspage.cpp" line="1259"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1674"/>
-        <location filename="../src/modules/study/runspage.cpp" line="2017"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1261"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1676"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2019"/>
         <source>Run the %n selected cell(s)</source>
         <translation>
             <numerusform>Seçili %n hücreyi çalıştır</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1261"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1263"/>
         <source>show rows with… (case or station)</source>
         <translation>şunu içeren satırlar… (vaka ya da istasyon)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1263"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1265"/>
         <source>Shows only the rows whose case name or station contains this text. The buttons then act on the rows shown; runs of hidden rows go on.</source>
         <translation>Yalnızca vaka adı ya da istasyonu bu metni içeren satırları gösterir. Düğmeler o zaman gösterilen satırlara uygulanır; gizli satırların koşuları sürer.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1269"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1271"/>
         <source>All rows</source>
         <translation>Tüm satırlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1270"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1272"/>
         <source>Rows with a failed or waiting cell</source>
         <translation>Başarısız ya da bekleyen hücresi olan satırlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1271"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1273"/>
         <source>Rows with a cell that is not done</source>
         <translation>Bitmemiş hücresi olan satırlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1272"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1274"/>
         <source>Rows that are running or queued</source>
         <translation>Çalışan ya da sıradaki satırlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1275"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1277"/>
         <source>Which rows are shown: all of them, or only those that need attention. &quot;Not done&quot; is missing, stale, failed or waiting.</source>
         <translation>Hangi satırların gösterildiği: hepsi ya da yalnızca ilgi gerektirenler. &quot;Bitmemiş&quot;: eksik, eskimiş, başarısız ya da bekliyor.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1278"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1280"/>
         <source>Study on disk…</source>
         <translation>Diskteki çalışma…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1280"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1282"/>
         <source>Shows what the study&apos;s results take on disk, per case and recipe, and what is left over (working folders of runs that crashed, files of failed runs, results of removed cases and recipes), with a way to remove the leftovers.</source>
         <translation>Çalışmanın sonuçlarının diskte vaka ve tarif başına ne kadar yer tuttuğunu ve nelerin artık olarak kaldığını (çöken koşuların çalışma klasörleri, başarısız koşuların dosyaları, kaldırılan vaka ve tariflerin sonuçları) gösterir; artıkları kaldırmanın bir yolunu sunar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1285"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1409"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1287"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1411"/>
         <source>Activity</source>
         <translation>Etkinlik</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1287"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1289"/>
         <source>What ran, when, for how long and how it ended, read from the run folders: also what ran while you were away. A stopped run leaves nothing and is not listed.</source>
         <translation>Neyin, ne zaman, ne kadar süre çalıştığı ve nasıl bittiği; koşu klasörlerinden okunur: siz yokken çalışanlar da. Durdurulan bir koşu geride bir şey bırakmaz ve listelenmez.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1291"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1293"/>
         <source>Ended</source>
         <translation>Bitti</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1291"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1293"/>
         <source>Case</source>
         <translation>Vaka</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1291"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1293"/>
         <source>Station</source>
         <translation>İstasyon</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1292"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1294"/>
         <source>Outcome</source>
         <translation>Sonuç</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1293"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1295"/>
         <source>Took</source>
         <translation>Sürdü</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1293"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1295"/>
         <source>Note</source>
         <translation>Not</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1295"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1297"/>
         <source>Latest first; click a heading to sort. A double click selects the run&apos;s cell in the table above.</source>
         <translation>En yeni en üstte; sıralamak için bir başlığa tıklayın. Çift tıklama, koşunun hücresini yukarıdaki tabloda seçer.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1306"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1308"/>
         <source>Queues every cell that is missing or stale. A few run at a time (the number is on the Settings page), the others show Queued; it goes on to the cells they unblock (a classification after its features).</source>
         <translation>Eksik ya da eskimiş her hücreyi sıraya alır. Aynı anda birkaçı çalışır (sayı Ayarlar sayfasında), diğerleri Sırada görünür; bunların önünü açtığı hücrelerle devam eder (özniteliklerinden sonra sınıflandırma).</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1311"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1313"/>
         <source>Stops the runs this page started and empties the queue: the waiting cells are what they were before. A stopped run leaves nothing behind; what was finished before stays as it was.</source>
         <translation>Bu sayfanın başlattığı koşuları durdurur ve sırayı boşaltır: bekleyen hücreler önceki durumlarına döner. Durdurulan koşu geride bir şey bırakmaz; daha önce biten olduğu gibi kalır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1315"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1317"/>
         <source>Runs the recipe of the selected cell on its case and station. A cell that is already done is run again only after you confirm; its results are replaced when the new run has succeeded. On a cell that is running the button stops that one run, on a queued one it takes it out of the queue; the other runs go on. With several cells selected (Ctrl or Shift and a click) it runs them all. A right click on a cell, a row or a heading has more.</source>
         <translation>Seçili hücrenin tarifini onun vakası ve istasyonu üzerinde çalıştırır. Zaten bitmiş bir hücre ancak siz onaylayınca yeniden çalıştırılır; sonuçları, yeni koşu başarılı olunca değiştirilir. Çalışan bir hücrede düğme yalnızca o koşuyu durdurur, sıradaki bir hücreyi sıradan çıkarır; diğer koşular sürer. Birkaç hücre seçiliyken (Ctrl ya da Shift ile tıklama) hepsini çalıştırır. Bir hücreye, satıra ya da başlığa sağ tıklayınca daha fazlası vardır.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1452"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1454"/>
         <source>%1 of %2 rows shown</source>
         <translation>%2 satırın %1 tanesi gösteriliyor</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1379"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1381"/>
         <source>✓  Done</source>
         <translation>✓  Bitti</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1379"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1381"/>
         <source>✓  Done  ⚠</source>
         <translation>✓  Bitti  ⚠</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1380"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1382"/>
         <source>✕  Failed</source>
         <translation>✕  Başarısız</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1395"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1397"/>
         <source>started %1, ended %2</source>
         <translation>%1 başladı, %2 bitti</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1410"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1412"/>
         <source>Activity (%1)</source>
         <translation>Etkinlik (%1)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1469"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1471"/>
         <source>reference · %1</source>
         <translation>referans · %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1526"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1528"/>
         <source>Started %1: %2 of %3 done</source>
         <translation>%1 başladı: %3 koşunun %2 tanesi bitti</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1532"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1534"/>
         <source>, about %1 left</source>
         <translation>, yaklaşık %1 kaldı</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1612"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1614"/>
         <source>running for %1</source>
         <translation>%1 süredir çalışıyor</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1621"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1623"/>
         <source>last run ended %1, took %2</source>
         <translation>son koşu %1 bitti, %2 sürdü</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1624"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1626"/>
         <source>last run ended %1</source>
         <translation>son koşu %1 bitti</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/study/runspage.cpp" line="1669"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1671"/>
         <source>%n cell(s) selected. Run them with the button, or right-click for more (stop, open the folders).</source>
         <translation>
             <numerusform>%n hücre seçili. Düğmeyle çalıştırın ya da daha fazlası için sağ tıklayın (durdur, klasörleri aç).</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1697"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1699"/>
         <source>RECIPE · %1 · %2 · REVISION %3</source>
         <translation>TARİF · %1 · %2 · SÜRÜM %3</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1708"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1710"/>
         <source>fitted per case</source>
         <translation>vakaya göre uydurulur</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1708"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1710"/>
         <source>fixed</source>
         <translation>sabit</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1731"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1733"/>
         <source>New recipe</source>
         <translation>Yeni tarif</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1732"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1734"/>
         <source>A classification is trained on the feature table of a features recipe, and this study has none yet.
 
 Add a features recipe with the default settings first? (It can be edited afterwards.)</source>
@@ -12569,83 +12569,83 @@ Add a features recipe with the default settings first? (It can be edited afterwa
 Önce varsayılan ayarlarla bir öznitelik tarifi eklensin mi? (Sonradan düzenlenebilir.)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1821"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1823"/>
         <source>Run cells</source>
         <translation>Hücreleri çalıştır</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1827"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1829"/>
         <source>Little disk space</source>
         <translation>Disk alanı az</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1972"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1974"/>
         <source>Duplicate recipe</source>
         <translation>Tarifi çoğalt</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1973"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1975"/>
         <source>A copy of &quot;%1&quot; with the same settings, to change one of them in. Its name:</source>
         <translation>&quot;%1&quot; tarifinin aynı ayarlarla bir kopyası; içinde bir ayarı değiştirmek için. Adı:</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1976"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1978"/>
         <source>%1 (copy)</source>
         <translation>%1 (kopya)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="2019"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2021"/>
         <source>Stop the selected cells</source>
         <translation>Seçili hücreleri durdur</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="2030"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2032"/>
         <source>Run again…</source>
         <translation>Yeniden çalıştır…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="2031"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2033"/>
         <source>Run</source>
         <translation>Çalıştır</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="2047"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2049"/>
         <source>Copy the folder&apos;s path</source>
         <translation>Klasörün yolunu kopyala</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="2064"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2066"/>
         <source>Run this row</source>
         <translation>Bu satırı çalıştır</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="2067"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2069"/>
         <source>Run this case (%1)</source>
         <translation>Bu vakayı çalıştır (%1)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="2081"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2083"/>
         <source>Run this recipe on every row</source>
         <translation>Bu tarifi her satırda çalıştır</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="2088"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2090"/>
         <source>Duplicate recipe…</source>
         <translation>Tarifi çoğalt…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="2092"/>
+        <location filename="../src/modules/study/runspage.cpp" line="2094"/>
         <source>Remove recipe…</source>
         <translation>Tarifi kaldır…</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/runspage.cpp" line="1284"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1292"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1739"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1751"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1784"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1810"/>
-        <location filename="../src/modules/study/runspage.cpp" line="1984"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1286"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1294"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1741"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1753"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1786"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1812"/>
+        <location filename="../src/modules/study/runspage.cpp" line="1986"/>
         <source>Recipe</source>
         <translation>Tarif</translation>
     </message>
@@ -12653,92 +12653,92 @@ Add a features recipe with the default settings first? (It can be edited afterwa
 <context>
     <name>skg::ScoreTable</name>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="206"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="207"/>
         <source>%1, station %2</source>
         <translation>%1, istasyon %2</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="208"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="209"/>
         <source>A reference date (no earthquake).</source>
         <translation>Bir referans tarih (deprem yok).</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="211"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="212"/>
         <source>Magnitude %1</source>
         <translation>Büyüklük %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="212"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="213"/>
         <source>Magnitude %1, %2 km from the station</source>
         <translation>Büyüklük %1, istasyona %2 km</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="215"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="216"/>
         <source>No finished run: nothing to score yet.</source>
         <translation>Biten koşu yok: henüz skorlanacak bir şey yok.</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="217"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="218"/>
         <source>Best model on the validation days: %1</source>
         <translation>Doğrulama günlerinde en iyi model: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="218"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="219"/>
         <source>Test F1 %1 (baseline %2: %3, difference %4)</source>
         <translation>Test F1 %1 (temel %2: %3, fark %4)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="221"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="222"/>
         <source>Test AUC %1 (baseline %2, difference %3)</source>
         <translation>Test AUC %1 (temel %2, fark %3)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="226"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="227"/>
         <source>These scores were made with:</source>
         <translation>Bu skorlar şu koşullarda üretildi:</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="326"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="327"/>
         <source>Case</source>
         <translation>Vaka</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="327"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="328"/>
         <source>Station</source>
         <translation>İstasyon</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="328"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="329"/>
         <source>M</source>
         <translation>M</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="329"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="330"/>
         <source>Dist. (km)</source>
         <translation>Uzaklık (km)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="330"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="331"/>
         <source>Best model</source>
         <translation>En iyi model</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="331"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="332"/>
         <source>Test F1  (model over baseline)</source>
         <translation>Test F1  (model, altında temel)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="332"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="333"/>
         <source>Test AUC  (model over baseline)</source>
         <translation>Test AUC  (model, altında temel)</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="396"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="397"/>
         <source>missing</source>
         <translation>eksik</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="417"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="418"/>
         <source>no baseline</source>
         <translation>temel yok</translation>
     </message>
@@ -12746,12 +12746,12 @@ Add a features recipe with the default settings first? (It can be edited afterwa
 <context>
     <name>skg::SeriesPlot</name>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="635"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="636"/>
         <source>the event&apos;s day</source>
         <translation>olay günü</translation>
     </message>
     <message>
-        <location filename="../src/modules/study/comparepage.cpp" line="636"/>
+        <location filename="../src/modules/study/comparepage.cpp" line="637"/>
         <source>%1%2 days</source>
         <translation>%1%2 gün</translation>
     </message>
@@ -13374,19 +13374,19 @@ Koşular sayfasında bir gösterge ya da öznitelik tarifi çalıştırın, sonr
 <context>
     <name>skg::SplitBar</name>
     <message numerus="yes">
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="311"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="312"/>
         <source>Train · %n day(s)</source>
         <translation>
             <numerusform>Eğitim · %n gün</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="312"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="313"/>
         <source>Val. · %1</source>
         <translation>Doğ. · %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="313"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="314"/>
         <source>Test · %1</source>
         <translation>Test · %1</translation>
     </message>
@@ -13861,64 +13861,64 @@ Biten sonuçlara dokunulmaz.</numerusform>
 <context>
     <name>skg::StudyInputsBar</name>
     <message>
-        <location filename="../src/studyui/studyinputs.cpp" line="171"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="173"/>
         <source>Use the inputs of the study &quot;%1&quot;</source>
         <translation>&quot;%1&quot; çalışmasının girdilerini kullan</translation>
     </message>
     <message>
-        <location filename="../src/studyui/studyinputs.cpp" line="205"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="207"/>
         <source>No study is open.</source>
         <translation>Açık çalışma yok.</translation>
     </message>
     <message>
-        <location filename="../src/studyui/studyinputs.cpp" line="230"/>
-        <location filename="../src/studyui/studyinputs.cpp" line="238"/>
-        <location filename="../src/studyui/studyinputs.cpp" line="242"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="232"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="240"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="244"/>
         <source>Save as study recipe</source>
         <translation>Çalışma tarifi olarak kaydet</translation>
     </message>
     <message>
-        <location filename="../src/studyui/studyinputs.cpp" line="231"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="233"/>
         <source>Name of the recipe (it will be run on every case of &quot;%1&quot;):</source>
         <translation>Tarifin adı (&quot;%1&quot; çalışmasının her vakasında çalıştırılacak):</translation>
     </message>
     <message>
-        <location filename="../src/studyui/studyinputs.cpp" line="243"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="245"/>
         <source>&quot;%1&quot; is now a recipe of the study. Run it on the cases from the Runs page.</source>
         <translation>&quot;%1&quot; artık çalışmanın bir tarifi. Koşular sayfasından vakalar üzerinde çalıştırın.</translation>
     </message>
     <message>
-        <location filename="../src/studyui/studyinputs.cpp" line="257"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="259"/>
         <source>Case</source>
         <translation>Vaka</translation>
     </message>
     <message>
-        <location filename="../src/studyui/studyinputs.cpp" line="258"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="260"/>
         <source>Station</source>
         <translation>İstasyon</translation>
     </message>
     <message>
-        <location filename="../src/studyui/studyinputs.cpp" line="259"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="261"/>
         <source>Save as study recipe…</source>
         <translation>Çalışma tarifi olarak kaydet…</translation>
     </message>
     <message>
-        <location filename="../src/studyui/studyinputs.cpp" line="261"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="263"/>
         <source>Ticked, this page takes the earthquake catalog, its time offset and the chosen case&apos;s place and station from the open study, and follows the study when it changes. Unticked, the page keeps its own inputs.</source>
         <translation>İşaretliyken bu sayfa deprem kataloğunu, zaman farkını ve seçili vakanın yerini ve istasyonunu açık çalışmadan alır ve çalışma değişince onu izler. İşaretli değilken sayfa kendi girdilerini korur.</translation>
     </message>
     <message>
-        <location filename="../src/studyui/studyinputs.cpp" line="265"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="267"/>
         <source>The case of the study whose place and dates fill this page.</source>
         <translation>Yeri ve tarihleri bu sayfayı dolduran çalışma vakası.</translation>
     </message>
     <message>
-        <location filename="../src/studyui/studyinputs.cpp" line="267"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="269"/>
         <source>The station of that case whose code, position and waveform folder fill this page.</source>
         <translation>O vakanın, kodu, konumu ve dalga formu klasörü bu sayfayı dolduran istasyonu.</translation>
     </message>
     <message>
-        <location filename="../src/studyui/studyinputs.cpp" line="270"/>
+        <location filename="../src/studyui/studyinputs.cpp" line="272"/>
         <source>Saves this page&apos;s current settings under a name in the study, so the same analysis can be run on every case from the Runs page.</source>
         <translation>Bu sayfanın geçerli ayarlarını çalışmada bir ad altında kaydeder; böylece aynı analiz Koşular sayfasından her vakada çalıştırılabilir.</translation>
     </message>
@@ -14925,207 +14925,207 @@ Bir veri klasörü seçin, ardından indirilecek istasyon ve tarihleri planlamak
 <context>
     <name>skg::TuningStep</name>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1252"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1254"/>
         <source>Run name</source>
         <translation>Koşu adı</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1253"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1255"/>
         <source>Select the best by</source>
         <translation>En iyiyi seçme ölçütü</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1254"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1256"/>
         <source>Cross-validation</source>
         <translation>Çapraz doğrulama</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1255"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1257"/>
         <source>Random seed</source>
         <translation>Rastgele tohum</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1257"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1259"/>
         <source>Network: max epochs</source>
         <translation>Ağ: en çok epok</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1258"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1260"/>
         <source>Network: patience</source>
         <translation>Ağ: sabır</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1261"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1263"/>
         <source>Steps</source>
         <translation>Adımlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1380"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1382"/>
         <source>Not trained: tick it on Models to train it</source>
         <translation>Eğitilmiyor: eğitmek için Modeller&apos;de işaretleyin</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1387"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1389"/>
         <source>%n candidate(s) to train</source>
         <translation>
             <numerusform>%n aday</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1392"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1394"/>
         <source>Each candidate is trained %n time(s), once per fold of the training and validation days; the best is chosen by the mean over the folds.</source>
         <translation>
             <numerusform>Her aday, eğitim ve doğrulama günlerinin her katı için bir kez olmak üzere %n kez eğitilir; en iyisi katların ortalamasına göre seçilir.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1396"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1398"/>
         <source>Each candidate is trained on the training days and scored on the validation days; the best is chosen there.</source>
         <translation>Her aday eğitim günlerinde eğitilir ve doğrulama günlerinde skorlanır; en iyisi orada seçilir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1401"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1403"/>
         <source>The test days are not seen until the end.</source>
         <translation>Test günleri sona kadar görülmez.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1403"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1405"/>
         <source>Quick is on: one small setting per model in place of the grids of project.toml.</source>
         <translation>Hızlı açık: project.toml ızgaraları yerine model başına tek küçük ayar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1417"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1419"/>
         <source>Settings as TOML</source>
         <translation>TOML olarak ayarlar</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1421"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1423"/>
         <source>Every setting as TOML, the layout of sfc&apos;s project.toml. Grids and the scatter lists are edited here; the steps&apos; fields cover the rest.</source>
         <translation>Bütün ayarlar TOML olarak, sfc&apos;nin project.toml düzeninde. Izgaralar ve saçılım listeleri burada düzenlenir; gerisini adımların alanları karşılar.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1428"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1430"/>
         <source>Every setting as text in the layout of sfc&apos;s project.toml. Edit the parameter grids and the scatter lists here, then Apply.</source>
         <translation>Bütün ayarlar sfc&apos;nin project.toml düzeninde metin olarak. Parametre ızgaralarını ve saçılım listelerini burada düzenleyin, sonra Uygula&apos;ya basın.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1437"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1439"/>
         <source>Reads the text into the steps&apos; fields. An error in the text is reported and nothing changes.</source>
         <translation>Metni adımların alanlarına okur. Metindeki bir hata bildirilir ve hiçbir şey değişmez.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1449"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1451"/>
         <source>Not applied: %1</source>
         <translation>Uygulanmadı: %1</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1452"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1454"/>
         <source>Applied.</source>
         <translation>Uygulandı.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1461"/>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1464"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1463"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1466"/>
         <source>Tuning</source>
         <translation>Ayarlama</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1462"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1464"/>
         <source>How the best parameters of each model are chosen, and which steps a run makes.</source>
         <translation>Her modelin en iyi parametrelerinin nasıl seçildiği ve bir koşunun hangi adımları attığı.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1465"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1467"/>
         <source>Parameter grids</source>
         <translation>Parametre ızgaraları</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1466"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1468"/>
         <source>Edit as TOML…</source>
         <translation>TOML olarak düzenle…</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1468"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1470"/>
         <source>The whole project.toml as text: the grids and the scatter lists are changed there.</source>
         <translation>project.toml&apos;un tamamı metin olarak: ızgaralar ve saçılım listeleri orada değiştirilir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1470"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1472"/>
         <source>Model</source>
         <translation>Model</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1470"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1472"/>
         <source>Grid</source>
         <translation>Izgara</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1470"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1472"/>
         <source>Candidates</source>
         <translation>Adaylar</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1471"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1473"/>
         <source>k-fold over train + validation days</source>
         <translation>eğitim+doğrulama günlerinde k-katlı</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1472"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1474"/>
         <source>network: oversample the rarer classes</source>
         <translation>ağ: seyrek sınıfları çoğalt</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1473"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1475"/>
         <source>Quick (small grids)</source>
         <translation>Hızlı (küçük ızgaralar)</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1474"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1476"/>
         <source>Folds are grouped by day and stratified by class: a day is never split between two folds.</source>
         <translation>Katlar güne göre gruplu ve sınıfa göre katmanlıdır: bir gün iki kata bölünmez.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1477"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1479"/>
         <source>Names this experiment; its files go to models/&lt;run name&gt;. Running a name again adds rows to experiments.csv and the latest per model counts.</source>
         <translation>Bu deneye ad verir; dosyaları models/&lt;koşu adı&gt; altına gider. Aynı adı yeniden çalıştırmak experiments.csv dosyasına satır ekler ve her model için en sonuncusu geçerlidir.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1481"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1483"/>
         <source>The score that picks the best parameters of each model: f1_macro (F1 averaged over the classes, each class counting the same) or accuracy (share of windows classified correctly).</source>
         <translation>Her modelin en iyi parametrelerini seçen skor: f1_macro (sınıflar üzerinden ortalaması alınan F1; her sınıf eşit sayılır) ya da accuracy (doğru sınıflandırılan pencerelerin payı).</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1486"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1488"/>
         <source>Tunes parameters by k-fold cross-validation over the training and validation days together (the number is k, the number of folds) instead of the fixed validation days. Slower, steadier.</source>
         <translation>Parametreleri sabit doğrulama günleri yerine eğitim ve doğrulama günlerinin tümü üzerinde k-katlı çapraz doğrulamayla ayarlar (sayı k&apos;dir, yani kat sayısı). Daha yavaş, daha kararlı.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1490"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1492"/>
         <source>Starting value of the random numbers (the split of days, the models). The same seed repeats the same run.</source>
         <translation>Rastgele sayıların başlangıç değeri (günlerin bölünmesi, modeller). Aynı tohum aynı koşuyu yineler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1493"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1495"/>
         <source>The neural network: the most passes over the training data in one training.</source>
         <translation>Sinir ağı: bir eğitimde eğitim verisi üzerinden en çok kaç geçiş yapılacağı.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1496"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1498"/>
         <source>The neural network: training stops early when the result on the validation days has not improved for this many epochs.</source>
         <translation>Sinir ağı: doğrulama günlerindeki sonuç bu kadar dönem (epoch) boyunca iyileşmezse eğitim erken durur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1500"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1502"/>
         <source>The neural network: repeats windows of the rarer classes in the training data until the classes are the same size.</source>
         <translation>Sinir ağı: sınıflar aynı büyüklüğe gelene kadar eğitim verisindeki seyrek sınıfların pencerelerini yineler.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1504"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1506"/>
         <source>One small setting per model in place of the grids, and a short network training: for a first look. A study recipe saved from here is quick too.</source>
         <translation>Izgaralar yerine model başına tek küçük ayar ve kısa bir ağ eğitimi: ilk bakış için. Buradan kaydedilen bir çalışma tarifi de hızlı olur.</translation>
     </message>
     <message>
-        <location filename="../src/modules/classification/classificationsteps.cpp" line="1508"/>
+        <location filename="../src/modules/classification/classificationsteps.cpp" line="1510"/>
         <source>The steps of a run, in fixed order; tick the ones to do. split divides the days into training, validation and test; baseline, ann and trees train the models; compare puts their scores side by side; the others write figures.</source>
         <translation>Bir koşunun adımları, sırası sabittir; yapılacak olanları işaretleyin. split günleri eğitim, doğrulama ve test olarak böler; baseline, ann ve trees modelleri eğitir; compare skorlarını yan yana koyar; diğerleri şekil yazar.</translation>
     </message>

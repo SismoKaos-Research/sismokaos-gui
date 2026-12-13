@@ -5,6 +5,7 @@
 #include <QStyle>
 #include <QVBoxLayout>
 
+#include "core/elidedlabel.h"
 #include "core/theme.h"
 
 namespace skg {
@@ -22,9 +23,11 @@ Card::Card(QWidget *parent) : QFrame(parent) {
   icon_ = new QLabel(header_);
   icon_->setObjectName(QStringLiteral("cardIcon"));
   icon_->setFixedSize(18, 18);
-  title_ = new QLabel(header_);
+  // The heading and the hint give way to the header's buttons and to a
+  // narrow window (ElidedLabel): they never set the card's width.
+  title_ = new ElidedLabel(header_);
   title_->setObjectName(QStringLiteral("cardHeading"));
-  hint_ = new QLabel(header_);
+  hint_ = new ElidedLabel(header_);
   hint_->setObjectName(QStringLiteral("cardHint"));
   headerLayout_->addWidget(icon_);
   headerLayout_->addWidget(title_);

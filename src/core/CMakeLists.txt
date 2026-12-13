@@ -12,6 +12,8 @@ qt_add_library(skg_core STATIC
   stepstrip.cpp stepstrip.h
   stattile.cpp stattile.h
   flowlayout.cpp flowlayout.h
+  elidedlabel.cpp elidedlabel.h
+  wrapcheckbox.cpp wrapcheckbox.h
 )
 # The style sheet and the icons, at :/theme/.
 file(GLOB SKG_THEME_ICONS CONFIGURE_DEPENDS resources/icons/*.svg)

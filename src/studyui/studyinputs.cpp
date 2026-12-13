@@ -15,6 +15,7 @@
 #include <QSignalBlocker>
 
 #include "core/ui.h"
+#include "core/wrapcheckbox.h"
 #include "study/activecase.h"
 #include "study/runs.h"
 #include "study/store.h"
@@ -28,7 +29,8 @@ StudyInputsBar::StudyInputsBar(study::StudyStore *store, QSettings *settings,
       settings_(settings), key_(settingsKey), needs_(needs),
       tool_(recipeTool) {
   setObjectName(QStringLiteral("studyInputs"));
-  use_ = new QCheckBox(this);
+  // A long sentence: it wraps rather than widen every page the bar is on.
+  use_ = new WrapCheckBox(this);
   use_->setObjectName(QStringLiteral("useStudy"));
   use_->setChecked(!settings_ || settings_->value(key_, true).toBool());
   case_ = new QComboBox(this);

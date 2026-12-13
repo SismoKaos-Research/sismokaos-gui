@@ -45,6 +45,7 @@
 #include "api/backend.h"
 #include "api/compareservice.h"
 #include "core/card.h"
+#include "core/elidedlabel.h"
 #include "core/stepstrip.h"
 #include "core/theme.h"
 #include "core/ui.h"
@@ -1014,7 +1015,7 @@ CompareSeries::CompareSeries(AppContext &ctx, QWidget *parent)
   pick_->setPopupMode(QToolButton::InstantPopup);
   auto *pickMenu = new QMenu(pick_);
   pick_->setMenu(pickMenu);
-  aligned_ = new QLabel(this);
+  aligned_ = new ElidedLabel(this); // gives way to a narrow card
   aligned_->setObjectName(QStringLiteral("fieldLabel"));
   busy_ = new QLabel(this);
   busy_->setObjectName(QStringLiteral("compareBusy"));
